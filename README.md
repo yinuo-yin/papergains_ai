@@ -1,0 +1,70 @@
+# papergains
+
+A personal investment dashboard for tracking portfolio holdings, sector concentration, and P&L. Runs entirely in your browser — no server, no account, no data ever leaves your machine.
+
+**→ [papergains-phi.vercel.app](https://papergains-phi.vercel.app)**
+
+---
+
+## Privacy
+
+All your data (holdings, profile, API key) lives in your own browser's `localStorage`. Vercel hosts the app code — it never sees your portfolio data.
+
+**Backup and sync are end-to-end encrypted.** **Backup & sync** (bottom of the sidebar) can download an encrypted backup file, or (if cloud sync is enabled) keep an encrypted copy in the cloud so you can use other devices. Everything is encrypted in your browser with a passphrase only you know before it leaves your device. The site owner, Google/Firebase, or anyone who breaks into the database sees only scrambled data. Each person who signs in gets their own private vault.
+
+Keep your recovery key safe: if you forget both your passphrase and your recovery key, nobody can recover the cloud copy.
+
+The only other external calls are to Finnhub (ticker symbols only, with your own key) and to this site's price-history function (ticker symbols only).
+
+> **Shared machine note:** if two people share the same browser profile on the same computer, they share localStorage. Use separate browser profiles in that case.
+
+---
+
+## Getting started
+
+1. Open [papergains-phi.vercel.app](https://papergains-phi.vercel.app)
+2. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**
+3. Click **↻ Refresh** → enter your Finnhub API key for live prices
+4. Fill in your **Investment profile** (sidebar → ◈) for personalized Claude prompts
+5. Click **Chat with Claude →** to copy a structured prompt and open claude.ai
+
+### Getting a free Finnhub API key
+
+1. Sign up at [finnhub.io/dashboard](https://finnhub.io/dashboard) — no credit card required
+2. Copy the API key shown at the top
+3. In the app, click **↻ Refresh** and paste it when prompted
+
+---
+
+## Backing up your data
+
+Use **Backup & sync → Download encrypted backup** (bottom of the sidebar) for a full backup (holdings, profile, watchlist, settings, Finnhub key). On a new browser, use **Restore from cloud** on the start page, or its "restore from a backup file" link. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings.
+
+### Enabling cloud sync (site owner, one time)
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a free project (Spark plan, no card). Add a **Web app**, and turn on **Authentication → Google**.
+2. Create a **Firestore** database and paste the contents of `firestore.rules` into **Firestore → Rules → Publish**.
+3. In **Authentication → Settings → Authorized domains**, add your Vercel domain.
+4. Copy the web app's config into Vercel environment variables (see `.env.example`) and redeploy.
+
+---
+
+## Running locally (for developers)
+
+```bash
+git clone https://github.com/yinuo-yin/papergains.git
+cd papergains
+npm install
+npx vite build && npm run preview
+# open http://localhost:4173
+```
+
+```bash
+npm test   # run tests
+```
+
+```bash
+npm run test:rules   # security rules + cloud vault against the Firebase emulator (needs Java)
+```
+
+**Tech stack:** React 19 + Vite + TypeScript · Tailwind CSS · Recharts · Vitest · localStorage + optional Firebase (end-to-end encrypted)

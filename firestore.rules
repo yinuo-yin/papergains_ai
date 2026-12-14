@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Paper Gains: one encrypted vault per signed-in user.
+// Each user can read and write only vaults/{their uid}. Everything else is closed.
+// The vault content is ciphertext; these rules stop users (and anonymous visitors)
+// from even downloading each other's ciphertext.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /vaults/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function validVault() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['envelope', 'rev', 'schema', 'updatedAt'])
+          && d.envelope is string
+          && d.envelope.size() < 900000
+          && d.rev is int
+          && d.schema == 1
+          && d.updatedAt == request.time;
+      }
+
+      allow get, delete: if isOwner();
+      allow create: if isOwner() && validVault() && request.resource.data.rev == 1;
+      allow update: if isOwner() && validVault() && request.resource.data.rev == resource.data.rev + 1;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

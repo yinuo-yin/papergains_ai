@@ -1,0 +1,421 @@
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useVaultController } from './VaultContext';
+import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
+import { downloadText } from './useVault';
+import type { BundleSummary } from '../storage/vaultBundle';
+
+// ── shared styles ─────────────────────────────────────────────────────────────
+
+const input: CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '6px', padding: '8px 12px', fontSize: '0.82rem', color: 'var(--text-bright)', outline: 'none', fontFamily: 'var(--font-mono)' };
+const label: CSSProperties = { fontSize: '0.68rem', color: 'var(--text-dim)', letterSpacing: '0.06em', textTransform: 'uppercase', display: 'block', margin: '12px 0 6px' };
+const note: CSSProperties = { margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-dim)', lineHeight: 1.6 };
+const sectionTitle: CSSProperties = { margin: '0 0 6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-bright)' };
+
+function Btn({ children, onClick, primary, danger, disabled }: { children: ReactNode; onClick: () => void; primary?: boolean; danger?: boolean; disabled?: boolean }) {
+  const bg = primary ? 'var(--accent)' : danger ? 'var(--loss)' : 'transparent';
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      style={{ background: bg, color: primary || danger ? '#fff' : 'var(--text)', border: primary || danger ? 'none' : '1px solid var(--border)', borderRadius: '8px', padding: '8px 16px', fontSize: '0.82rem', fontWeight: 500, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.45 : 1 }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ErrorLine({ text }: { text: string | null }) {
+  if (!text) return null;
+  return <p style={{ margin: '8px 0 0', fontSize: '0.78rem', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>⚠ {text}</p>;
+}
+
+function fmtTime(ts: number | null): string {
+  if (!ts) return 'unknown';
+  return new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function describe(s: BundleSummary): string {
+  return `${s.holdings} holdings in ${s.accounts} account${s.accounts === 1 ? '' : 's'}`;
+}
+
+function errText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Passphrase + confirm fields; reports the passphrase once both match. */
+function NewPassphrase({ onChange }: { onChange: (p: string | null) => void }) {
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const tooShort = a.length > 0 && a.trim().length < MIN_PASSPHRASE_LENGTH;
+  const mismatch = b.length > 0 && a !== b;
+  useEffect(() => { onChange(!tooShort && a.length > 0 && a === b ? a : null); }, [a, b, tooShort, onChange]);
+  return (
+    <>
+      <label style={label}>Vault passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</label>
+      <input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} style={input} />
+      <label style={label}>Repeat passphrase</label>
+      <input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} style={input} />
+      <ErrorLine text={tooShort ? 'Too short.' : mismatch ? 'Passphrases do not match.' : null} />
+    </>
+  );
+}
+
+// ── cloud sections ────────────────────────────────────────────────────────────
+
+function SetupSection() {
+  const v = useVaultController();
+  const recoveryKey = useMemo(() => generateRecoveryKey(), []);
+  const [pass, setPass] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function create() {
+    if (!pass) return;
+    setBusy(true); setErr(null);
+    try { await v.createCloudVault(pass, recoveryKey); }
+    catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <p style={note}>
+        Pick a vault passphrase. Your data is encrypted with it in this browser before upload, so nobody else, including the site owner, can read it.
+        <strong> If you lose both the passphrase and the recovery key, the cloud copy cannot be recovered by anyone.</strong>
+      </p>
+      <NewPassphrase onChange={setPass} />
+      <label style={label}>Recovery key: save it somewhere safe (password manager or paper)</label>
+      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+        <code style={{ ...input, width: 'auto', flex: 1, userSelect: 'all', fontSize: '0.85rem', letterSpacing: '0.04em' }}>{recoveryKey}</code>
+        <Btn onClick={() => { void navigator.clipboard.writeText(recoveryKey); }}>Copy</Btn>
+        <Btn onClick={() => downloadText(`Paper Gains recovery key\n\n${recoveryKey}\n\nKeep this private. It unlocks your encrypted vault if you forget your passphrase.\n`, 'papergains-recovery-key.txt')}>Save</Btn>
+      </div>
+      <label style={{ display: 'flex', gap: '8px', alignItems: 'center', margin: '14px 0', fontSize: '0.8rem', color: 'var(--text)' }}>
+        <input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} />
+        I saved my recovery key
+      </label>
+      <Btn primary disabled={!pass || !saved || busy} onClick={() => { void create(); }}>
+        {busy ? 'Encrypting…' : 'Encrypt and turn on sync'}
+      </Btn>
+      <ErrorLine text={err} />
+    </>
+  );
+}
+
+function LockedSection({ updatedAt }: { updatedAt: number }) {
+  const v = useVaultController();
+  const [mode, setMode] = useState<'passphrase' | 'recovery'>('passphrase');
+  const [secret, setSecret] = useState('');
+  const [newPass, setNewPass] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function go() {
+    setBusy(true); setErr(null);
+    try { await v.unlock(secret, mode, newPass ?? undefined); }
+    catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }
+  const ready = secret.length > 0 && (mode === 'passphrase' || !!newPass);
+
+  return (
+    <>
+      <p style={note}>Your cloud vault was last saved {fmtTime(updatedAt)}. Unlock it to sync this browser.</p>
+      <label style={label}>{mode === 'passphrase' ? 'Vault passphrase' : 'Recovery key'}</label>
+      <input
+        type={mode === 'passphrase' ? 'password' : 'text'}
+        autoComplete={mode === 'passphrase' ? 'current-password' : 'off'}
+        value={secret}
+        onChange={e => setSecret(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && ready) void go(); }}
+        placeholder={mode === 'recovery' ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : ''}
+        autoFocus
+        style={input}
+      />
+      {mode === 'recovery' && <NewPassphrase onChange={setNewPass} />}
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+        <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Unlocking…' : 'Unlock'}</Btn>
+        <button
+          onClick={() => { setMode(m => (m === 'passphrase' ? 'recovery' : 'passphrase')); setSecret(''); setErr(null); }}
+          style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted' }}
+        >
+          {mode === 'passphrase' ? 'Forgot passphrase? Use recovery key' : 'Use passphrase instead'}
+        </button>
+      </div>
+      <ErrorLine text={err} />
+    </>
+  );
+}
+
+function ChooseSection({ cloud, cloudUpdatedAt, local }: { cloud: BundleSummary; cloudUpdatedAt: number; local: BundleSummary }) {
+  const v = useVaultController();
+  const [busy, setBusy] = useState(false);
+  const box: CSSProperties = { flex: 1, padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text)', lineHeight: 1.6 };
+  async function pick(which: 'cloud' | 'local') {
+    setBusy(true);
+    try { await v.choose(which); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <p style={note}>This browser and your cloud vault hold different data. Pick which one to keep; the other is replaced.</p>
+      <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
+        <div style={box}><strong>This browser</strong><br />{describe(local)}<br />changed {fmtTime(local.updatedAt)}</div>
+        <div style={box}><strong>Cloud vault</strong><br />{describe(cloud)}<br />saved {fmtTime(cloudUpdatedAt)}</div>
+      </div>
+      <div style={{ display: 'flex', gap: '10px' }}>
+        <Btn disabled={busy} onClick={() => { void pick('local'); }}>Keep this browser's copy</Btn>
+        <Btn primary disabled={busy} onClick={() => { void pick('cloud'); }}>Use cloud copy</Btn>
+      </div>
+    </>
+  );
+}
+
+function SyncedSection({ email }: { email: string | null }) {
+  const v = useVaultController();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = (f: () => Promise<void>) => { setErr(null); f().catch(e => setErr(errText(e))); };
+  return (
+    <>
+      <p style={note}>
+        Signed in as <strong>{email ?? 'unknown'}</strong>. Changes are encrypted and saved automatically.
+        {v.sync.lastSavedAt && <> Last saved {fmtTime(v.sync.lastSavedAt)}.</>}
+      </p>
+      <ErrorLine text={v.sync.error} />
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+        <Btn onClick={() => run(v.lock)}>Lock</Btn>
+        <Btn onClick={() => run(() => v.signOut(false))}>Sign out</Btn>
+        <Btn onClick={() => run(() => v.signOut(true))}>Sign out and remove data from this browser</Btn>
+      </div>
+      <div style={{ marginTop: '14px' }}>
+        {!confirmDelete
+          ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '0.75rem', cursor: 'pointer', padding: 0 }}>Delete cloud vault…</button>
+          : (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text)' }}>
+              Delete the cloud copy for good? This browser keeps its data.
+              <Btn danger onClick={() => run(v.deleteCloudVault)}>Delete</Btn>
+              <Btn onClick={() => setConfirmDelete(false)}>Cancel</Btn>
+            </div>
+          )}
+      </div>
+      <ErrorLine text={err} />
+    </>
+  );
+}
+
+function CloudSection() {
+  const v = useVaultController();
+  const p = v.phase;
+  switch (p.kind) {
+    case 'off':
+      return <p style={note}>Cloud sync is not set up on this site yet. Encrypted backup files below still work.</p>;
+    case 'starting':
+    case 'checking':
+      return <p style={note}>Checking…</p>;
+    case 'signed-out':
+      return (
+        <>
+          <p style={note}>Sign in to keep an encrypted copy of your data in the cloud and use it on other devices. Each person's vault is private to them, and it is encrypted with a passphrase only they know.</p>
+          <Btn primary onClick={() => { void v.signIn(); }}>Sign in with Google</Btn>
+        </>
+      );
+    case 'setup': return <SetupSection />;
+    case 'locked': return <LockedSection updatedAt={p.updatedAt} />;
+    case 'choose': return <ChooseSection cloud={p.cloud} cloudUpdatedAt={p.cloudUpdatedAt} local={p.local} />;
+    case 'synced': return <SyncedSection email={p.user.email} />;
+    case 'conflict':
+      return (
+        <>
+          <p style={note}>Your vault was changed from another device, so sync paused here to avoid overwriting it. Reload, unlock, and pick which copy to keep.</p>
+          <Btn primary onClick={() => window.location.reload()}>Reload</Btn>
+        </>
+      );
+    case 'error':
+      return (
+        <>
+          <ErrorLine text={p.message} />
+          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+            <Btn onClick={() => window.location.reload()}>Try again</Btn>
+            {p.user && <Btn onClick={() => { void v.signOut(false); }}>Sign out</Btn>}
+          </div>
+        </>
+      );
+  }
+}
+
+// ── backup section ────────────────────────────────────────────────────────────
+
+function BackupSection() {
+  const v = useVaultController();
+  const synced = v.phase.kind === 'synced';
+  const [pass, setPass] = useState<string | null>(null);
+  const [showDownload, setShowDownload] = useState(false);
+  const [fileText, setFileText] = useState<string | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [secret, setSecret] = useState('');
+  const [opened, setOpened] = useState<Awaited<ReturnType<typeof v.openBackup>> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  async function download() {
+    setBusy(true); setErr(null);
+    try { await v.downloadBackup(synced ? undefined : pass ?? undefined); setDone('Backup downloaded.'); setShowDownload(false); }
+    catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }
+  async function open() {
+    if (!fileText) return;
+    setBusy(true); setErr(null);
+    try { setOpened(await v.openBackup(fileText, secret)); }
+    catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <p style={note}>
+        A backup file is encrypted the same way. Keep it anywhere, for example iCloud Drive.
+        {synced ? ' It opens with your vault passphrase or recovery key.' : ''}
+      </p>
+      {!showDownload
+        ? <Btn onClick={() => (synced ? void download() : setShowDownload(true))} disabled={busy}>⬇ Download encrypted backup</Btn>
+        : (
+          <>
+            <NewPassphrase onChange={setPass} />
+            <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+              <Btn primary disabled={!pass || busy} onClick={() => { void download(); }}>{busy ? 'Encrypting…' : 'Encrypt and download'}</Btn>
+              <Btn onClick={() => setShowDownload(false)}>Cancel</Btn>
+            </div>
+          </>
+        )}
+
+      <label style={label}>Restore from a backup file</label>
+      <input
+        type="file"
+        accept=".pgvault,application/json"
+        onChange={async e => {
+          const f = e.target.files?.[0];
+          setOpened(null); setErr(null); setDone(null);
+          if (!f) { setFileText(null); return; }
+          setFileName(f.name);
+          setFileText(await f.text());
+        }}
+        style={{ fontSize: '0.78rem', color: 'var(--text)' }}
+      />
+      {fileText && !opened && (
+        <>
+          <label style={label}>Passphrase or recovery key for {fileName}</label>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <input type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} style={input} />
+            <Btn disabled={!secret || busy} onClick={() => { void open(); }}>{busy ? 'Opening…' : 'Open'}</Btn>
+          </div>
+        </>
+      )}
+      {opened && (
+        <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text)' }}>
+          Backup from {fmtTime(opened.savedAt)}: {describe(opened.summary)}.<br />
+          Restoring replaces this browser's data{synced ? ' and your cloud vault' : ''}.
+          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+            <Btn danger onClick={() => { opened.apply(); setOpened(null); setFileText(null); setSecret(''); setDone('Backup restored.'); }}>Replace with backup</Btn>
+            <Btn onClick={() => setOpened(null)}>Cancel</Btn>
+          </div>
+        </div>
+      )}
+      <ErrorLine text={err} />
+      {done && <p style={{ margin: '8px 0 0', fontSize: '0.78rem', color: 'var(--gain)' }}>✓ {done}</p>}
+    </>
+  );
+}
+
+// ── modal + header button ────────────────────────────────────────────────────
+
+export function VaultModal({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
+  return (
+    <div
+      style={{ position: 'fixed', inset: 0, background: 'rgba(30,26,20,0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '24px' }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '14px', width: '100%', maxWidth: '540px', maxHeight: '90vh', overflowY: 'auto', padding: '32px', boxShadow: '0 16px 48px rgba(30,26,20,0.18)', position: 'relative' }}>
+        <button onClick={onClose} aria-label="Close" style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.2rem', cursor: 'pointer', padding: '4px', lineHeight: 1 }}>×</button>
+        <h2 style={{ margin: '0 0 18px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em' }}>Backup and sync</h2>
+        <h3 style={sectionTitle}>Encrypted cloud vault</h3>
+        <CloudSection />
+        <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
+        <h3 style={sectionTitle}>Backup file</h3>
+        <BackupSection />
+      </div>
+    </div>
+  );
+}
+
+/** Sidebar footer row: sync status, opens the Backup & sync modal. */
+export function SidebarVaultItem() {
+  const v = useVaultController();
+  const [open, setOpen] = useState(false);
+  const p = v.phase;
+  const attention = p.kind === 'choose' || p.kind === 'conflict' || p.kind === 'error' || (p.kind === 'synced' && !!v.sync.error);
+  const status =
+    p.kind === 'synced' ? (v.sync.saving ? 'Saving…' : 'Synced · encrypted')
+    : p.kind === 'locked' ? 'Locked · tap to unlock'
+    : p.kind === 'setup' ? 'Not set up'
+    : p.kind === 'signed-out' ? 'Off · this browser only'
+    : attention ? 'Needs attention'
+    : 'Backup file only';
+  const dot = p.kind === 'synced' && !attention ? '#4ADE80' : attention ? '#F87171' : 'rgba(232,228,218,0.35)';
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '0 0 6px', padding: '9px 10px', borderRadius: '8px', border: '1px solid rgba(232,228,218,0.12)', background: 'rgba(232,228,218,0.04)', cursor: 'pointer', textAlign: 'left', width: '100%' }}
+      >
+        <span style={{ fontSize: '1rem', color: '#E8E4DA' }}>☁</span>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+          <span style={{ fontSize: '0.75rem', color: '#E8E4DA' }}>Backup &amp; sync</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.66rem', color: 'rgba(232,228,218,0.55)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />{status}
+          </span>
+        </span>
+      </button>
+      {open && <VaultModal onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Front-page card: restore from the cloud vault (or a backup file). */
+export function RestoreFromCloudCard() {
+  const v = useVaultController();
+  const [open, setOpen] = useState(false);
+  const cloudOn = v.phase.kind !== 'off';
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+        <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />already use Paper Gains?<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+      </div>
+      <button
+        onClick={() => setOpen(true)}
+        style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%', maxWidth: '420px', padding: '18px 20px', borderRadius: '12px', border: '1.5px solid var(--accent)', background: 'var(--accent-dim)', cursor: 'pointer', textAlign: 'left' }}
+      >
+        <span style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--accent)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>☁</span>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1 }}>
+          <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>Restore from cloud</span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.45 }}>
+            {cloudOn ? 'Sign in with Google, then unlock with your vault passphrase.' : 'Open an encrypted backup file.'}
+          </span>
+        </span>
+        <span style={{ color: 'var(--accent)', fontSize: '1.1rem' }}>→</span>
+      </button>
+      {cloudOn && (
+        <button onClick={() => setOpen(true)} style={{ marginTop: '10px', background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted' }}>
+          or restore from a backup file
+        </button>
+      )}
+      {open && <VaultModal onClose={() => setOpen(false)} />}
+    </>
+  );
+}

@@ -1,0 +1,389 @@
+import { useMemo, useState } from 'react';
+import { loadUsername, saveUsername } from './storage/userStorage';
+import { exportHoldingsToCsv } from './utils/exportCsv';
+import { usePortfolio } from './hooks/usePortfolio';
+import { useProfile } from './hooks/useProfile';
+import { buildSnapshot } from './engine/calc';
+import { Sidebar, type SidebarTab } from './components/layout/Sidebar';
+import { DashboardHeader } from './components/layout/DashboardHeader';
+import { HoldingsTable } from './components/holdings/HoldingsTable';
+import { ConcentrationChart } from './components/charts/ConcentrationChart';
+import { EmptyState } from './components/import/EmptyState';
+import { ImportModal } from './components/import/ImportModal';
+import { ManualEntryModal } from './components/import/ManualEntryModal';
+import { PositionEditModal } from './components/holdings/PositionEditModal';
+import { ChatModal } from './components/chat/ChatModal';
+import { ProfileModal } from './components/profile/ProfileModal';
+import { ApiKeyModal } from './components/quotes/ApiKeyModal';
+import { WatchlistZone } from './components/watchlist/WatchlistZone';
+import { useWatchlist } from './hooks/useWatchlist';
+import { SignalsPanel } from './components/signals/SignalsPanel';
+import { useSignals } from './hooks/useSignals';
+import { useEarnings } from './hooks/useEarnings';
+import { EarningsPanel } from './components/earnings/EarningsPanel';
+import { daysBetween, localISODate } from './engine/earnings';
+
+export default function App() {
+  const {
+    holdings,
+    quotes,
+    snapshot,
+    allSnapshot,
+    accounts,
+    selectedAccount,
+    setSelectedAccount,
+    replaceAccount,
+    clearAccount,
+    clearAllData,
+    deleteHoldingsByTicker,
+    addSharesToHolding,
+    updateHoldingByTickerAccount,
+    dryPowder,
+    refreshQuotes,
+    quotesLoading,
+    quotesError,
+    quotesAsOf,
+    finnhubKey,
+    setFinnhubKey,
+  } = usePortfolio();
+
+  const { profile, updateGlobal, updateAccount } = useProfile();
+  const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
+
+  const [username, setUsername] = useState(() => loadUsername());
+  const [activeTab, setActiveTab] = useState<SidebarTab>('portfolio');
+  const [showImport, setShowImport]     = useState(false);
+  const [showManualEntry, setShowManualEntry] = useState(false);
+  const [editPosition, setEditPosition] = useState<{ ticker: string | null; account: string | null } | null>(null);
+  const [showChat, setShowChat]       = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [showApiKey, setShowApiKey]   = useState(false);
+  const [excludeCash, setExcludeCash] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+
+  // When excludeCash is on, recompute snapshots with cash positions filtered out.
+  // buildSnapshot is a pure function so this is cheap.
+  const displaySnapshot = useMemo(() => {
+    if (!excludeCash) return snapshot;
+    const accountFiltered = selectedAccount === 'all'
+      ? holdings
+      : holdings.filter(h => h.account === selectedAccount);
+    return buildSnapshot(accountFiltered.filter(h => h.assetType !== 'cash'), quotes);
+  }, [excludeCash, snapshot, holdings, selectedAccount, quotes]);
+
+  const { signals, config: signalConfig, thesis, loading: signalsLoading, error: signalsError, refresh: refreshSignals, updateConfig: updateSignalConfig, setThesisIntact } = useSignals(
+    displaySnapshot.positions,
+    buckets,
+    finnhubKey,
+  );
+
+  const earnings = useEarnings(displaySnapshot.positions, finnhubKey);
+
+  // Days until next report, per ticker, for the holdings-table badge
+  const earningsDays = useMemo(() => {
+    const today = localISODate();
+    const map: Record<string, number> = {};
+    for (const [t, e] of Object.entries(earnings.entries)) {
+      if (e.next) map[t] = daysBetween(today, e.next.date);
+    }
+    return map;
+  }, [earnings.entries]);
+
+  const displayAllSnapshot = useMemo(() => {
+    if (!excludeCash) return allSnapshot;
+    return buildSnapshot(holdings.filter(h => h.assetType !== 'cash'), quotes);
+  }, [excludeCash, allSnapshot, holdings, quotes]);
+
+  const accountValues = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const aw of displayAllSnapshot.accounts) map[aw.account] = aw.value;
+    return map;
+  }, [displayAllSnapshot]);
+
+  // ── Empty state ─────────────────────────────────────────────────────────────
+
+  if (holdings.length === 0) {
+    return (
+      <>
+        <EmptyState onImport={() => setShowImport(true)} onManualEntry={() => setShowManualEntry(true)} />
+        {showImport && (
+          <ImportModal
+            onClose={() => setShowImport(false)}
+            replaceAccount={replaceAccount}
+            existingAccounts={[]}
+            onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
+          />
+        )}
+        {showManualEntry && (
+          <ManualEntryModal
+            existingAccounts={[]}
+            replaceAccount={replaceAccount}
+            onClose={() => setShowManualEntry(false)}
+          />
+        )}
+      </>
+    );
+  }
+
+  // ── Dashboard ───────────────────────────────────────────────────────────────
+
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+
+        {/* Sidebar */}
+        <div style={{ position: 'sticky', top: 0, height: '100vh', flexShrink: 0, overflowY: 'auto' }}>
+          <Sidebar
+            username={username}
+            onUsernameChange={name => { setUsername(name); saveUsername(name); }}
+            accounts={accounts}
+            selected={selectedAccount}
+            onSelect={setSelectedAccount}
+            allValue={displayAllSnapshot.totalValue}
+            accountValues={accountValues}
+            onClearAccount={clearAccount}
+            onClearAll={() => setConfirmClearAll(true)}
+            onAddAccount={() => setShowImport(true)}
+            onEditProfile={() => setShowProfile(true)}
+            onExport={() => exportHoldingsToCsv(holdings)}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
+        </div>
+
+        {/* Main */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <DashboardHeader
+            snapshot={displaySnapshot}
+            selectedAccount={selectedAccount}
+            excludeCash={excludeCash}
+            onToggleCash={() => setExcludeCash(v => !v)}
+            onOpenChat={() => setShowChat(true)}
+            quotesLoading={quotesLoading}
+            quotesError={quotesError}
+            quotesAsOf={quotesAsOf}
+            hasApiKey={!!finnhubKey}
+            onRefresh={refreshQuotes}
+            onOpenApiKey={() => setShowApiKey(true)}
+          />
+
+          <div style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+
+            {activeTab === 'portfolio' && (
+              <>
+                {/* Holdings */}
+                <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
+                  <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                      Holdings · {displaySnapshot.positions.length} positions
+                      {excludeCash && <span style={{ marginLeft: '8px', color: 'var(--accent)' }}>· ex. cash</span>}
+                    </span>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        onClick={() => exportHoldingsToCsv(holdings)}
+                        style={{ fontSize: '0.72rem', color: 'var(--text-dim)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer' }}
+                        title="Download all holdings as CSV"
+                      >
+                        ⬇ Export
+                      </button>
+                      <button
+                        onClick={() => setEditPosition({ ticker: null, account: null })}
+                        style={{ fontSize: '0.72rem', color: 'var(--text-dim)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer' }}
+                        title="Add or update a position"
+                      >
+                        ＋ Quick entry
+                      </button>
+                      <button
+                        onClick={() => setShowImport(true)}
+                        style={{ fontSize: '0.72rem', color: 'var(--accent)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer' }}
+                      >
+                        ↻ Update CSV
+                      </button>
+                    </div>
+                  </div>
+                  <HoldingsTable
+                    positions={displaySnapshot.positions}
+                    selectedAccount={selectedAccount}
+                    onDeletePosition={(ticker, account) => deleteHoldingsByTicker(ticker, account)}
+                    onEditPosition={(ticker, account) => setEditPosition({ ticker, account })}
+                    buckets={buckets}
+                    onSetBucket={setBucket}
+                    earningsDays={earningsDays}
+                    earningsWindowDays={signalConfig.earningsWindowDays}
+                  />
+                </div>
+
+                {/* Decision board */}
+                <WatchlistZone
+                  positions={displaySnapshot.positions}
+                  watchItems={watchItems}
+                  buckets={buckets}
+                  onSetBucket={setBucket}
+                  onAddWatchItem={addWatchItem}
+                  onRemoveWatchItem={removeWatchItem}
+                />
+              </>
+            )}
+
+            {activeTab === 'earnings' && (
+              <EarningsPanel
+                positions={displaySnapshot.positions}
+                tickers={earnings.tickers}
+                entries={earnings.entries}
+                buckets={buckets}
+                earningsWindowDays={signalConfig.earningsWindowDays}
+                loading={earnings.loading}
+                progress={earnings.progress}
+                error={earnings.error}
+                lastUpdated={earnings.lastUpdated}
+                hasApiKey={!!finnhubKey}
+                onRefresh={force => { void earnings.refresh(force); }}
+              />
+            )}
+
+            {activeTab === 'analytics' && (
+              <>
+                {/* Signals */}
+                <SignalsPanel
+                  positions={displaySnapshot.positions}
+                  signals={signals}
+                  config={signalConfig}
+                  thesis={thesis}
+                  buckets={buckets}
+                  loading={signalsLoading}
+                  error={signalsError}
+                  onRefresh={refreshSignals}
+                  onUpdateConfig={updateSignalConfig}
+                  onSetThesis={setThesisIntact}
+                  onSetBucket={setBucket}
+                  onSetAssetType={(ticker, type) => {
+                    const pos = displaySnapshot.positions.find(p => p.ticker === ticker);
+                    if (!pos) return;
+                    pos.accounts.forEach(a => updateHoldingByTickerAccount(ticker, a.account, { assetType: type }));
+                  }}
+                />
+
+                {/* Concentration */}
+                <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
+                  <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                      Concentration
+                    </span>
+                  </div>
+
+                  {displaySnapshot.concentrationFlags.length > 0 && (
+                    <div style={{ padding: '16px 24px 0', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {displaySnapshot.concentrationFlags.map((flag, i) => (
+                        <span key={i} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.68rem', background: 'var(--loss-dim)', color: 'var(--loss)', border: '1px solid rgba(184,50,37,0.2)', borderRadius: '4px', padding: '3px 8px' }}>
+                          ⚠ {flag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ padding: '24px', display: 'flex', gap: '32px', flexWrap: 'wrap' }}>
+                    <div style={{ width: '440px', minWidth: '320px', flexShrink: 0 }}>
+                      <ConcentrationChart sectorWeights={displaySnapshot.sectorWeights} />
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+          </div>
+        </div>
+      </div>
+
+      {showImport && (
+        <ImportModal
+          onClose={() => setShowImport(false)}
+          replaceAccount={replaceAccount}
+          existingAccounts={accounts}
+          onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
+        />
+      )}
+
+      {showManualEntry && (
+        <ManualEntryModal
+          existingAccounts={accounts}
+          replaceAccount={replaceAccount}
+          onClose={() => setShowManualEntry(false)}
+        />
+      )}
+
+      {editPosition !== null && (
+        <PositionEditModal
+          initialTicker={editPosition.ticker}
+          initialAccount={editPosition.account ?? (accounts[0] ?? '')}
+          accounts={accounts}
+          holdings={holdings}
+          onAddShares={addSharesToHolding}
+          onDirectEdit={(ticker, account, patch) => updateHoldingByTickerAccount(ticker, account, patch)}
+          onClose={() => setEditPosition(null)}
+        />
+      )}
+
+      {showApiKey && (
+        <ApiKeyModal
+          currentKey={finnhubKey}
+          onSave={key => { setFinnhubKey(key); }}
+          onClose={() => setShowApiKey(false)}
+        />
+      )}
+
+      {showProfile && (
+        <ProfileModal
+          profile={profile}
+          accounts={accounts}
+          onUpdateGlobal={updateGlobal}
+          onUpdateAccount={updateAccount}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
+
+      {showChat && (
+        <ChatModal
+          snapshot={displaySnapshot}
+          profile={profile}
+          accounts={accounts}
+          dryPowder={dryPowder}
+          watchItems={watchItems}
+          buckets={buckets}
+          earnings={earnings.entries}
+          onUpdateGlobal={updateGlobal}
+          onUpdateAccount={updateAccount}
+          onClose={() => setShowChat(false)}
+        />
+      )}
+
+      {/* Clear-all confirmation */}
+      {confirmClearAll && (
+        <div
+          style={{ position: 'fixed', inset: 0, background: 'rgba(30,26,20,0.5)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, padding: '24px' }}
+          onClick={() => setConfirmClearAll(false)}
+        >
+          <div
+            style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '12px', padding: '28px', maxWidth: '400px', width: '100%', boxShadow: '0 16px 48px rgba(30,26,20,0.2)' }}
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 style={{ margin: '0 0 8px', fontSize: '1rem', fontWeight: 600, color: 'var(--text-bright)' }}>Clear all portfolio data?</h3>
+            <p style={{ margin: '0 0 20px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+              This permanently removes all holdings across all accounts and cached quotes. Your investment profile is kept. This cannot be undone.
+            </p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button onClick={() => setConfirmClearAll(false)} style={{ fontSize: '0.875rem', padding: '8px 16px', background: 'transparent', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', color: 'var(--text-dim)' }}>
+                Cancel
+              </button>
+              <button
+                onClick={() => { setConfirmClearAll(false); clearAllData(); }}
+                style={{ fontSize: '0.875rem', padding: '8px 16px', background: 'var(--loss)', border: 'none', borderRadius: '8px', cursor: 'pointer', color: '#fff', fontWeight: 500 }}
+              >
+                Clear everything
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

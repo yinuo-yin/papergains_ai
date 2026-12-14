@@ -1,0 +1,288 @@
+/**
+ * Vault controller: encrypted backup file + optional Firebase sync.
+ *
+ * Lives above <App> (see VaultRoot) so that restoring data can remount the app
+ * (via `dataVersion`) without a page reload, which would lock the vault again.
+ * The unlocked data key is held only in memory for this tab.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createVault, unlockWithPassphrase, unlockWithRecoveryKey, openVault, resealVault,
+  changePassphrase, parseEnvelope, type UnlockedVault, type VaultEnvelope,
+} from '../crypto/vault';
+import {
+  collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
+  bundleIsEmpty, summarizeBundle, type VaultBundle, type BundleSummary,
+} from '../storage/vaultBundle';
+import * as cloudSvc from '../services/cloudVault';
+import type { CloudUser } from '../services/cloudVault';
+
+export type VaultPhase =
+  | { kind: 'off' }                         // Firebase not configured on this deployment
+  | { kind: 'starting' }
+  | { kind: 'signed-out' }
+  | { kind: 'checking'; user: CloudUser }
+  | { kind: 'setup'; user: CloudUser }      // signed in, no cloud vault yet
+  | { kind: 'locked'; user: CloudUser; updatedAt: number }
+  | { kind: 'choose'; user: CloudUser; cloud: BundleSummary; cloudUpdatedAt: number; local: BundleSummary }
+  | { kind: 'synced'; user: CloudUser }
+  | { kind: 'conflict'; user: CloudUser }   // another device saved; reload needed
+  | { kind: 'error'; user: CloudUser | null; message: string };
+
+export interface SyncStatus {
+  saving: boolean;
+  lastSavedAt: number | null;
+  error: string | null;
+}
+
+const AUTOSAVE_MS = 3000;
+
+// The service module is small; the Firebase SDK inside it loads lazily.
+const cloud = async () => cloudSvc;
+
+function message(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+export function downloadText(text: string, filename: string): void {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export function backupFilename(now = new Date()): string {
+  const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return `papergains-vault-${d}.pgvault`;
+}
+
+export function useVault(cloudConfigured: boolean) {
+  const [phase, setPhase] = useState<VaultPhase>(cloudConfigured ? { kind: 'starting' } : { kind: 'off' });
+  const [sync, setSync] = useState<SyncStatus>({ saving: false, lastSavedAt: null, error: null });
+  const [dataVersion, setDataVersion] = useState(0);
+
+  const vault = useRef<UnlockedVault | null>(null);
+  const rev = useRef(0);
+  const lastSaved = useRef<string | null>(null);
+  const pendingCloud = useRef<VaultBundle | null>(null);
+  const lockedDoc = useRef<{ envelope: VaultEnvelope; rev: number } | null>(null);
+  const saving = useRef(false);
+  const user = useRef<CloudUser | null>(null);
+
+  const remount = useCallback(() => setDataVersion(v => v + 1), []);
+
+  const resetSession = useCallback(() => {
+    vault.current = null;
+    rev.current = 0;
+    lastSaved.current = null;
+    pendingCloud.current = null;
+    lockedDoc.current = null;
+    setSync({ saving: false, lastSavedAt: null, error: null });
+  }, []);
+
+  // ── auth state ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!cloudConfigured) return;
+    let unsub: (() => void) | null = null;
+    let cancelled = false;
+    cloud().then(c => c.watchUser(async u => {
+      resetSession();
+      user.current = u;
+      if (!u) { setPhase({ kind: 'signed-out' }); return; }
+      setPhase({ kind: 'checking', user: u });
+      try {
+        const doc = await c.fetchVault(u.uid);
+        if (!doc) { setPhase({ kind: 'setup', user: u }); return; }
+        lockedDoc.current = doc;
+        setPhase({ kind: 'locked', user: u, updatedAt: doc.envelope.updatedAt });
+      } catch (e) {
+        setPhase({ kind: 'error', user: u, message: message(e) });
+      }
+    })).then(fn => { if (cancelled) fn(); else unsub = fn; })
+      .catch(e => setPhase({ kind: 'error', user: null, message: message(e) }));
+    return () => { cancelled = true; unsub?.(); };
+  }, [cloudConfigured, resetSession]);
+
+  // ── autosave while synced ──────────────────────────────────────────────────
+  const saveNow = useCallback(async () => {
+    const v = vault.current;
+    const u = user.current;
+    if (!v || !u || saving.current) return;
+    const current = serializeBundle(collectBundle());
+    if (current === lastSaved.current) return;
+    saving.current = true;
+    setSync(s => ({ ...s, saving: true }));
+    try {
+      const c = await cloud();
+      const next = await resealVault(v, current);
+      rev.current = await c.saveVault(u.uid, next.envelope, rev.current);
+      vault.current = next;
+      lastSaved.current = current;
+      setSync({ saving: false, lastSavedAt: Date.now(), error: null });
+    } catch (e) {
+      const c = await cloud();
+      if (e instanceof c.CloudConflictError) {
+        vault.current = null;
+        setPhase({ kind: 'conflict', user: u });
+        setSync(s => ({ ...s, saving: false }));
+      } else {
+        setSync(s => ({ ...s, saving: false, error: message(e) }));
+      }
+    } finally {
+      saving.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (phase.kind !== 'synced') return;
+    const t = setInterval(() => { void saveNow(); }, AUTOSAVE_MS);
+    const flush = () => { void saveNow(); };
+    window.addEventListener('pagehide', flush);
+    return () => { clearInterval(t); window.removeEventListener('pagehide', flush); };
+  }, [phase.kind, saveNow]);
+
+  // ── cloud actions ──────────────────────────────────────────────────────────
+  const signIn = useCallback(async () => {
+    try { await (await cloud()).signInWithGoogle(); }
+    catch (e) { setPhase({ kind: 'error', user: null, message: message(e) }); }
+  }, []);
+
+  /** Sign out. With `forget`, also remove this browser's copy of the data. */
+  const signOut = useCallback(async (forget: boolean) => {
+    await saveNow();
+    resetSession();
+    await (await cloud()).signOutCloud();
+    if (forget) { clearLocalData(); remount(); }
+  }, [saveNow, resetSession, remount]);
+
+  /** First-time setup: encrypt this browser's data and create the cloud vault. */
+  const createCloudVault = useCallback(async (passphrase: string, recoveryKey: string) => {
+    const u = user.current;
+    if (!u) return;
+    const current = serializeBundle(collectBundle());
+    const v = await createVault(current, passphrase, recoveryKey);
+    rev.current = await (await cloud()).saveVault(u.uid, v.envelope, 0);
+    vault.current = v;
+    lastSaved.current = current;
+    setSync({ saving: false, lastSavedAt: Date.now(), error: null });
+    setPhase({ kind: 'synced', user: u });
+  }, []);
+
+  /**
+   * Unlock the cloud vault. With the recovery key, `newPassphrase` is required
+   * and replaces the old passphrase.
+   */
+  const unlock = useCallback(async (secret: string, mode: 'passphrase' | 'recovery', newPassphrase?: string) => {
+    const u = user.current;
+    const doc = lockedDoc.current;
+    if (!u || !doc) return;
+    let v = mode === 'passphrase'
+      ? await unlockWithPassphrase(doc.envelope, secret)
+      : await unlockWithRecoveryKey(doc.envelope, secret);
+    const cloudJson = await openVault(v);
+    rev.current = doc.rev;
+    if (mode === 'recovery') {
+      if (!newPassphrase) throw new Error('Choose a new passphrase.');
+      v = await changePassphrase(v, newPassphrase);
+      rev.current = await (await cloud()).saveVault(u.uid, v.envelope, rev.current);
+    }
+    vault.current = v;
+    lockedDoc.current = null;
+
+    const cloudBundle = parseBundle(cloudJson);
+    const cloudStr = serializeBundle(cloudBundle);
+    const local = collectBundle();
+    if (serializeBundle(local) === cloudStr) {
+      lastSaved.current = cloudStr;
+      setPhase({ kind: 'synced', user: u });
+    } else if (bundleIsEmpty(local)) {
+      applyBundle(cloudBundle);
+      lastSaved.current = cloudStr;
+      remount();
+      setPhase({ kind: 'synced', user: u });
+    } else {
+      pendingCloud.current = cloudBundle;
+      lastSaved.current = cloudStr;
+      setPhase({ kind: 'choose', user: u, cloud: summarizeBundle(cloudBundle), cloudUpdatedAt: v.envelope.updatedAt, local: summarizeBundle(local) });
+    }
+  }, [remount]);
+
+  /** Resolve a difference between this browser and the cloud. */
+  const choose = useCallback(async (which: 'cloud' | 'local') => {
+    const u = user.current;
+    if (!u) return;
+    if (which === 'cloud' && pendingCloud.current) {
+      applyBundle(pendingCloud.current);
+      remount();
+    }
+    pendingCloud.current = null;
+    setPhase({ kind: 'synced', user: u });
+    if (which === 'local') await saveNow();
+  }, [remount, saveNow]);
+
+  const lock = useCallback(async () => {
+    await saveNow();
+    const u = user.current;
+    resetSession();
+    if (!u) return;
+    try {
+      const doc = await (await cloud()).fetchVault(u.uid);
+      if (doc) { lockedDoc.current = doc; setPhase({ kind: 'locked', user: u, updatedAt: doc.envelope.updatedAt }); }
+      else setPhase({ kind: 'setup', user: u });
+    } catch (e) { setPhase({ kind: 'error', user: u, message: message(e) }); }
+  }, [saveNow, resetSession]);
+
+  /** Permanently delete the cloud vault (this browser's copy is kept). */
+  const deleteCloudVault = useCallback(async () => {
+    const u = user.current;
+    if (!u) return;
+    await (await cloud()).deleteVault(u.uid);
+    resetSession();
+    setPhase({ kind: 'setup', user: u });
+  }, [resetSession]);
+
+  // ── backup file (works with or without cloud) ─────────────────────────────
+
+  /**
+   * Download an encrypted backup. When synced, it uses the cloud vault's keys
+   * (same passphrase and recovery key); otherwise `passphrase` is required.
+   */
+  const downloadBackup = useCallback(async (passphrase?: string) => {
+    const current = serializeBundle(collectBundle());
+    const envelope = vault.current
+      ? (await resealVault(vault.current, current)).envelope
+      : (await createVault(current, passphrase ?? '')).envelope;
+    downloadText(JSON.stringify(envelope), backupFilename());
+  }, []);
+
+  /** Read a backup file; returns its summary and a function that applies it. */
+  const openBackup = useCallback(async (fileText: string, secret: string) => {
+    const envelope = parseEnvelope(fileText);
+    let v: UnlockedVault;
+    try {
+      v = await unlockWithPassphrase(envelope, secret);
+    } catch (e) {
+      if (!envelope.recovery) throw e;
+      v = await unlockWithRecoveryKey(envelope, secret).catch(() => { throw e; });
+    }
+    const bundle = parseBundle(await openVault(v));
+    return {
+      summary: summarizeBundle(bundle),
+      savedAt: envelope.updatedAt,
+      apply: () => { applyBundle(bundle); remount(); },
+    };
+  }, [remount]);
+
+  return {
+    phase, sync, dataVersion,
+    signIn, signOut, createCloudVault, unlock, choose, lock, deleteCloudVault,
+    downloadBackup, openBackup, saveNow,
+  };
+}
+
+export type VaultController = ReturnType<typeof useVault>;

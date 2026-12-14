@@ -1,0 +1,93 @@
+import { useState, useCallback, useMemo } from 'react';
+import type { Position, TickerEarnings } from '../types';
+import {
+  localISODate, emptyTickerEarnings,
+  calendarIsStale, historyIsStale, analystIsStale,
+} from '../engine/earnings';
+import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
+import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
+
+/** Only individual stocks report earnings; ETFs, funds, crypto and cash are skipped. */
+export function earningsTickers(positions: Position[]): string[] {
+  return [...new Set(
+    positions.filter(p => p.assetType === 'stock').map(p => p.ticker.toUpperCase()),
+  )].sort();
+}
+
+export function useEarnings(positions: Position[], finnhubKey: string | null) {
+  const [store, setStore]       = useState<EarningsStore>(() => loadEarnings());
+  const [loading, setLoading]   = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [error, setError]       = useState<string | null>(null);
+
+  const tickers = useMemo(() => earningsTickers(positions), [positions]);
+
+  /** Fetch whatever is stale (or everything when `force`), one ticker at a time. */
+  const refresh = useCallback(async (force = false) => {
+    if (!finnhubKey) {
+      setError('Add your Finnhub API key (↻ Refresh in the header) to load earnings.');
+      return;
+    }
+    if (tickers.length === 0) return;
+
+    setLoading(true);
+    setError(null);
+    setProgress({ done: 0, total: tickers.length });
+
+    const working: EarningsStore = { ...loadEarnings() };
+    const failures: string[] = [];
+    let fatal: string | null = null;
+
+    for (let i = 0; i < tickers.length && !fatal; i++) {
+      const ticker = tickers[i];
+      const now = Date.now();
+      const today = localISODate();
+      const entry: TickerEarnings = { ...(working[ticker] ?? emptyTickerEarnings(ticker)) };
+
+      try {
+        if (force || calendarIsStale(entry, now)) {
+          const { next, last } = await fetchEarningsCalendar(ticker, finnhubKey, today);
+          entry.next = next;
+          entry.last = last;
+          entry.calendarFetchedAt = Date.now();
+        }
+        if (force || historyIsStale(entry, now, today)) {
+          entry.history = await fetchEpsHistory(ticker, finnhubKey);
+          entry.historyFetchedAt = Date.now();
+        }
+        if (force || analystIsStale(entry, now)) {
+          entry.analyst = await fetchAnalystTrends(ticker, finnhubKey);
+          entry.analystFetchedAt = Date.now();
+        }
+      } catch (err) {
+        if (err instanceof FinnhubError && err.status === 401) fatal = err.message;
+        else failures.push(ticker);
+      }
+
+      working[ticker] = entry;
+      saveEarnings(working);
+      setStore({ ...working });
+      setProgress({ done: i + 1, total: tickers.length });
+    }
+
+    if (fatal) setError(fatal);
+    else if (failures.length) setError(`Couldn't load: ${failures.join(', ')}. Showing cached data where available.`);
+
+    setLoading(false);
+    setProgress(null);
+  }, [finnhubKey, tickers]);
+
+  /** Entries for the stocks currently held (cached data may include sold tickers). */
+  const entries = useMemo(() => {
+    const out: Record<string, TickerEarnings> = {};
+    for (const t of tickers) if (store[t]) out[t] = store[t];
+    return out;
+  }, [store, tickers]);
+
+  const lastUpdated = useMemo(() => {
+    const times = Object.values(entries).map(e => e.calendarFetchedAt ?? 0);
+    return times.length ? Math.max(...times) || null : null;
+  }, [entries]);
+
+  return { tickers, entries, loading, progress, error, refresh, lastUpdated };
+}

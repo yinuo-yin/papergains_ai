@@ -1,0 +1,113 @@
+/**
+ * The vault bundle: the localStorage keys worth keeping, gathered into one
+ * object that gets encrypted (see src/crypto/vault.ts).
+ *
+ * Values are kept as the raw localStorage strings so this module does not
+ * depend on each storage module's types. Caches that can be re-downloaded
+ * (quotes history, signals, earnings) are left out on purpose.
+ */
+
+export const BUNDLE_SCHEMA = 1;
+
+/** Keys that are backed up and synced. */
+export const VAULT_KEYS = [
+  'pg:me:portfolio',       // holdings (incl. account names), cached quotes, dry powder
+  'pg:me:profile',         // investment profile answers
+  'pg:me:watchlist',       // buy candidates
+  'pg:me:buckets',         // bucket assignments
+  'pg:me:thesis',          // thesis-intact flags
+  'pg:me:signals-config',  // signal thresholds
+  'pg:me:username',
+  'pg:me:finnhub-key',
+] as const;
+
+/** Re-downloadable caches, cleared when a different bundle is restored. */
+export const CACHE_KEYS = [
+  'pg:me:price-history',
+  'pg:me:signals',
+  'pg:me:earnings',
+  'pg:me:earnings-v2',
+] as const;
+
+export interface VaultBundle {
+  schema: typeof BUNDLE_SCHEMA;
+  items: Partial<Record<(typeof VAULT_KEYS)[number], string>>;
+}
+
+type KV = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export function collectBundle(storage: KV = localStorage): VaultBundle {
+  const items: VaultBundle['items'] = {};
+  for (const k of VAULT_KEYS) {
+    const v = storage.getItem(k);
+    if (v != null) items[k] = v;
+  }
+  return { schema: BUNDLE_SCHEMA, items };
+}
+
+/** Stable string form, used both for encryption and for change detection. */
+export function serializeBundle(b: VaultBundle): string {
+  const items: Record<string, string> = {};
+  for (const k of VAULT_KEYS) if (b.items[k] != null) items[k] = b.items[k]!;
+  return JSON.stringify({ schema: b.schema, items });
+}
+
+export function parseBundle(json: string): VaultBundle {
+  const obj = JSON.parse(json) as { schema?: unknown; items?: unknown };
+  if (obj?.schema !== BUNDLE_SCHEMA || typeof obj.items !== 'object' || obj.items === null) {
+    throw new Error('Unsupported vault contents.');
+  }
+  const items: VaultBundle['items'] = {};
+  const raw = obj.items as Record<string, unknown>;
+  for (const k of VAULT_KEYS) {
+    if (typeof raw[k] === 'string') items[k] = raw[k] as string;
+  }
+  return { schema: BUNDLE_SCHEMA, items };
+}
+
+/** Replace this browser's saved data with the bundle (unknown keys ignored). */
+export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
+  for (const k of VAULT_KEYS) {
+    const v = b.items[k];
+    if (v != null) storage.setItem(k, v);
+    else storage.removeItem(k);
+  }
+  for (const k of CACHE_KEYS) storage.removeItem(k);
+}
+
+/** Remove every saved key from this browser (used on sign-out "forget"). */
+export function clearLocalData(storage: KV = localStorage): void {
+  for (const k of [...VAULT_KEYS, ...CACHE_KEYS]) storage.removeItem(k);
+}
+
+/** True when the bundle has no holdings worth protecting. */
+export function bundleIsEmpty(b: VaultBundle): boolean {
+  const p = b.items['pg:me:portfolio'];
+  if (!p) return Object.keys(b.items).length === 0;
+  try {
+    const parsed = JSON.parse(p) as { holdings?: unknown[] };
+    return !parsed.holdings || parsed.holdings.length === 0;
+  } catch {
+    return false;
+  }
+}
+
+export interface BundleSummary {
+  holdings: number;
+  accounts: number;
+  updatedAt: number | null;
+}
+
+export function summarizeBundle(b: VaultBundle): BundleSummary {
+  try {
+    const p = JSON.parse(b.items['pg:me:portfolio'] ?? '{}') as { holdings?: { account?: string }[]; updatedAt?: number };
+    const holdings = p.holdings ?? [];
+    return {
+      holdings: holdings.length,
+      accounts: new Set(holdings.map(h => h.account)).size,
+      updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : null,
+    };
+  } catch {
+    return { holdings: 0, accounts: 0, updatedAt: null };
+  }
+}

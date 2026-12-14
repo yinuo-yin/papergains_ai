@@ -1,0 +1,15 @@
+import type { Holding } from '../types';
+
+// Fictional demo portfolio — round, made-up numbers. Not anyone's real holdings.
+export const SEED_HOLDINGS: Holding[] = [
+  // ── Taxable ──────────────────────────────────────────────
+  { id: 'seed-vti-tax',  ticker: 'VTI',  name: 'Vanguard Total Stock Market ETF', shares: 100, costBasis: 200, lastPrice: 250, account: 'Taxable', assetType: 'etf' },
+  { id: 'seed-bnd-tax',  ticker: 'BND',  name: 'Vanguard Total Bond Market ETF',  shares: 100, costBasis: 75,  lastPrice: 72,  account: 'Taxable', assetType: 'etf' },
+  { id: 'seed-aapl-tax', ticker: 'AAPL', name: 'Apple',                            shares: 50,  costBasis: 150, lastPrice: 200, account: 'Taxable', assetType: 'stock' },
+  { id: 'seed-ko-tax',   ticker: 'KO',   name: 'Coca-Cola',                        shares: 50,  costBasis: 55,  lastPrice: 60,  account: 'Taxable', assetType: 'stock' },
+  { id: 'seed-jpm-tax',  ticker: 'JPM',  name: 'JPMorgan Chase',                   shares: 20,  costBasis: 150, lastPrice: 200, account: 'Taxable', assetType: 'stock' },
+  // ── Roth IRA ─────────────────────────────────────────────
+  { id: 'seed-aapl-roth', ticker: 'AAPL', name: 'Apple',                           shares: 25,  costBasis: 100, lastPrice: 200, account: 'Roth IRA', assetType: 'stock' },
+  { id: 'seed-vxus-roth', ticker: 'VXUS', name: 'Vanguard Total International ETF', shares: 100, costBasis: 55, lastPrice: 60,  account: 'Roth IRA', assetType: 'etf' },
+  { id: 'seed-cash-roth', ticker: 'SPAXX', name: 'Cash (money market)',            shares: 1000, costBasis: 1, lastPrice: 1,   account: 'Roth IRA', assetType: 'cash' },
+];

@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle } from './vaultBundle';
+
+function memStorage(init: Record<string, string> = {}) {
+  const m = new Map(Object.entries(init));
+  return {
+    map: m,
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => { m.set(k, v); },
+    removeItem: (k: string) => { m.delete(k); },
+  };
+}
+
+const portfolio = JSON.stringify({ userId: 'me', holdings: [{ account: 'Z1', ticker: 'AAPL' }, { account: 'Z2', ticker: 'MSFT' }], quotes: {}, dryPowder: null, updatedAt: 1700000000000 });
+
+describe('vault bundle', () => {
+  it('collects only the kept keys, not caches or other sites', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:finnhub-key': 'k', 'pg:me:signals': '{}', 'other': 'x' });
+    const b = collectBundle(s);
+    expect(Object.keys(b.items).sort()).toEqual(['pg:me:finnhub-key', 'pg:me:portfolio']);
+  });
+
+  it('serialize → parse round-trips and drops unknown keys', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:username': 'Nora' });
+    const json = serializeBundle(collectBundle(s));
+    expect(parseBundle(json)).toEqual(collectBundle(s));
+    const withJunk = JSON.stringify({ schema: 1, items: { 'pg:me:username': 'A', 'evil': 'x', 'pg:me:profile': 5 } });
+    expect(parseBundle(withJunk).items).toEqual({ 'pg:me:username': 'A' });
+  });
+
+  it('apply replaces kept keys, removes missing ones, and clears caches', () => {
+    const s = memStorage({ 'pg:me:username': 'old', 'pg:me:watchlist': '[]', 'pg:me:signals': '{}', 'keep-me': '1' });
+    applyBundle({ schema: 1, items: { 'pg:me:username': 'new', 'pg:me:portfolio': portfolio } }, s);
+    expect(s.map.get('pg:me:username')).toBe('new');
+    expect(s.map.get('pg:me:portfolio')).toBe(portfolio);
+    expect(s.map.has('pg:me:watchlist')).toBe(false);
+    expect(s.map.has('pg:me:signals')).toBe(false);
+    expect(s.map.get('keep-me')).toBe('1');
+  });
+
+  it('clearLocalData removes all app keys', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:earnings-v2': '{}', 'x': '1' });
+    clearLocalData(s);
+    expect([...s.map.keys()]).toEqual(['x']);
+  });
+
+  it('empty and summary', () => {
+    expect(bundleIsEmpty({ schema: 1, items: {} })).toBe(true);
+    expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:portfolio': JSON.stringify({ holdings: [] }) } })).toBe(true);
+    const b = { schema: 1 as const, items: { 'pg:me:portfolio': portfolio } };
+    expect(bundleIsEmpty(b)).toBe(false);
+    expect(summarizeBundle(b)).toEqual({ holdings: 2, accounts: 2, updatedAt: 1700000000000 });
+  });
+});
