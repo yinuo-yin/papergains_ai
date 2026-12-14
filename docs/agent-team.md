@@ -56,6 +56,7 @@ One trip around the loop is one **iteration**, and it ships as one version.
 |---|---|
 | [product.md](product.md) | Vision, target user, principles and roadmap |
 | [agent-team.md](agent-team.md) | How the team works (this file) |
+| [ideas.md](ideas.md) | Ideas inbox; Poppy triages it at each stand-up |
 | `iterations/` | One plan and review per version |
 | [v1-design.md](v1-design.md), [v1-progress-log.md](v1-progress-log.md) | Historical v1 spec and build log |
 

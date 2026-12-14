@@ -19,6 +19,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Three-agent development framework: Poppy (planner), Ivy (implementer) and Rose (tester and
   reviewer), defined in `.claude/agents/` and described in `docs/agent-team.md`.
 - This changelog.
+- Ideas inbox in `docs/ideas.md`, triaged by Poppy at each stand-up.
 - Product goal, target user, principles and roadmap in `docs/product.md`; Poppy plans against it.
 - Team skills in `.claude/skills/`: `iteration-plan`, `review-report`, `concise-code`, `release`.
 - Model and effort settings per agent, and a daily stand-up loop in `docs/agent-team.md`.
