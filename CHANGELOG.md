@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to Paper Gains AI are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+How to read version numbers (`MAJOR.MINOR.PATCH`):
+
+- **1.1.0** (MINOR): one agent-team iteration that adds features. Old data keeps working.
+- **1.1.x** (PATCH): bug fixes to 1.1.0, nothing new to learn.
+- **2.0.0** (MAJOR): a change that breaks saved data, backups or CSV imports.
+
+Each iteration's plan and review live in `docs/iterations/`. See
+[docs/agent-team.md](docs/agent-team.md) for how the team works.
+
+## [Unreleased]
+
+### Added
+- Three-agent development framework: Poppy (planner), Ivy (implementer) and Rose (tester and
+  reviewer), defined in `.claude/agents/` and described in `docs/agent-team.md`.
+- This changelog.
+
+## [1.0.0] - 2026-12-14
+
+Starting point: a single-commit copy of Paper Gains v1, the last version built without the agent team.
+
+### Added
+- Holdings dashboard with "All Accounts" view, sector concentration and P&L.
+- Fidelity positions CSV import, manual entry and position editing.
+- Live quotes through the user's own Finnhub key.
+- Earnings tracking: dates, consensus, EPS history and analyst mix.
+- Signals and drawdown analytics, and a watchlist.
+- Investment profile and a structured prompt for chatting with Claude.
+- End-to-end encrypted backup, with optional Firebase cloud sync.
+- Fictional demo portfolio for first-time users.
+
+[Unreleased]: https://github.com/yinuo-yin/papergains_ai/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/yinuo-yin/papergains_ai/releases/tag/v1.0.0

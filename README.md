@@ -1,4 +1,6 @@
-# papergains
+# Paper Gains AI
+
+> **Built by AI agents.** This app is developed by a three-agent team (Poppy plans, Ivy builds, Rose tests and reviews), with a human approving every plan and merge. See [docs/agent-team.md](docs/agent-team.md) and [CHANGELOG.md](CHANGELOG.md).
 
 A personal investment dashboard for tracking portfolio holdings, sector concentration, and P&L. Runs entirely in your browser — no server, no account, no data ever leaves your machine.
 
