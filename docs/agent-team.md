@@ -18,6 +18,20 @@ Every change since then has gone through the loop below.
 
 Agent definitions live in [`.claude/agents/`](../.claude/agents/): `poppy.md`, `ivy.md`, `rose.md`.
 
+### Models and skills
+
+Each agent runs on the cheapest setup that still does the job well.
+
+| Agent | Model | Effort | Skills it follows |
+|---|---|---|---|
+| Poppy | Sonnet | high | `iteration-plan` |
+| Ivy | Sonnet | medium | `concise-code` |
+| Rose | Sonnet | medium | `review-report`, `concise-code` |
+
+Opus is used only for an unusually hard iteration, when the owner asks for it.
+Skills live in [`.claude/skills/`](../.claude/skills/). The `release` skill runs only when the
+owner says to launch a version.
+
 ## The workflow
 
 ```mermaid
@@ -55,7 +69,39 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 | MINOR | 1.1.x → 1.2.0 | An iteration that adds features; old data still works |
 | MAJOR | 1.x → 2.0.0 | Breaks saved data, backups, or CSV imports, so users must re-import or migrate |
 
-## How to run the team
+## The daily loop
+
+The team works on a one-iteration-a-day rhythm, run from the cloud so no computer needs to be on.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as Owner
+    participant P as Poppy
+    participant I as Ivy
+    participant R as Rose
+    Note over O,P: 10 AM daily stand-up
+    P->>O: Current version, what changed, proposed next step
+    alt Owner says "revise"
+        O->>P: Feedback
+        P->>O: Revised plan
+    end
+    O->>P: "Go"
+    P->>I: Approved plan
+    I->>R: Branch iter/vX.Y.Z ready
+    R-->>I: Findings (if any)
+    R->>P: Review passed + next-step ideas
+    P->>O: "vX.Y.Z is ready. Launch it?"
+    alt Owner says "launch"
+        O->>P: Release (changelog, version, tag, merge)
+    else Not yet
+        Note over P,R: Continue the next day
+    end
+```
+
+Usage limits mean one small iteration fits in a day; a bigger one may carry over.
+
+## How to run the team by hand
 
 The agents are [Claude Code subagents](https://code.claude.com/docs/en/sub-agents). Open this
 repo in Claude Code (terminal, desktop app, or the VS Code extension) and ask for one by name,

@@ -19,6 +19,12 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Three-agent development framework: Poppy (planner), Ivy (implementer) and Rose (tester and
   reviewer), defined in `.claude/agents/` and described in `docs/agent-team.md`.
 - This changelog.
+- Team skills in `.claude/skills/`: `iteration-plan`, `review-report`, `concise-code`, `release`.
+- Model and effort settings per agent, and a daily stand-up loop in `docs/agent-team.md`.
+
+### Changed
+- README no longer links to the v1 site or repo; run locally or deploy your own copy.
+- `npm run dev` proxies `/api` only when `API_PROXY_TARGET` is set.
 
 ## [1.0.0] - 2026-12-14
 

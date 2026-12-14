@@ -5,11 +5,11 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // `npm run dev` has no Vercel functions, so send /api/* (price history) to the live deployment.
-    // Only ticker symbols are sent.
-    proxy: {
-      '/api': { target: 'https://papergains-phi.vercel.app', changeOrigin: true },
-    },
+    // `npm run dev` has no Vercel functions. Set API_PROXY_TARGET to a deployment of your own
+    // to send /api/* (price history) there. Only ticker symbols are sent.
+    proxy: process.env.API_PROXY_TARGET
+      ? { '/api': { target: process.env.API_PROXY_TARGET, changeOrigin: true } }
+      : undefined,
   },
   test: {
     globals: true,

@@ -4,7 +4,7 @@
 
 A personal investment dashboard for tracking portfolio holdings, sector concentration, and P&L. Runs entirely in your browser — no server, no account, no data ever leaves your machine.
 
-**→ [papergains-phi.vercel.app](https://papergains-phi.vercel.app)**
+There is no public hosted version yet: run it locally (see below) or deploy your own copy.
 
 ---
 
@@ -24,7 +24,7 @@ The only other external calls are to Finnhub (ticker symbols only, with your own
 
 ## Getting started
 
-1. Open [papergains-phi.vercel.app](https://papergains-phi.vercel.app)
+1. Start the app (see **Running locally**) and open it in your browser
 2. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**
 3. Click **↻ Refresh** → enter your Finnhub API key for live prices
 4. Fill in your **Investment profile** (sidebar → ◈) for personalized Claude prompts
@@ -54,8 +54,8 @@ Use **Backup & sync → Download encrypted backup** (bottom of the sidebar) for 
 ## Running locally (for developers)
 
 ```bash
-git clone https://github.com/yinuo-yin/papergains.git
-cd papergains
+git clone https://github.com/yinuo-yin/papergains_ai.git
+cd papergains_ai
 npm install
 npx vite build && npm run preview
 # open http://localhost:4173
@@ -64,6 +64,8 @@ npx vite build && npm run preview
 ```bash
 npm test   # run tests
 ```
+
+`npm run dev` has no serverless functions, so price history (`/api/history`) only works there if you point it at a deployment of your own: `API_PROXY_TARGET=https://your-deployment.example npm run dev`. Or run `npx vercel dev` instead.
 
 ```bash
 npm run test:rules   # security rules + cloud vault against the Firebase emulator (needs Java)
