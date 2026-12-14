@@ -1,5 +1,7 @@
 # Personal Investment Assistant · Design Doc (v1)
 
+> **Historical.** The original v1 design spec, kept for reference. Current direction lives in [product.md](product.md).
+
 > A lightweight, good-looking, single-user (you) tool for daily portfolio insight.
 > The core value is: **enter your real holdings once, then auto-compute market value / weights / sector concentration and visualize them** — so you can see at a glance whether you're over-concentrated.
 > **AI Q&A is an optional upgrade.** The default is "export a snapshot → paste it into any LLM" (zero cost, uses your existing subscription). If you ever want it built in, you can wire up any LLM's API. **The LLM provider is freely swappable; the architecture is not locked to any single vendor.**
@@ -703,7 +705,7 @@ Things intentionally deferred. Designing the MVP cleanly (single source of truth
 
 ## 12. Signals — Drawdown & Don't-Chase
 
-> Folded in from the original feature plan (paper-gains-signals-plan.md, Jun 2026), updated to match what is built (PROGRESS.md Step 8). Code: `src/engine/signals.ts`, `src/hooks/useSignals.ts`, `src/components/signals/`.
+> Folded in from the original feature plan (paper-gains-signals-plan.md, Jun 2026), updated to match what is built ([v1-progress-log.md](v1-progress-log.md) Step 8). Code: `src/engine/signals.ts`, `src/hooks/useSignals.ts`, `src/components/signals/`.
 
 ### 12.1 Goal and principle
 Turn my investing rules into code so the tool watches positions for me. Two signals: **Dip-Buy** (fallen far enough from its recent high to consider adding; my "-30% would-add" rule) and **Don't-Chase** (too close to its high to buy; hard rule: never buy at a high into earnings).

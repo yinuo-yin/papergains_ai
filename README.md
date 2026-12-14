@@ -4,7 +4,7 @@
 
 A personal investment dashboard for tracking portfolio holdings, sector concentration, and P&L. Runs entirely in your browser — no server, no account, no data ever leaves your machine.
 
-There is no public hosted version yet: run it locally (see below) or deploy your own copy.
+**→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
 ---
 
@@ -24,7 +24,7 @@ The only other external calls are to Finnhub (ticker symbols only, with your own
 
 ## Getting started
 
-1. Start the app (see **Running locally**) and open it in your browser
+1. Open [papergains-ai.vercel.app](https://papergains-ai.vercel.app)
 2. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**
 3. Click **↻ Refresh** → enter your Finnhub API key for live prices
 4. Fill in your **Investment profile** (sidebar → ◈) for personalized Claude prompts

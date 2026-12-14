@@ -1,7 +1,7 @@
 # papergains — Progress Tracker
 
-> Active working log. DESIGN.md is the static spec; this file is the living tracker.
-> Update this as work completes or plans change.
+> **Historical.** The v1 build log, frozen at v1.0.0. The spec it tracked is [v1-design.md](v1-design.md).
+> New work is tracked in [CHANGELOG.md](../CHANGELOG.md) and `docs/iterations/`.
 
 ---
 

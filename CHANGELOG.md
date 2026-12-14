@@ -24,6 +24,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Model and effort settings per agent, and a daily stand-up loop in `docs/agent-team.md`.
 
 ### Changed
+- Live site: [papergains-ai.vercel.app](https://papergains-ai.vercel.app).
+- `DESIGN.md` and `PROGRESS.md` moved to `docs/v1-design.md` and `docs/v1-progress-log.md` as historical references.
 - README no longer links to the v1 site or repo; run locally or deploy your own copy.
 - `npm run dev` proxies `/api` only when `API_PROXY_TARGET` is set.
 

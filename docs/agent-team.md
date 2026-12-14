@@ -50,6 +50,18 @@ flowchart TD
 
 One trip around the loop is one **iteration**, and it ships as one version.
 
+## Docs
+
+| File | What it is |
+|---|---|
+| [product.md](product.md) | Vision, target user, principles and roadmap |
+| [agent-team.md](agent-team.md) | How the team works (this file) |
+| `iterations/` | One plan and review per version |
+| [v1-design.md](v1-design.md), [v1-progress-log.md](v1-progress-log.md) | Historical v1 spec and build log |
+
+From here on, the agents decide how docs are organized. Poppy proposes any restructuring in an
+iteration plan, and the owner approves it like any other change.
+
 ## Rules every agent follows
 
 - **No real financial data.** Only fictional or shuffled sample data goes in the repo. Never commit
