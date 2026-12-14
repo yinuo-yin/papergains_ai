@@ -11,7 +11,7 @@ Every change since then has gone through the loop below.
 
 | Agent | Role | Writes | Never does |
 |---|---|---|---|
-| **Poppy** (planner) | Reads Rose's last review and the open issues, picks the next feature or fix, and writes the iteration plan with acceptance criteria and the version number it will ship as. | `docs/iterations/<version>.md` | Writes app code |
+| **Poppy** (technical PM) | Owns the product goal and roadmap in [product.md](product.md). Reads Rose's last review and the open issues, picks the next feature or fix, and writes the iteration plan with acceptance criteria and the version number it will ship as. | `docs/iterations/<version>.md` | Writes app code |
 | **Ivy** (implementer) | Builds exactly what the approved plan says, on its own branch, and adds the entries to the `Unreleased` section of the changelog. | `src/`, `api/`, tests she needs, `CHANGELOG.md` | Changes the plan's scope on her own |
 | **Rose** (tester and reviewer) | Writes and runs unit tests, checks the app works in the browser, reviews Ivy's change against the plan, and recommends what to do next. | `*.test.ts`, a review section in the iteration file | Fixes app code herself |
 | **Owner** (human) | Approves each plan, reads Rose's review, merges, and tags releases. | Decisions | |
