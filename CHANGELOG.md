@@ -16,7 +16,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [Unreleased]
 
 ### Changed
-- Releases are no longer tagged on GitHub; the README shows the current version and links here.
+- Only major versions (2.0.0 and up) get a GitHub tag; the README shows the current version and links here.
 
 ## [1.1.0] - 2026-12-15
 

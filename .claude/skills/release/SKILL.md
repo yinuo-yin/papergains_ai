@@ -14,6 +14,8 @@ Only run this when the owner has said to release, and Rose's review verdict is â
 3. Set `"version"` in `package.json` (and the top of `package-lock.json`) to `<version>`.
 4. Set the iteration file's status to `released`.
 5. In `README.md`, update the "Current version" line to `<version>`, the release date, and the
-   "What's new" link to that version's changelog heading. No git tags or GitHub releases.
+   "What's new" link to that version's changelog heading. No git tags or GitHub releases,
+   except for a MAJOR version (2.0.0, 3.0.0): then give the owner a GitHub "new release" link
+   with the tag `v<version>` filled in, since agents cannot create tags.
 6. Commit as `Release v<version>`, then merge the iteration branch into `main` and push `main`.
 7. Report to the owner: version, one-line summary of what shipped, and the changelog link.
