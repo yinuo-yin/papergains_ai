@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Position, WatchItem, HoldingBucket } from '../../types';
+import { TICKER_MIME } from './dragTicker';
 
 // ── Bucket config ─────────────────────────────────────────────────────────────
 
@@ -65,8 +66,16 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
   }
 
   function handleDragOver(e: React.DragEvent, targetBucket: BucketDef) {
+    if (!drag) {
+      // Row dragged from the holdings table: only the holdings columns take it.
+      if (!e.dataTransfer.types.includes(TICKER_MIME)) return;
+      if (!targetBucket.holdingsOnly) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      setOverBucket(targetBucket.id);
+      return;
+    }
     e.preventDefault();
-    if (!drag) return;
     // Validate constraint
     const isValid = targetBucket.holdingsOnly
       ? drag.sourceType === 'holding'
@@ -82,7 +91,13 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
   function handleDrop(e: React.DragEvent, targetBucket: BucketDef) {
     e.preventDefault();
     setOverBucket(null);
-    if (!drag) return;
+    if (!drag) {
+      const ticker = e.dataTransfer.getData(TICKER_MIME).toUpperCase();
+      if (targetBucket.holdingsOnly && holdingTickers.has(ticker)) {
+        onSetBucket(ticker, targetBucket.id as HoldingBucket);
+      }
+      return;
+    }
 
     if (targetBucket.id === drag.sourceBucket) { setDrag(null); return; }
 
@@ -136,7 +151,7 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
           const isOver = overBucket === bucket.id;
           const canDrop = drag
             ? (bucket.holdingsOnly ? drag.sourceType === 'holding' : true)
-            : false;
+            : bucket.holdingsOnly && overBucket === bucket.id;
 
           return (
             <div
@@ -203,7 +218,7 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
                 {/* Empty state */}
                 {items.length === 0 && (
                   <div style={{ padding: '8px', textAlign: 'center', fontSize: '0.65rem', color: 'var(--text-dim)', opacity: drag && canDrop ? 0.8 : 0.35, border: `1px dashed ${isOver && canDrop ? bucket.borderColor : 'var(--border-faint)'}`, borderRadius: '5px', transition: 'all 0.12s' }}>
-                    {drag && canDrop ? 'Drop here' : 'Empty'}
+                    {drag && canDrop ? 'Drop here' : bucket.holdingsOnly ? 'Drag a holding here, or use ◈ in the table' : 'Empty'}
                   </div>
                 )}
               </div>

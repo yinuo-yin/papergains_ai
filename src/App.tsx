@@ -17,6 +17,7 @@ import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
 import { WatchlistZone } from './components/watchlist/WatchlistZone';
 import { useWatchlist } from './hooks/useWatchlist';
+import { demoOnlyTickers } from './data/seed';
 import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
 import { useEarnings } from './hooks/useEarnings';
@@ -35,6 +36,9 @@ export default function App() {
     replaceAccount,
     clearAccount,
     clearAllData,
+    hasDemo,
+    loadDemo,
+    clearDemo,
     deleteHoldingsByTicker,
     addSharesToHolding,
     updateHoldingByTickerAccount,
@@ -49,6 +53,11 @@ export default function App() {
 
   const { profile, updateGlobal, updateAccount } = useProfile();
   const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
+
+  function handleClearDemo() {
+    demoOnlyTickers(holdings).forEach(t => setBucket(t, null));
+    clearDemo();
+  }
 
   const [username, setUsername] = useState(() => loadUsername());
   const [activeTab, setActiveTab] = useState<SidebarTab>('portfolio');
@@ -105,7 +114,7 @@ export default function App() {
   if (holdings.length === 0) {
     return (
       <>
-        <EmptyState onImport={() => setShowImport(true)} onManualEntry={() => setShowManualEntry(true)} />
+        <EmptyState onImport={() => setShowImport(true)} onManualEntry={() => setShowManualEntry(true)} onDemo={loadDemo} />
         {showImport && (
           <ImportModal
             onClose={() => setShowImport(false)}
@@ -153,6 +162,17 @@ export default function App() {
 
         {/* Main */}
         <div style={{ flex: 1, minWidth: 0 }}>
+          {hasDemo && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '10px 32px', background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', fontSize: '0.8rem', color: 'var(--text)' }}>
+              <span>You're viewing a demo portfolio with made-up numbers.</span>
+              <button
+                onClick={handleClearDemo}
+                style={{ fontSize: '0.75rem', color: '#fff', background: 'var(--accent)', border: 'none', borderRadius: '4px', padding: '5px 12px', cursor: 'pointer' }}
+              >
+                Clear demo and add my own
+              </button>
+            </div>
+          )}
           <DashboardHeader
             snapshot={displaySnapshot}
             selectedAccount={selectedAccount}

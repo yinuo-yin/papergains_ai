@@ -15,7 +15,11 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
 ### Added
+- "Explore a demo portfolio" button on the first screen loads the fictional holdings (2 accounts, 8 positions) so new users can see the dashboard first. A banner marks the demo, and "Clear demo and add my own" removes only demo holdings and their decision-board picks.
+- Holdings table rows can be dragged into the Add, Dip-Buy, Hold and Exit Watch columns of the decision board; empty columns now say "Drag a holding here, or use ◈ in the table".
 - Three-agent development framework: Poppy (planner), Ivy (implementer) and Rose (tester and
   reviewer), defined in `.claude/agents/` and described in `docs/agent-team.md`.
 - This changelog.
@@ -44,5 +48,6 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - End-to-end encrypted backup, with optional Firebase cloud sync.
 - Fictional demo portfolio for first-time users.
 
-[Unreleased]: https://github.com/yinuo-yin/papergains_ai/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/yinuo-yin/papergains_ai/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/yinuo-yin/papergains_ai/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/yinuo-yin/papergains_ai/releases/tag/v1.0.0

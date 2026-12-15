@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { Position, HoldingBucket } from '../../types';
 import React from 'react';
 import type { AccountFilter } from '../../hooks/usePortfolio';
+import { TICKER_MIME } from '../watchlist/dragTicker';
 
 interface Props {
   positions: Position[];
@@ -243,7 +244,13 @@ function PositionRow({ pos, isConsolidated, confirmDelete, onRequestDelete, onCo
 
   return (
     <tr
-      style={{ transition: 'background 0.1s', background: hovered ? 'var(--bg-elevated)' : 'transparent' }}
+      draggable
+      onDragStart={e => {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData(TICKER_MIME, pos.ticker);
+        e.dataTransfer.setData('text/plain', pos.ticker);
+      }}
+      style={{ cursor: 'grab', transition: 'background 0.1s', background: hovered ? 'var(--bg-elevated)' : 'transparent' }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >

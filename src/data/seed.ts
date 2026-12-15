@@ -1,5 +1,16 @@
 import type { Holding } from '../types';
 
+const DEMO_ID_PREFIX = 'seed-';
+
+export const isDemoHolding = (h: Holding): boolean => h.id.startsWith(DEMO_ID_PREFIX);
+
+// Tickers held only through demo holdings (not also held for real), upper-cased.
+export function demoOnlyTickers(holdings: Holding[]): string[] {
+  const real = new Set(holdings.filter(h => !isDemoHolding(h)).map(h => h.ticker.toUpperCase()));
+  const demo = holdings.filter(isDemoHolding).map(h => h.ticker.toUpperCase());
+  return [...new Set(demo)].filter(t => !real.has(t));
+}
+
 // Fictional demo portfolio — round, made-up numbers. Not anyone's real holdings.
 export const SEED_HOLDINGS: Holding[] = [
   // ── Taxable ──────────────────────────────────────────────
