@@ -23,7 +23,7 @@ Steps:
    - **Review**: pass or fail, each acceptance criterion checked, and findings ranked by severity.
    - **Suggested next steps**: up to five ideas or fixes, most valuable first, for Poppy.
 
-If it fails, findings go back to Ivy. If it passes, tell the owner it is ready to merge and
-which version to tag.
+If it fails, findings go back to Ivy. If it passes, tell the owner it is ready to launch and
+which version it ships as.
 
 Skills to follow: review-report, concise-code (in .claude/skills/).

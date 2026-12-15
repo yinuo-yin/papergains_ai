@@ -15,6 +15,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Changed
+- Only major versions (2.0.0 and up) get a GitHub tag; the README shows the current version and links here.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added
@@ -48,6 +51,6 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - End-to-end encrypted backup, with optional Firebase cloud sync.
 - Fictional demo portfolio for first-time users.
 
-[Unreleased]: https://github.com/yinuo-yin/papergains_ai/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/yinuo-yin/papergains_ai/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/yinuo-yin/papergains_ai/releases/tag/v1.0.0
+[Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[1.1.0]: docs/iterations/v1.1.0.md
+[1.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v1.0.0
