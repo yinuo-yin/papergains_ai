@@ -8,6 +8,7 @@ import {
 import { loadFinnhubKey, saveFinnhubKey } from '../storage/apiKeyStorage';
 import { fetchQuotes, fetchCompanyNames } from '../services/finnhub';
 import { buildSnapshot } from '../engine/calc';
+import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
 
 export type AccountFilter = 'all' | string;
 
@@ -28,6 +29,9 @@ export interface UsePortfolioReturn {
   updateHolding: (id: string, patch: Partial<Holding>) => void;
   clearAccount: (account: string) => void;
   clearAllData: () => void;
+  hasDemo: boolean;
+  loadDemo: () => void;
+  clearDemo: () => void;
   dryPowder: Record<string, number> | null;
   // Quote refresh
   refreshQuotes: () => Promise<void>;
@@ -225,6 +229,18 @@ export function usePortfolio(): UsePortfolioReturn {
     setSelectedAccountRaw(prev => (prev === account ? 'all' : prev));
   }, []);
 
+  const loadDemo = useCallback(() => {
+    const accountNames = new Set(SEED_HOLDINGS.map(h => h.account));
+    accountNames.forEach(account => replaceAccount(account, SEED_HOLDINGS.filter(h => h.account === account)));
+  }, [replaceAccount]);
+
+  const clearDemo = useCallback(() => {
+    setHoldings(prev => prev.filter(h => !isDemoHolding(h)));
+    setSelectedAccountRaw('all');
+  }, []);
+
+  const hasDemo = useMemo(() => holdings.some(isDemoHolding), [holdings]);
+
   const clearAllData = useCallback(() => {
     clearAll();
     window.location.reload();
@@ -235,7 +251,7 @@ export function usePortfolio(): UsePortfolioReturn {
     selectedAccount, setSelectedAccount,
     addHolding, replaceAccount, deleteHolding, deleteHoldingsByTicker,
     addSharesToHolding, updateHoldingByTickerAccount, updateHolding,
-    clearAccount, clearAllData,
+    clearAccount, clearAllData, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,
     finnhubKey, setFinnhubKey,

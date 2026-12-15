@@ -1,5 +1,9 @@
 import type { Holding } from '../types';
 
+const DEMO_ID_PREFIX = 'seed-';
+
+export const isDemoHolding = (h: Holding): boolean => h.id.startsWith(DEMO_ID_PREFIX);
+
 // Fictional demo portfolio — round, made-up numbers. Not anyone's real holdings.
 export const SEED_HOLDINGS: Holding[] = [
   // ── Taxable ──────────────────────────────────────────────

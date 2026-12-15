@@ -16,6 +16,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [Unreleased]
 
 ### Added
+- "Explore a demo portfolio" button on the first screen loads the fictional holdings (2 accounts, 8 positions) so new users can see the dashboard first. A banner marks the demo, and "Clear demo and add my own" removes only demo holdings.
 - Three-agent development framework: Poppy (planner), Ivy (implementer) and Rose (tester and
   reviewer), defined in `.claude/agents/` and described in `docs/agent-team.md`.
 - This changelog.

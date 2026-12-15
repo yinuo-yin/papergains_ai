@@ -4,9 +4,10 @@ import { RestoreFromCloudCard } from '../../vault/VaultModal';
 interface Props {
   onImport: () => void;
   onManualEntry: () => void;
+  onDemo: () => void;
 }
 
-export function EmptyState({ onImport, onManualEntry }: Props) {
+export function EmptyState({ onImport, onManualEntry, onDemo }: Props) {
   return (
     <div
       style={{
@@ -101,6 +102,23 @@ export function EmptyState({ onImport, onManualEntry }: Props) {
           onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-dim)'; (e.currentTarget as HTMLElement).style.borderColor = 'var(--border)'; }}
         >
           Add manually
+        </button>
+
+        <button
+          onClick={onDemo}
+          title="Made-up holdings, stored only in this browser"
+          style={{
+            background: 'transparent',
+            color: 'var(--accent)',
+            border: '1px solid var(--border)',
+            borderRadius: '8px',
+            padding: '11px 22px',
+            fontSize: '0.875rem',
+            cursor: 'pointer',
+            letterSpacing: '-0.01em',
+          }}
+        >
+          Explore a demo portfolio
         </button>
       </div>
 
