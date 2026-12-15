@@ -10,9 +10,10 @@ Only run this when the owner has said to release, and Rose's review verdict is â
 
 1. Confirm the version from the iteration file `docs/iterations/v<version>.md`.
 2. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [<version>] - <YYYY-MM-DD>`, add a new
-   empty `## [Unreleased]` above it, and update the comparison links at the bottom.
+   empty `## [Unreleased]` above it, and add a link at the bottom from `[<version>]` to `docs/iterations/v<version>.md`.
 3. Set `"version"` in `package.json` (and the top of `package-lock.json`) to `<version>`.
 4. Set the iteration file's status to `released`.
-5. Commit as `Release v<version>`, merge the iteration branch into `main`, and tag `v<version>`.
-6. Push `main` and the tag.
+5. In `README.md`, update the "Current version" line to `<version>`, the release date, and the
+   "What's new" link to that version's changelog heading. No git tags or GitHub releases.
+6. Commit as `Release v<version>`, then merge the iteration branch into `main` and push `main`.
 7. Report to the owner: version, one-line summary of what shipped, and the changelog link.

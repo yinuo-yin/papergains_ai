@@ -6,6 +6,8 @@ A personal investment dashboard for tracking portfolio holdings, sector concentr
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
+**Current version: 1.1.0** (2026-12-15) · [What's new](CHANGELOG.md#110---2026-12-15)
+
 ---
 
 ## Privacy
