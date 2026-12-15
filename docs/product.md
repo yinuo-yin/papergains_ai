@@ -59,6 +59,8 @@ columns as Rose's reviews and the owner's feedback come in.
 - Company fundamentals summary per holding (growth, margins, valuation), explained simply.
 - Portfolio health check: concentration, sector balance, and overlap across accounts.
 - Better AI conversations: richer, well-structured context, and built-in chat as an option.
+- Effortless private sync: sign in once and your data follows you across devices, still
+  end-to-end encrypted, with no database or passphrase setup for the user (see ideas.md).
 
 ### Later: stay on top with less effort
 - Alerts and digests (e.g. upcoming earnings for what you own).
