@@ -7,6 +7,8 @@ import {
 } from '../storage/portfolioStorage';
 import { loadFinnhubKey, saveFinnhubKey } from '../storage/apiKeyStorage';
 import { fetchQuotes, fetchCompanyNames } from '../services/finnhub';
+import { NoKeyError } from '../services/marketData';
+import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
 
@@ -39,6 +41,7 @@ export interface UsePortfolioReturn {
   quotesError: string | null;
   quotesAsOf: number | null;
   finnhubKey: string | null;
+  hasMarketData: boolean;
   setFinnhubKey: (key: string) => void;
 }
 
@@ -50,6 +53,7 @@ export function usePortfolio(): UsePortfolioReturn {
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [quotesError, setQuotesError]     = useState<string | null>(null);
   const [finnhubKey, setFinnhubKeyState]  = useState<string | null>(() => loadFinnhubKey());
+  const hasMarketData = useHasMarketData(finnhubKey);
 
   useEffect(() => {
     saveHoldings(holdings);
@@ -85,7 +89,7 @@ export function usePortfolio(): UsePortfolioReturn {
   }, []);
 
   const refreshQuotes = useCallback(async () => {
-    if (!finnhubKey) return;
+    if (!hasMarketData) return;
     setQuotesLoading(true);
     setQuotesError(null);
     try {
@@ -119,12 +123,13 @@ export function usePortfolio(): UsePortfolioReturn {
       if (failed.length > 0) {
         setQuotesError(`Couldn't fetch quotes for: ${failed.join(', ')}`);
       }
-    } catch {
-      setQuotesError('Quote refresh failed — check your API key or network connection.');
+    } catch (err) {
+      // No site key and no own key: the header now offers the key prompt instead of an error.
+      if (!(err instanceof NoKeyError)) setQuotesError('Quote refresh failed — check your connection and try again.');
     } finally {
       setQuotesLoading(false);
     }
-  }, [finnhubKey, holdings]);
+  }, [finnhubKey, hasMarketData, holdings]);
 
   const addHolding = useCallback((h: Holding) => {
     setHoldings(prev => [...prev, h]);
@@ -254,6 +259,6 @@ export function usePortfolio(): UsePortfolioReturn {
     clearAccount, clearAllData, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,
-    finnhubKey, setFinnhubKey,
+    finnhubKey, hasMarketData, setFinnhubKey,
   };
 }

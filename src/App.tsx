@@ -48,6 +48,7 @@ export default function App() {
     quotesError,
     quotesAsOf,
     finnhubKey,
+    hasMarketData,
     setFinnhubKey,
   } = usePortfolio();
 
@@ -182,7 +183,7 @@ export default function App() {
             quotesLoading={quotesLoading}
             quotesError={quotesError}
             quotesAsOf={quotesAsOf}
-            hasApiKey={!!finnhubKey}
+            hasApiKey={hasMarketData}
             onRefresh={refreshQuotes}
             onOpenApiKey={() => setShowApiKey(true)}
           />
@@ -256,7 +257,7 @@ export default function App() {
                 progress={earnings.progress}
                 error={earnings.error}
                 lastUpdated={earnings.lastUpdated}
-                hasApiKey={!!finnhubKey}
+                hasApiKey={hasMarketData}
                 onRefresh={force => { void earnings.refresh(force); }}
               />
             )}

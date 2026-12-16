@@ -4,6 +4,7 @@ import {
   localISODate, emptyTickerEarnings,
   calendarIsStale, historyIsStale, analystIsStale,
 } from '../engine/earnings';
+import { NoKeyError } from '../services/marketData';
 import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
 import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
 
@@ -24,10 +25,6 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
 
   /** Fetch whatever is stale (or everything when `force`), one ticker at a time. */
   const refresh = useCallback(async (force = false) => {
-    if (!finnhubKey) {
-      setError('Add your Finnhub API key (↻ Refresh in the header) to load earnings.');
-      return;
-    }
     if (tickers.length === 0) return;
 
     setLoading(true);
@@ -60,7 +57,7 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
           entry.analystFetchedAt = Date.now();
         }
       } catch (err) {
-        if (err instanceof FinnhubError && err.status === 401) fatal = err.message;
+        if (err instanceof NoKeyError || (err instanceof FinnhubError && err.status === 401)) fatal = err.message;
         else failures.push(ticker);
       }
 

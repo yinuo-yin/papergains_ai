@@ -1,8 +1,8 @@
 import type { AnalystTrend, EarningsEvent, EpsQuarter } from '../types';
 import { parseCalendar, parseEpsHistory, parseRecommendations } from '../engine/earnings';
 import { RateLimiter } from './rateLimiter';
-
-const BASE = 'https://finnhub.io/api/v1';
+import { finnhubFetch } from './marketData';
+import type { FinnhubEndpoint } from '../../api/_finnhubRequest';
 
 // Finnhub free tier allows 60 calls/min. Earnings takes at most 45 of them so a quote
 // refresh started at the same time still fits.
@@ -16,11 +16,10 @@ export class FinnhubError extends Error {
   }
 }
 
-async function finnhubGet(path: string, params: Record<string, string>, token: string): Promise<unknown> {
-  const qs = new URLSearchParams({ ...params, token }).toString();
+async function finnhubGet(endpoint: FinnhubEndpoint, params: Record<string, string>, token: string | null): Promise<unknown> {
   for (let attempt = 0; attempt < 2; attempt++) {
     await limiter.acquire();
-    const res = await fetch(`${BASE}${path}?${qs}`);
+    const res = await finnhubFetch(endpoint, params, token);
     if (res.ok) return res.json();
     if (res.status === 429 && attempt === 0) {
       // Someone else used the quota (e.g. a quote refresh). Wait and retry once.
@@ -28,8 +27,8 @@ async function finnhubGet(path: string, params: Record<string, string>, token: s
       continue;
     }
     if (res.status === 401) throw new FinnhubError(401, 'Finnhub rejected the API key');
-    if (res.status === 403) throw new FinnhubError(403, `Finnhub plan does not include ${path}`);
-    throw new FinnhubError(res.status, `Finnhub ${path} returned ${res.status}`);
+    if (res.status === 403) throw new FinnhubError(403, `Finnhub plan does not include ${endpoint} data`);
+    throw new FinnhubError(res.status, `Finnhub ${endpoint} returned ${res.status}`);
   }
   throw new FinnhubError(429, 'Finnhub rate limit reached — try again in a minute');
 }
@@ -43,10 +42,10 @@ function isoDaysFromToday(today: string, days: number): string {
 /** Upcoming (next ~100 days) and just-reported (last ~10 days) earnings for one ticker. */
 export async function fetchEarningsCalendar(
   ticker: string,
-  token: string,
+  token: string | null,
   today: string,
 ): Promise<{ next: EarningsEvent | null; last: EarningsEvent | null }> {
-  const json = await finnhubGet('/calendar/earnings', {
+  const json = await finnhubGet('calendar', {
     from: isoDaysFromToday(today, -10),
     to: isoDaysFromToday(today, 100),
     symbol: ticker,
@@ -55,11 +54,11 @@ export async function fetchEarningsCalendar(
 }
 
 /** Last 4 quarters of EPS actual vs estimate (free tier limit). */
-export async function fetchEpsHistory(ticker: string, token: string): Promise<EpsQuarter[]> {
-  return parseEpsHistory(await finnhubGet('/stock/earnings', { symbol: ticker }, token));
+export async function fetchEpsHistory(ticker: string, token: string | null): Promise<EpsQuarter[]> {
+  return parseEpsHistory(await finnhubGet('earnings', { symbol: ticker }, token));
 }
 
 /** Monthly analyst rating counts, newest first. */
-export async function fetchAnalystTrends(ticker: string, token: string): Promise<AnalystTrend[]> {
-  return parseRecommendations(await finnhubGet('/stock/recommendation', { symbol: ticker }, token));
+export async function fetchAnalystTrends(ticker: string, token: string | null): Promise<AnalystTrend[]> {
+  return parseRecommendations(await finnhubGet('recommendation', { symbol: ticker }, token));
 }
