@@ -34,7 +34,7 @@ The only other external calls are market-data requests. On the live site they go
 
 ### Self-hosting: Finnhub key
 
-The live site uses its own Finnhub key. For your own deployment, either set `FINNHUB_API_KEY` in Vercel (Production and Preview, not marked public; see `.env.example`) so everyone gets data with no setup, or leave it unset and each user adds their own free key:
+The live site uses its own Finnhub key. For your own deployment, either set `FINNHUB_API_KEY` in Vercel (Production and Preview, not marked public; see `.env.example`; redeploy after adding it, since only new builds see it) so everyone gets data with no setup, or leave it unset and each user adds their own free key:
 
 1. Sign up at [finnhub.io/dashboard](https://finnhub.io/dashboard) — no credit card required
 2. Copy the API key shown at the top
