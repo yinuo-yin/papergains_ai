@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
 ### Added
 - Live prices, company names, 52-week highs and earnings data load with no setup: a new `/api/finnhub` function calls Finnhub with the site's `FINNHUB_API_KEY` (server-only), allows only the endpoints the app uses, checks tickers and dates, and caches at the edge (quotes 1 minute, everything else 6 hours).
 - Prices load automatically when holdings exist and quotes are missing or older than 15 minutes (app open, Explore demo, import), and the Earnings tab loads stale dates and EPS when opened. The Refresh buttons stay.
@@ -65,5 +67,6 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[1.2.0]: docs/iterations/v1.2.0.md
 [1.1.0]: docs/iterations/v1.1.0.md
 [1.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v1.0.0
