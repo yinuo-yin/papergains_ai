@@ -28,13 +28,19 @@ export function siteHasNoKey(): boolean {
   return siteKey === 'no';
 }
 
+const isJson = (res: Response) => res.headers.get('content-type')?.includes('application/json') ?? false;
+
 /**
- * True only when the site cannot serve data: no function at all (local dev answers 404 or HTML,
- * never JSON) or the function's explicit 503 no-site-key. Any other JSON answer, whatever its
- * status, came from the function and must not switch the site to the own-key flow.
+ * True only when the site cannot serve data: the function's explicit JSON 503 no-site-key, or a
+ * non-JSON answer before any good JSON one (no function at all, as in local dev). Once the site
+ * has answered JSON, a non-JSON page (a platform or protection page) is a failed request instead,
+ * so it throws and never switches the site to the own-key flow.
  */
 async function siteKeyMissing(res: Response): Promise<boolean> {
-  if (!res.headers.get('content-type')?.includes('application/json')) return res.status === 404 || res.ok;
+  if (!isJson(res)) {
+    if (siteKey === 'yes') throw new Error(`Market data request failed (${res.status}, not JSON)`);
+    return true;
+  }
   if (res.status !== 503) return false;
   const body = await res.clone().json().catch(() => null) as { error?: string } | null;
   return body?.error === 'no-site-key';
@@ -57,6 +63,7 @@ export async function finnhubFetch(
       if (res.ok) setSiteKey('yes');
       return res;
     }
+    console.warn(`/api/finnhub unusable (${res.status}, ${res.headers.get('content-type')}); using own key`);
     setSiteKey('no');
   }
 

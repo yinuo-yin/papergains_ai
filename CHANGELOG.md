@@ -25,6 +25,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Only major versions (2.0.0 and up) get a GitHub tag; the README shows the current version and links here.
 
 ### Fixed
+- The header no longer flips to "Add quotes key" when a platform page (not JSON) comes back during the Earnings burst; the site-key check only switches to the own-key flow before any good answer or on the explicit no-site-key reply.
 - A site with a key could show "Add quotes key" and block Earnings: now only the function's explicit 503 `no-site-key` (or a missing function in local dev) switches to the own-key flow; any other JSON answer from `/api/finnhub` no longer does.
 - A keyless site no longer caches "no earnings date" for a ticker before a key is added.
 - Quote and earnings refreshes ignore a second request while one is already running.

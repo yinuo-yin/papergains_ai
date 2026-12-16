@@ -13,7 +13,7 @@ describe('finnhubFetch', () => {
     vi.stubGlobal('fetch', fetchMock);
     mod = await import('./marketData');
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('uses the site endpoint and never sends the user key', async () => {
     fetchMock.mockResolvedValue(json({ c: 1 }));
@@ -28,6 +28,7 @@ describe('finnhubFetch', () => {
     fetchMock
       .mockResolvedValueOnce(json({ error: 'no-site-key' }, 503))
       .mockResolvedValue(json({ c: 1 }));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     await mod.finnhubFetch('metric', { symbol: 'AAPL' }, 'mine');
     expect(fetchMock.mock.calls[1][0]).toBe('https://finnhub.io/api/v1/stock/metric?metric=all&symbol=AAPL&token=mine');
     expect(mod.siteHasNoKey()).toBe(true);
@@ -55,6 +56,24 @@ describe('finnhubFetch', () => {
     fetchMock.mockResolvedValue(json({ error: 'Finnhub returned 404' }, 502));
     expect((await mod.finnhubFetch('calendar', { symbol: 'AAPL' }, null)).status).toBe(502);
     expect(mod.siteHasNoKey()).toBe(false);
+  });
+
+  it('does not latch no when a non-JSON page follows a good JSON answer', async () => {
+    const html = () => new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    fetchMock.mockResolvedValueOnce(json({ c: 1 })).mockResolvedValueOnce(html());
+    await mod.finnhubFetch('quote', { symbol: 'AAPL' }, null);
+    await expect(mod.finnhubFetch('quote', { symbol: 'MSFT' }, null)).rejects.not.toBeInstanceOf(mod.NoKeyError);
+    expect(mod.siteHasNoKey()).toBe(false);
+  });
+
+  it('latches no and warns once for a non-JSON page before any JSON answer', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchMock.mockResolvedValue(new Response('<html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+    await expect(mod.finnhubFetch('quote', { symbol: 'AAPL' }, null)).rejects.toBeInstanceOf(mod.NoKeyError);
+    await expect(mod.finnhubFetch('quote', { symbol: 'AAPL' }, null)).rejects.toBeInstanceOf(mod.NoKeyError);
+    expect(mod.siteHasNoKey()).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it('passes site errors such as 429 through without switching to the user key', async () => {
