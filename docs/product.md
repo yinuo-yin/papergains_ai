@@ -49,6 +49,8 @@ Themes, not promises. Poppy picks iterations from **Now** first, and proposes mo
 columns as Rose's reviews and the owner's feedback come in.
 
 ### Now: make it easy to get started and stay current
+- **Top priority (owner, 2026-12-16):** effortless private sync. Sign in with Google, passkey
+  unlock, hosted end-to-end encrypted sync across devices (v2.0.0).
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
 - Simpler Finnhub setup: clearer steps, or a way to see useful data before adding a key.
 - Easier buy/sell updates: record a trade in one short step, with clear history of changes.
@@ -59,8 +61,6 @@ columns as Rose's reviews and the owner's feedback come in.
 - Company fundamentals summary per holding (growth, margins, valuation), explained simply.
 - Portfolio health check: concentration, sector balance, and overlap across accounts.
 - Better AI conversations: richer, well-structured context, and built-in chat as an option.
-- Effortless private sync: sign in once and your data follows you across devices, still
-  end-to-end encrypted, with no database or passphrase setup for the user (see ideas.md).
 
 ### Later: stay on top with less effort
 - Alerts and digests (e.g. upcoming earnings for what you own).
