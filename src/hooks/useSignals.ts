@@ -3,6 +3,7 @@ import type { Position, PositionSignal, SignalConfig, HoldingBucket } from '../t
 import { computeSignal } from '../engine/signals';
 import { useHasMarketData } from './useHasMarketData';
 import { fetch52WeekHigh, fetchNextEarningsDate } from '../services/finnhub';
+import { NoKeyError } from '../services/marketData';
 import {
   loadSignalConfig, saveSignalConfig,
   loadSignals, saveSignals,
@@ -83,8 +84,13 @@ export function useSignals(
       if (cachedDate !== undefined) {
         earningsDate = cachedDate;
       } else if (hasMarketData) {
-        earningsDate = await fetchNextEarningsDate(ticker, finnhubKey);
-        earningsCache[ticker] = { date: earningsDate, fetchedAt: Date.now() };
+        try {
+          earningsDate = await fetchNextEarningsDate(ticker, finnhubKey);
+          earningsCache[ticker] = { date: earningsDate, fetchedAt: Date.now() };
+        } catch (err) {
+          // No key yet: leave the date unknown and uncached so it loads once a key exists.
+          if (!(err instanceof NoKeyError)) throw err;
+        }
       }
 
       if (earningsDate) {

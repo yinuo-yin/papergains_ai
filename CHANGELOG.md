@@ -17,6 +17,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ### Added
 - Live prices, company names, 52-week highs and earnings data load with no setup: a new `/api/finnhub` function calls Finnhub with the site's `FINNHUB_API_KEY` (server-only), allows only the endpoints the app uses, checks tickers and dates, and caches at the edge (quotes 1 minute, everything else 6 hours).
+- Prices load automatically when holdings exist and quotes are missing or older than 15 minutes (app open, Explore demo, import), and the Earnings tab loads stale dates and EPS when opened. The Refresh buttons stay.
 
 ### Changed
 - The Finnhub key prompt now appears only when the site has no key of its own (a self-hosted copy or local `npm run dev`); then the app calls Finnhub directly with your own key as before.
@@ -24,6 +25,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Only major versions (2.0.0 and up) get a GitHub tag; the README shows the current version and links here.
 
 ### Fixed
+- A site with a key could show "Add quotes key" and block Earnings: now only the function's explicit 503 `no-site-key` (or a missing function in local dev) switches to the own-key flow; any other JSON answer from `/api/finnhub` no longer does.
+- A keyless site no longer caches "no earnings date" for a ticker before a key is added.
+- Quote and earnings refreshes ignore a second request while one is already running.
 - The 11 existing lint errors (holdings table sort icon, position edit pre-fill, import checkbox toggle, watchlist bucket removal, asset-type labels moved out of SignalsPanel), so `npm run lint` passes.
 
 ## [1.1.0] - 2026-12-15

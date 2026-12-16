@@ -45,6 +45,11 @@ describe('/api/finnhub handler', () => {
     expect(JSON.stringify([a, b])).not.toContain('sekret');
   });
 
+  it('maps an upstream 404 to 502 so the client never mistakes it for a missing function', async () => {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 404 }));
+    expect((await run({ endpoint: 'earnings', symbol: 'AAPL' })).status).toBe(502);
+  });
+
   it('answers 502 without leaking the key when the fetch throws', async () => {
     fetchMock.mockRejectedValue(new Error('boom https://finnhub.io/?token=sekret'));
     const out = await run({ endpoint: 'quote', symbol: 'AAPL' });

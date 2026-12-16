@@ -109,7 +109,7 @@ export function EarningsPanel({
         </p>
       ) : !hasAnyData && !loading ? (
         <p style={{ padding: '20px 16px', margin: 0, fontSize: '0.8rem', color: 'var(--text-dim)' }}>
-          {hasApiKey ? 'Click ↻ Refresh to load earnings dates, consensus and EPS history.' : 'Add your Finnhub API key (↻ Refresh in the header) to load earnings data.'}
+          {hasApiKey ? 'No earnings data yet. Use ↻ Refresh to load dates, consensus and EPS history.' : 'Add your Finnhub API key (↻ Refresh in the header) to load earnings data.'}
         </p>
       ) : (
         <div style={{ overflowX: 'auto' }}>

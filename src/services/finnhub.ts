@@ -90,7 +90,8 @@ export async function fetchNextEarningsDate(
     const entries = d.earningsCalendar ?? [];
     const match = entries.find(e => e.symbol?.toUpperCase() === ticker.toUpperCase());
     return match?.date ?? null;
-  } catch {
+  } catch (err) {
+    if (err instanceof NoKeyError) throw err;
     return null;
   }
 }

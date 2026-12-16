@@ -28,10 +28,13 @@ export function siteHasNoKey(): boolean {
   return siteKey === 'no';
 }
 
-/** No server answered with data: no function (local dev, 404/HTML) or a function with no key set. */
+/**
+ * True only when the site cannot serve data: no function at all (local dev answers 404 or HTML,
+ * never JSON) or the function's explicit 503 no-site-key. Any other JSON answer, whatever its
+ * status, came from the function and must not switch the site to the own-key flow.
+ */
 async function siteKeyMissing(res: Response): Promise<boolean> {
-  if (res.status === 404) return true;
-  if (!res.headers.get('content-type')?.includes('application/json')) return res.ok;
+  if (!res.headers.get('content-type')?.includes('application/json')) return res.status === 404 || res.ok;
   if (res.status !== 503) return false;
   const body = await res.clone().json().catch(() => null) as { error?: string } | null;
   return body?.error === 'no-site-key';

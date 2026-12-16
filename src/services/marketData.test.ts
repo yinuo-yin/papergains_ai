@@ -48,6 +48,15 @@ describe('finnhubFetch', () => {
     await expect(mod.finnhubFetch('quote', { symbol: 'AAPL' }, null)).rejects.toBeInstanceOf(mod.NoKeyError);
   });
 
+  it('does not mark the site keyless for a JSON 404 or 502 from the function', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'Finnhub returned 404' }, 404));
+    expect((await mod.finnhubFetch('calendar', { symbol: 'AAPL' }, null)).status).toBe(404);
+    expect(mod.siteHasNoKey()).toBe(false);
+    fetchMock.mockResolvedValue(json({ error: 'Finnhub returned 404' }, 502));
+    expect((await mod.finnhubFetch('calendar', { symbol: 'AAPL' }, null)).status).toBe(502);
+    expect(mod.siteHasNoKey()).toBe(false);
+  });
+
   it('passes site errors such as 429 through without switching to the user key', async () => {
     fetchMock.mockResolvedValue(json({ error: 'Finnhub returned 429' }, 429));
     const res = await mod.finnhubFetch('quote', { symbol: 'AAPL' }, 'mine');
