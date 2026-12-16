@@ -3,16 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Position, PositionSignal, SignalConfig, HoldingBucket, AssetType } from '../../types';
 import { CHASE_COLORS } from '../../types';
 import { SignalConfigPanel } from './SignalConfigPanel';
-
-export const ASSET_TYPE_LABELS: Record<AssetType, string> = {
-  stock:           'Stock',
-  etf:             'ETF',
-  etf_broad:       'ETF (broad)',
-  commodity:       'Commodity',
-  crypto:          'Crypto',
-  thematic_basket: 'Thematic',
-  cash:            'Cash',
-};
+import { ASSET_TYPE_LABELS } from './assetTypeLabels';
 
 const ELIGIBLE_ASSET_TYPES: AssetType[] = ['stock', 'etf', 'etf_broad', 'commodity', 'crypto', 'thematic_basket'];
 

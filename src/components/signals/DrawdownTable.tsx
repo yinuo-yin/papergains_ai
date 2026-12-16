@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CHASE_COLORS } from '../../types';
 import type { Position, PositionSignal, SignalConfig, HoldingBucket, AssetType } from '../../types';
-import { ASSET_TYPE_LABELS } from './SignalsPanel';
+import { ASSET_TYPE_LABELS } from './assetTypeLabels';
 
 interface Props {
   positions: Position[];
