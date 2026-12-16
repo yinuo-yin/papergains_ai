@@ -1,9 +1,10 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import type { Position, TickerEarnings } from '../types';
 import {
   localISODate, emptyTickerEarnings,
   calendarIsStale, historyIsStale, analystIsStale,
 } from '../engine/earnings';
+import { NoKeyError } from '../services/marketData';
 import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
 import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
 
@@ -20,16 +21,15 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError]       = useState<string | null>(null);
 
-  const tickers = useMemo(() => earningsTickers(positions), [positions]);
+  const tickerKey = earningsTickers(positions).join(',');
+  const tickers = useMemo(() => (tickerKey ? tickerKey.split(',') : []), [tickerKey]);
+  const inFlight = useRef(false);
 
   /** Fetch whatever is stale (or everything when `force`), one ticker at a time. */
   const refresh = useCallback(async (force = false) => {
-    if (!finnhubKey) {
-      setError('Add your Finnhub API key (↻ Refresh in the header) to load earnings.');
-      return;
-    }
-    if (tickers.length === 0) return;
+    if (tickers.length === 0 || inFlight.current) return;
 
+    inFlight.current = true;
     setLoading(true);
     setError(null);
     setProgress({ done: 0, total: tickers.length });
@@ -60,7 +60,7 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
           entry.analystFetchedAt = Date.now();
         }
       } catch (err) {
-        if (err instanceof FinnhubError && err.status === 401) fatal = err.message;
+        if (err instanceof NoKeyError || (err instanceof FinnhubError && err.status === 401)) fatal = err.message;
         else failures.push(ticker);
       }
 
@@ -73,6 +73,7 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
     if (fatal) setError(fatal);
     else if (failures.length) setError(`Couldn't load: ${failures.join(', ')}. Showing cached data where available.`);
 
+    inFlight.current = false;
     setLoading(false);
     setProgress(null);
   }, [finnhubKey, tickers]);

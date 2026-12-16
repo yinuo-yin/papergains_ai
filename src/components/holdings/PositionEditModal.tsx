@@ -70,21 +70,18 @@ export function PositionEditModal({ initialTicker, initialAccount, accounts, hol
   const cashHolding = holdings.find(h => h.assetType === 'cash' && h.account === account);
 
   // Pre-fill direct edit fields when ticker/account resolves to an existing holding
-  useEffect(() => {
-    if (existing) {
-      setSharesInput(String(existing.shares));
-      setCostInput(existing.costBasis != null ? String(existing.costBasis) : '');
-      setPriceDirectInput(existing.lastPrice != null ? String(existing.lastPrice) : '');
-    } else {
-      setSharesInput('');
-      setCostInput('');
-      setPriceDirectInput('');
-    }
-  }, [existing?.ticker, existing?.account]); // eslint-disable-line react-hooks/exhaustive-deps
+  const existingKey = existing ? `${existing.ticker}|${existing.account}` : '';
+  const [prefilledKey, setPrefilledKey] = useState<string | null>(null);
+  if (prefilledKey !== existingKey) {
+    setPrefilledKey(existingKey);
+    setSharesInput(existing ? String(existing.shares) : '');
+    setCostInput(existing?.costBasis != null ? String(existing.costBasis) : '');
+    setPriceDirectInput(existing?.lastPrice != null ? String(existing.lastPrice) : '');
+  }
 
   // ── Live preview for add/remove mode ────────────────────────────────────────
 
-  const delta    = parseFloat(deltaInput.replace(/[^0-9.\-]/g, '')) || 0;
+  const delta    = parseFloat(deltaInput.replace(/[^0-9.-]/g, '')) || 0;
   const price    = parseFloat(priceInput.replace(/[^0-9.]/g, '')) || 0;
   const newShares = existing ? existing.shares + delta : Math.max(delta, 0);
 

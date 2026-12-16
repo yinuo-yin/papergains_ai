@@ -110,6 +110,11 @@ const HEADER_STYLE: React.CSSProperties = {
   fontWeight: 500,
 };
 
+function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
+  if (!active) return <span style={{ opacity: 0.25, marginLeft: '4px' }}>⇅</span>;
+  return <span style={{ marginLeft: '4px', color: 'var(--accent)' }}>{dir === 'asc' ? '▲' : '▼'}</span>;
+}
+
 export function HoldingsTable({ positions, selectedAccount, onDeletePosition, onEditPosition, buckets, onSetBucket, earningsDays, earningsWindowDays = 14 }: Props) {
   const isConsolidated = selectedAccount === 'all';
   const [sortKey, setSortKey] = useState<SortKey>('marketValue');
@@ -123,11 +128,6 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, on
       setSortKey(key);
       setSortDir('desc');
     }
-  }
-
-  function SortIcon({ col }: { col: SortKey }) {
-    if (col !== sortKey) return <span style={{ opacity: 0.25, marginLeft: '4px' }}>⇅</span>;
-    return <span style={{ marginLeft: '4px', color: 'var(--accent)' }}>{sortDir === 'asc' ? '▲' : '▼'}</span>;
   }
 
   const sorted = sortPositions(positions, sortKey, sortDir);
@@ -154,22 +154,22 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, on
         <thead>
           <tr>
             <th style={thStyle('ticker', 'left')} onClick={() => handleSort('ticker')}>
-              Ticker <SortIcon col="ticker" />
+              Ticker <SortIcon active={sortKey === 'ticker'} dir={sortDir} />
             </th>
             <th style={thStyle('shares')} onClick={() => handleSort('shares')}>
-              Shares <SortIcon col="shares" />
+              Shares <SortIcon active={sortKey === 'shares'} dir={sortDir} />
             </th>
             <th style={thStyle('lastPrice')} onClick={() => handleSort('lastPrice')}>
-              Price <SortIcon col="lastPrice" />
+              Price <SortIcon active={sortKey === 'lastPrice'} dir={sortDir} />
             </th>
             <th style={thStyle('marketValue')} onClick={() => handleSort('marketValue')}>
-              Value <SortIcon col="marketValue" />
+              Value <SortIcon active={sortKey === 'marketValue'} dir={sortDir} />
             </th>
             <th style={thStyle('weightPct')} onClick={() => handleSort('weightPct')}>
-              Weight <SortIcon col="weightPct" />
+              Weight <SortIcon active={sortKey === 'weightPct'} dir={sortDir} />
             </th>
             <th style={thStyle('totalGainLoss')} onClick={() => handleSort('totalGainLoss')}>
-              Gain / Loss <SortIcon col="totalGainLoss" />
+              Gain / Loss <SortIcon active={sortKey === 'totalGainLoss'} dir={sortDir} />
             </th>
             {isConsolidated && <th style={{ ...HEADER_STYLE, textAlign: 'left' }}>Accounts</th>}
           </tr>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { loadUsername, saveUsername } from './storage/userStorage';
 import { exportHoldingsToCsv } from './utils/exportCsv';
 import { usePortfolio } from './hooks/usePortfolio';
@@ -48,6 +48,7 @@ export default function App() {
     quotesError,
     quotesAsOf,
     finnhubKey,
+    hasMarketData,
     setFinnhubKey,
   } = usePortfolio();
 
@@ -87,6 +88,12 @@ export default function App() {
   );
 
   const earnings = useEarnings(displaySnapshot.positions, finnhubKey);
+
+  // Opening the Earnings tab loads whatever is stale; fresh data makes no calls.
+  const refreshEarnings = earnings.refresh;
+  useEffect(() => {
+    if (activeTab === 'earnings' && hasMarketData) void refreshEarnings();
+  }, [activeTab, hasMarketData, refreshEarnings]);
 
   // Days until next report, per ticker, for the holdings-table badge
   const earningsDays = useMemo(() => {
@@ -182,7 +189,7 @@ export default function App() {
             quotesLoading={quotesLoading}
             quotesError={quotesError}
             quotesAsOf={quotesAsOf}
-            hasApiKey={!!finnhubKey}
+            hasApiKey={hasMarketData}
             onRefresh={refreshQuotes}
             onOpenApiKey={() => setShowApiKey(true)}
           />
@@ -256,7 +263,7 @@ export default function App() {
                 progress={earnings.progress}
                 error={earnings.error}
                 lastUpdated={earnings.lastUpdated}
-                hasApiKey={!!finnhubKey}
+                hasApiKey={hasMarketData}
                 onRefresh={force => { void earnings.refresh(force); }}
               />
             )}

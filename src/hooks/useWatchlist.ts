@@ -49,7 +49,8 @@ export function useWatchlist(): UseWatchlistReturn {
     const t = ticker.toUpperCase();
     const current = loadBuckets();
     if (bucket === null) {
-      const { [t]: _, ...rest } = current;
+      const rest = { ...current };
+      delete rest[t];
       setBucketsState(rest);
     } else {
       setBucketsState({ ...current, [t]: bucket });

@@ -284,7 +284,8 @@ export function ImportModal({ onClose, replaceAccount, existingAccounts, onManua
           existingAccounts={existingAccounts}
           onToggle={(num, checked) => setSelected(prev => {
             const next = new Set(prev);
-            checked ? next.add(num) : next.delete(num);
+            if (checked) next.add(num);
+            else next.delete(num);
             return next;
           })}
           onRename={(num, name) => setNames(prev => ({ ...prev, [num]: name }))}

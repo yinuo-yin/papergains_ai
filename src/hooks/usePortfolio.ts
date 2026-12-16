@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Holding, Quote, PortfolioSnapshot } from '../types';
 import {
   loadHoldings, saveHoldings, loadQuotes, saveQuotes,
@@ -7,7 +7,10 @@ import {
 } from '../storage/portfolioStorage';
 import { loadFinnhubKey, saveFinnhubKey } from '../storage/apiKeyStorage';
 import { fetchQuotes, fetchCompanyNames } from '../services/finnhub';
+import { NoKeyError } from '../services/marketData';
+import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
+import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
 
 export type AccountFilter = 'all' | string;
@@ -39,6 +42,7 @@ export interface UsePortfolioReturn {
   quotesError: string | null;
   quotesAsOf: number | null;
   finnhubKey: string | null;
+  hasMarketData: boolean;
   setFinnhubKey: (key: string) => void;
 }
 
@@ -50,6 +54,7 @@ export function usePortfolio(): UsePortfolioReturn {
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [quotesError, setQuotesError]     = useState<string | null>(null);
   const [finnhubKey, setFinnhubKeyState]  = useState<string | null>(() => loadFinnhubKey());
+  const hasMarketData = useHasMarketData(finnhubKey);
 
   useEffect(() => {
     saveHoldings(holdings);
@@ -84,8 +89,11 @@ export function usePortfolio(): UsePortfolioReturn {
     setFinnhubKeyState(key.trim() || null);
   }, []);
 
+  const quotesInFlight = useRef(false);
+
   const refreshQuotes = useCallback(async () => {
-    if (!finnhubKey) return;
+    if (!hasMarketData || quotesInFlight.current) return;
+    quotesInFlight.current = true;
     setQuotesLoading(true);
     setQuotesError(null);
     try {
@@ -119,12 +127,25 @@ export function usePortfolio(): UsePortfolioReturn {
       if (failed.length > 0) {
         setQuotesError(`Couldn't fetch quotes for: ${failed.join(', ')}`);
       }
-    } catch {
-      setQuotesError('Quote refresh failed — check your API key or network connection.');
+    } catch (err) {
+      // No site key and no own key: the header now offers the key prompt instead of an error.
+      if (!(err instanceof NoKeyError)) setQuotesError('Quote refresh failed — check your connection and try again.');
     } finally {
+      quotesInFlight.current = false;
       setQuotesLoading(false);
     }
-  }, [finnhubKey, holdings]);
+  }, [finnhubKey, hasMarketData, holdings]);
+
+  // Load missing or stale quotes without a Refresh click (app open, demo, import). Each ticker is
+  // tried once per session so a failing ticker cannot cause a retry loop.
+  const autoTried = useRef(new Set<string>());
+  useEffect(() => {
+    if (!hasMarketData) return;
+    const needing = tickersNeedingQuotes(holdings, quotes, Date.now());
+    if (!needing.some(t => !autoTried.current.has(t))) return;
+    needing.forEach(t => autoTried.current.add(t));
+    void refreshQuotes();
+  }, [holdings, quotes, hasMarketData, refreshQuotes]);
 
   const addHolding = useCallback((h: Holding) => {
     setHoldings(prev => [...prev, h]);
@@ -254,6 +275,6 @@ export function usePortfolio(): UsePortfolioReturn {
     clearAccount, clearAllData, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,
-    finnhubKey, setFinnhubKey,
+    finnhubKey, hasMarketData, setFinnhubKey,
   };
 }

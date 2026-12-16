@@ -33,7 +33,7 @@ export function ApiKeyModal({ currentKey, onSave, onClose }: Props) {
           Finnhub API Key
         </h2>
         <p style={{ margin: '0 0 20px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.6 }}>
-          Finnhub's free tier gives real-time US stock quotes — no credit card required.
+          This copy of the site has no data key of its own. Finnhub's free tier gives real-time US stock quotes and earnings, no credit card required.
           Sign up at{' '}
           <a href="https://finnhub.io/dashboard" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
             finnhub.io/dashboard ↗
@@ -43,7 +43,7 @@ export function ApiKeyModal({ currentKey, onSave, onClose }: Props) {
 
         {/* Key stored only in your browser note */}
         <div style={{ marginBottom: '20px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', fontSize: '0.75rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
-          Your key is stored only in your browser — it never leaves your device.
+          Your key is stored only in your browser. It is sent only to Finnhub, along with ticker symbols.
         </div>
 
         {/* Input */}

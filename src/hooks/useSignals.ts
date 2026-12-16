@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import type { Position, PositionSignal, SignalConfig, HoldingBucket } from '../types';
 import { computeSignal } from '../engine/signals';
+import { useHasMarketData } from './useHasMarketData';
 import { fetch52WeekHigh, fetchNextEarningsDate } from '../services/finnhub';
+import { NoKeyError } from '../services/marketData';
 import {
   loadSignalConfig, saveSignalConfig,
   loadSignals, saveSignals,
@@ -31,6 +33,7 @@ export function useSignals(
   buckets: Record<string, HoldingBucket>,
   finnhubKey: string | null,
 ) {
+  const hasMarketData = useHasMarketData(finnhubKey);
   const [signals, setSignals] = useState<Record<string, PositionSignal>>(() => loadSignals());
   const [config, setConfig]   = useState<SignalConfig>(() => loadSignalConfig());
   const [thesis, setThesis]   = useState<Record<string, boolean>>(() => loadThesis());
@@ -66,7 +69,7 @@ export function useSignals(
 
       // 2. Fallback 52-week high (used when history is sparse)
       let fallbackHigh: number | undefined;
-      if (history.length < 10 && finnhubKey) {
+      if (history.length < 10 && hasMarketData) {
         const h52 = await fetch52WeekHigh(ticker, finnhubKey);
         if (h52) fallbackHigh = h52;
       }
@@ -80,9 +83,14 @@ export function useSignals(
 
       if (cachedDate !== undefined) {
         earningsDate = cachedDate;
-      } else if (finnhubKey) {
-        earningsDate = await fetchNextEarningsDate(ticker, finnhubKey);
-        earningsCache[ticker] = { date: earningsDate, fetchedAt: Date.now() };
+      } else if (hasMarketData) {
+        try {
+          earningsDate = await fetchNextEarningsDate(ticker, finnhubKey);
+          earningsCache[ticker] = { date: earningsDate, fetchedAt: Date.now() };
+        } catch (err) {
+          // No key yet: leave the date unknown and uncached so it loads once a key exists.
+          if (!(err instanceof NoKeyError)) throw err;
+        }
       }
 
       if (earningsDate) {
@@ -109,7 +117,7 @@ export function useSignals(
     saveSignals(newSignals);
     setSignals(newSignals);
     setLoading(false);
-  }, [positions, buckets, thesis, config, finnhubKey]);
+  }, [positions, buckets, thesis, config, finnhubKey, hasMarketData]);
 
   // ── Recompute signals locally (no network) when config/thesis changes ────────
 
