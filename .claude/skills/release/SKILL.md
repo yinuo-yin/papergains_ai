@@ -18,4 +18,6 @@ Only run this when the owner has said to release, and Rose's review verdict is â
    except for a MAJOR version (2.0.0, 3.0.0): then give the owner a GitHub "new release" link
    with the tag `v<version>` filled in, since agents cannot create tags.
 6. Commit as `Release v<version>`, then merge the iteration branch into `main` and push `main`.
-7. Report to the owner: version, one-line summary of what shipped, and the changelog link.
+7. Delete the merged iteration branch (owner rule). If this session cannot delete branches,
+   rely on GitHub's "Automatically delete head branches" setting or ask the owner.
+8. Report to the owner: version, one-line summary of what shipped, and the changelog link.
