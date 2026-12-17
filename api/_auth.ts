@@ -7,18 +7,21 @@
  */
 import type { JsonWebKey } from 'node:crypto';
 import type { VercelRequest } from '@vercel/node';
-import { DEMO_TICKERS } from '../src/data/seed.js';
+import { DEMO_TICKERS } from './_demoTickers.js';
 
 const KEYS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const CLOCK_SKEW_S = 60;
 const MEMBER_TTL_MS = 10 * 60_000;
 const NON_MEMBER_TTL_MS = 60_000; // short, so someone who just redeemed a code is not locked out
 const DEFAULT_KEY_TTL_S = 3600;
+const KEY_REFETCH_MIN_MS = 60_000; // an unknown kid may refetch Google's keys, but only this often
+const MEMBER_CACHE_MAX = 500;
+const SUB_MAX_LENGTH = 128;
 
 export class TokenError extends Error {}
 
 type Jwk = JsonWebKey & { kid: string };
-let keyCache: { keys: Jwk[]; expires: number } | null = null;
+let keyCache: { keys: Jwk[]; expires: number; fetchedAt: number } | null = null;
 const memberCache = new Map<string, { member: boolean; expires: number }>();
 
 /** Test hook: forget cached Google keys and memberships. */
@@ -30,13 +33,16 @@ export function resetAuthCaches(): void {
 const decode = (part: string): Uint8Array => Uint8Array.from(Buffer.from(part, 'base64url'));
 const parseJson = (part: string): Record<string, unknown> => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
 
-async function googleKeys(now: number): Promise<Jwk[]> {
-  if (keyCache && keyCache.expires > now) return keyCache.keys;
+async function googleKeys(now: number, kid?: string): Promise<Jwk[]> {
+  if (keyCache && keyCache.expires > now) {
+    const unknownKid = kid !== undefined && !keyCache.keys.some(k => k.kid === kid);
+    if (!unknownKid || now - keyCache.fetchedAt < KEY_REFETCH_MIN_MS) return keyCache.keys;
+  }
   const res = await fetch(KEYS_URL);
   if (!res.ok) throw new Error(`Google keys returned ${res.status}`);
   const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') ?? '')?.[1] ?? DEFAULT_KEY_TTL_S);
   const { keys } = await res.json() as { keys: Jwk[] };
-  keyCache = { keys, expires: now + maxAge * 1000 };
+  keyCache = { keys, expires: now + maxAge * 1000, fetchedAt: now };
   return keys;
 }
 
@@ -49,7 +55,7 @@ export async function verifyIdToken(token: string, projectId: string, now = Date
   try { header = parseJson(parts[0]); claims = parseJson(parts[1]); } catch { throw new TokenError('malformed token'); }
   if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw new TokenError('unsupported token');
 
-  const jwk = (await googleKeys(now)).find(k => k.kid === header.kid);
+  const jwk = (await googleKeys(now, header.kid)).find(k => k.kid === header.kid);
   if (!jwk) throw new TokenError('unknown signing key');
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
@@ -61,13 +67,17 @@ export async function verifyIdToken(token: string, projectId: string, now = Date
   if (aud !== projectId) throw new TokenError('wrong audience');
   if (typeof exp !== 'number' || exp <= nowS) throw new TokenError('token expired');
   if (typeof iat !== 'number' || iat > nowS + CLOCK_SKEW_S) throw new TokenError('token issued in the future');
-  if (typeof sub !== 'string' || !sub) throw new TokenError('no subject');
+  if (typeof sub !== 'string' || !sub || sub.length > SUB_MAX_LENGTH) throw new TokenError('no subject');
   return sub;
 }
 
+/** HTTP status, with a 403 counted as 'denied' only when Firestore says PERMISSION_DENIED (not API disabled, quota...). */
 async function firestoreGet(projectId: string, path: string, token: string): Promise<number> {
   const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/${path}`;
-  return (await fetch(url, { headers: { Authorization: `Bearer ${token}` } })).status;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status !== 403) return res.status;
+  const body = await res.json().catch(() => null) as { error?: { status?: string } } | null;
+  return body?.error?.status === 'PERMISSION_DENIED' ? 403 : 502;
 }
 
 /** Member = has a members/{uid} doc, or is the owner (no doc; FIREBASE_OWNER_UID, else may list invites). */
@@ -86,6 +96,7 @@ export async function isMember(uid: string, token: string, projectId: string, no
   const hit = memberCache.get(uid);
   if (hit && hit.expires > now) return hit.member;
   const member = await lookUpMember(uid, token, projectId);
+  if (memberCache.size >= MEMBER_CACHE_MAX) memberCache.delete(memberCache.keys().next().value!);
   memberCache.set(uid, { member, expires: now + (member ? MEMBER_TTL_MS : NON_MEMBER_TTL_MS) });
   return member;
 }

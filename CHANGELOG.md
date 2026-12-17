@@ -41,6 +41,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - The "changed from another device" message now says nothing was overwritten and to reload to merge.
 
 ### Fixed
+- Member check hardening (M3 review): an unknown token `kid` refetches Google's keys once (at most once a minute); Firestore 403 counts as "not a member" only for `PERMISSION_DENIED` (other 403s give 502); membership cache capped at 500 entries; token subjects over 128 characters are refused; signed-out calendar requests use a fixed window so varying `from`/`to` cannot bypass the cache; `api/` has its own demo ticker list (a test keeps it equal to `src/data/seed.ts`), so it no longer imports from `src/`.
 - Adding or removing a passkey could overwrite newer vault data saved during the biometric prompt. It now waits for any in-flight save, then changes only the `passkeys` list of the latest vault.
 - Sign out with "forget" also clears the unsaved Quick entry draft.
 - The Earnings error banner and Retry stay visible when a tab reopen skips still-failed tickers; both banners list only failed tickers still held.

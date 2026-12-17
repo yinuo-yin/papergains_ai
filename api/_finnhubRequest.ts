@@ -72,3 +72,17 @@ export function cacheControlFor(endpoint: FinnhubEndpoint, shared = true): strin
   if (!shared) return `private, max-age=${quote ? 60 : 21600}`;
   return quote ? 'public, s-maxage=60, stale-while-revalidate=60' : 'public, s-maxage=21600, stale-while-revalidate=21600';
 }
+
+const DAY_MS = 86_400_000;
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/**
+ * Shared (CDN-cached) calendar responses get the window the app itself asks for, whatever the caller sent,
+ * so varying from/to cannot make a fresh cache key that reaches Finnhub every time.
+ */
+export function pinCalendarWindow(search: URLSearchParams, now = Date.now()): URLSearchParams {
+  const pinned = new URLSearchParams(search);
+  pinned.set('from', isoDay(now - 10 * DAY_MS));
+  pinned.set('to', isoDay(now + 100 * DAY_MS));
+  return pinned;
+}

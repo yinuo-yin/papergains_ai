@@ -28,7 +28,7 @@ const fetchMock = vi.fn();
 let key: Awaited<ReturnType<typeof newKey>>;
 
 const jwksResponse = (maxAge = 3600) => new Response(JSON.stringify({ keys: [key.jwk] }), { headers: { 'cache-control': `public, max-age=${maxAge}` } });
-const status = (code: number) => new Response('{}', { status: code });
+const status = (code: number) => new Response(code === 403 ? '{"error":{"status":"PERMISSION_DENIED"}}' : '{}', { status: code });
 
 beforeEach(async () => {
   key = await newKey();
@@ -81,6 +81,37 @@ describe('verifyIdToken', () => {
   });
 });
 
+describe('key rotation and limits', () => {
+  it('refetches once on an unknown kid, at most once a minute', async () => {
+    const stale = { ...key.jwk, kid: 'old' };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ keys: [stale] }), { headers: { 'cache-control': 'max-age=3600' } }));
+    await expect(verifyIdToken(await sign(key.privateKey, goodClaims(), 'k1'), PROJECT, NOW)).rejects.toThrow('unknown signing key');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockResolvedValue(jwksResponse());
+    const token = await sign(key.privateKey, goodClaims(), 'k1');
+    await expect(verifyIdToken(token, PROJECT, NOW + 30_000)).rejects.toThrow('unknown signing key');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await verifyIdToken(token, PROJECT, NOW + 61_000)).toBe('uid-1');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a subject longer than 128 characters', async () => {
+    fetchMock.mockResolvedValue(jwksResponse());
+    const token = await sign(key.privateKey, { ...goodClaims(), sub: 'x'.repeat(129) });
+    await expect(verifyIdToken(token, PROJECT, NOW)).rejects.toBeInstanceOf(TokenError);
+  });
+
+  it('keeps at most 500 cached memberships, dropping the oldest', async () => {
+    fetchMock.mockResolvedValue(status(200));
+    for (let i = 0; i < 501; i++) await isMember(`u${i}`, 't', PROJECT, NOW);
+    expect(fetchMock).toHaveBeenCalledTimes(501);
+    await isMember('u500', 't', PROJECT, NOW);
+    expect(fetchMock).toHaveBeenCalledTimes(501);
+    await isMember('u0', 't', PROJECT, NOW);
+    expect(fetchMock).toHaveBeenCalledTimes(502);
+  });
+});
+
 describe('isMember', () => {
   it('looks up members/{uid} with the caller token and caches the answer for 10 minutes', async () => {
     fetchMock.mockResolvedValue(status(200));
@@ -112,6 +143,15 @@ describe('isMember', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     fetchMock.mockResolvedValue(status(503));
     await expect(isMember('u3', 'tok', PROJECT, NOW)).rejects.toThrow();
+  });
+});
+
+describe('Firestore 403', () => {
+  it('is a non-member only for PERMISSION_DENIED; other 403s are errors', async () => {
+    fetchMock.mockImplementation(async () => new Response('{"error":{"status":"PERMISSION_DENIED"}}', { status: 403 }));
+    expect(await isMember('u8', 't', PROJECT, NOW)).toBe(false);
+    fetchMock.mockImplementation(async () => new Response('{"error":{"status":"SERVICE_DISABLED"}}', { status: 403 }));
+    await expect(isMember('u9', 't', PROJECT, NOW)).rejects.toThrow();
   });
 });
 

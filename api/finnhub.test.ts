@@ -67,4 +67,13 @@ describe('/api/finnhub handler', () => {
     expect(out.status).toBe(200);
     expect(out.headers['Cache-Control']).toContain('public');
   });
+
+  it('pins the calendar window for shared requests so from/to cannot bypass the cache', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-17T12:00:00Z'));
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+    await run({ endpoint: 'calendar', symbol: 'VTI', from: '1999-01-01', to: '2099-01-01' });
+    vi.useRealTimers();
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect([url.searchParams.get('from'), url.searchParams.get('to')]).toEqual(['2026-12-07', '2027-03-27']);
+  });
 });

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authorize } from './_auth.js';
-import { FINNHUB_ENDPOINTS, cacheControlFor, parseFinnhubRequest } from './_finnhubRequest.js';
+import { FINNHUB_ENDPOINTS, cacheControlFor, parseFinnhubRequest, pinCalendarWindow } from './_finnhubRequest.js';
 
 /**
  * GET /api/finnhub?endpoint=quote&symbol=AAPL[&from=YYYY-MM-DD&to=YYYY-MM-DD]
@@ -24,7 +24,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const access = await authorize(req, parsed.search.get('symbol') ?? '');
   if (!access.ok) return res.status(access.status).json({ error: access.error });
 
-  const search = new URLSearchParams(parsed.search);
+  const search = access.shared && parsed.endpoint === 'calendar' ? pinCalendarWindow(parsed.search) : new URLSearchParams(parsed.search);
   search.set('token', key);
   const url = `https://finnhub.io/api/v1${FINNHUB_ENDPOINTS[parsed.endpoint].path}?${search}`;
 
