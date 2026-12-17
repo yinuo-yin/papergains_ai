@@ -2,58 +2,59 @@
 
 > **Built by AI agents.** This app is developed by a three-agent team (Poppy plans, Ivy builds, Rose tests and reviews), with a human approving every plan and merge. See [docs/agent-team.md](docs/agent-team.md) and [CHANGELOG.md](CHANGELOG.md).
 
-A personal investment dashboard for tracking portfolio holdings, sector concentration, and P&L. Runs entirely in your browser — no server, no account, no data ever leaves your machine.
+A private investment dashboard: merge holdings from several brokerages, see sector concentration, P&L and earnings, and turn it all into a structured prompt for talking decisions through with an AI. Your data is encrypted on your device, and sign-in lets it follow you across devices without the server ever being able to read it.
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 1.2.0** (2026-12-16) · [What's new](CHANGELOG.md#120---2026-12-16)
+**Current version: 2.0.0** (2026-12-17) · [What's new](CHANGELOG.md#200---2026-12-17)
 
 ---
 
-## Privacy
+## Access: invite-only
 
-All your data (holdings, profile, and your Finnhub key if you add one) lives in your own browser's `localStorage`. Vercel hosts the app code — it never sees your portfolio data.
+- **The demo is open to anyone with the link.** Explore a fictional portfolio, with live prices for the demo's own tickers, no sign-in needed.
+- **Your own data needs an invitation.** Signing in and live market data for your own holdings are for invited members only (at most 5 people). The site owner gives you a one-time invitation code; without one, sign-in ends at "ask the owner for an invitation".
+- Without signing in you can still use the app locally in your browser, with encrypted backup files.
 
-**Backup and sync are end-to-end encrypted.** **Backup & sync** (bottom of the sidebar) can download an encrypted backup file, or (if cloud sync is enabled) keep an encrypted copy in the cloud so you can use other devices. Everything is encrypted in your browser with a passphrase only you know before it leaves your device. The site owner, Google/Firebase, or anyone who breaks into the database sees only scrambled data. Each person who signs in gets their own private vault.
+## Sign-in and privacy model
 
-Keep your recovery key safe: if you forget both your passphrase and your recovery key, nobody can recover the cloud copy.
-
-The only other external calls are market-data requests. On the live site they go to this site's server functions (`/api/finnhub` for prices and earnings, `/api/history` for price history), which call Finnhub and Yahoo Finance for you. Only ticker symbols are sent, never your quantities, costs or accounts. The site's Finnhub key stays on the server. On a self-hosted copy without `FINNHUB_API_KEY` set, the app asks for your own Finnhub key and calls Finnhub directly from your browser (ticker symbols only).
-
-> **Shared machine note:** if two people share the same browser profile on the same computer, they share localStorage. Use separate browser profiles in that case.
-
----
-
-## Getting started
-
-1. Open [papergains-ai.vercel.app](https://papergains-ai.vercel.app)
-2. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**
-3. Click **↻ Refresh** for live prices and open the Earnings tab for earnings dates and EPS. No key or sign-up needed on the live site
-4. Fill in your **Investment profile** (sidebar → ◈) for personalized Claude prompts
-5. Click **Chat with Claude →** to copy a structured prompt and open claude.ai
-
-### Self-hosting: Finnhub key
-
-The live site uses its own Finnhub key. For your own deployment, either set `FINNHUB_API_KEY` in Vercel (Production and Preview, not marked public; see `.env.example`; redeploy after adding it, since only new builds see it) so everyone gets data with no setup, or leave it unset and each user adds their own free key:
-
-1. Sign up at [finnhub.io/dashboard](https://finnhub.io/dashboard) — no credit card required
-2. Copy the API key shown at the top
-3. In the app, click **↻ Refresh** and paste it when prompted (this prompt only appears when the site has no key of its own)
-
-Local `npm run dev` has no server functions. Set `API_PROXY_TARGET` to a deployment to use its data, or paste your own key.
+- **Google is used for identity only.** It tells the site who you are. It never sees your portfolio.
+- **Your data is encrypted on your device** with a key that only you can unlock: a passphrase, a passkey (one fingerprint or face check, on browsers that support it) or the one-time recovery key.
+- **The server holds ciphertext only.** The site owner, Google/Firebase, or anyone who breaks into the database sees scrambled data. Each member has their own vault, and the database rules stop members from even downloading each other's ciphertext.
+- **If you lose every way in** (passphrase, passkey and recovery key), nobody can recover the cloud copy. Keep the recovery key somewhere safe.
+- **Market data** for members goes through this site's server functions (`/api/finnhub` for prices and earnings, `/api/history` for price history), authorised by your sign-in (the "site key"). The server calls Finnhub and Yahoo Finance for you. Only ticker symbols are sent, never quantities, costs or accounts. The Finnhub key stays on the server.
+- Local data (holdings, profile) also lives in your browser's `localStorage`. Vercel hosts the app code and never sees your portfolio. If two people share one browser profile they share that data, so use separate profiles.
 
 ---
+
+## Getting started (invited member)
+
+1. Open [papergains-ai.vercel.app](https://papergains-ai.vercel.app). Click **Explore a demo portfolio** to look around first if you like.
+2. Click **Sign in** (header) and choose your Google account.
+3. Enter the invitation code the owner gave you (one use only).
+4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
+5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**. Prices and earnings load by themselves.
+6. In **Backup & sync** (bottom of the sidebar) add a **passkey** for one-tap unlock on this device.
+7. Fill in your **Investment profile** (sidebar → ◈), then click **Chat with Claude →** to copy a structured prompt and open claude.ai.
+
+**New device:** sign in with the same Google account, then unlock with your passkey, passphrase or recovery key. Your holdings load. Passkeys work on one web address only, so add one per device and address.
 
 ## Backing up your data
 
-Use **Backup & sync → Download encrypted backup** (bottom of the sidebar) for a full backup (holdings, profile, watchlist, settings, Finnhub key). On a new browser, use **Restore from cloud** on the start page, or its "restore from a backup file" link. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings.
+**Backup & sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings.
 
-### Enabling cloud sync (site owner, one time)
+---
 
-1. In the [Firebase console](https://console.firebase.google.com/), create a free project (Spark plan, no card). Add a **Web app**, and turn on **Authentication → Google**.
-2. Create a **Firestore** database and paste the contents of `firestore.rules` into **Firestore → Rules → Publish**.
-3. In **Authentication → Settings → Authorized domains**, add your Vercel domain.
-4. Copy the web app's config into Vercel environment variables (see `.env.example`) and redeploy.
+## Self-hosting
+
+You can run your own copy with your own Firebase project and Vercel deployment. The full click-by-click guide, with the environment variable table, is in **[docs/setup.md](docs/setup.md)**. In short:
+
+1. Create a free Firebase project: turn on Google sign-in, create a Firestore database, add a web app.
+2. Put your own Firebase uid as `ownerUid()` in `firestore.rules` and publish the rules.
+3. In Vercel set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID` and `FINNHUB_API_KEY` (Production and Preview), then redeploy. `FIREBASE_OWNER_UID` and `VITE_OWNER_UID` are optional. See [.env.example](.env.example).
+4. Add your Vercel domain under Firebase Authentication authorized domains, sign in, and create invitation codes in **Backup & sync → Invites**.
+
+Without the Firebase variables the app still works locally with encrypted backup files. Without `FINNHUB_API_KEY` each user pastes their own free [Finnhub](https://finnhub.io/dashboard) key and the browser calls Finnhub directly (ticker symbols only).
 
 ---
 
@@ -68,13 +69,10 @@ npx vite build && npm run preview
 ```
 
 ```bash
-npm test   # run tests
-```
-
-`npm run dev` has no serverless functions, so price history (`/api/history`) only works there if you point it at a deployment of your own: `API_PROXY_TARGET=https://your-deployment.example npm run dev`. Or run `npx vercel dev` instead.
-
-```bash
+npm test             # unit tests
 npm run test:rules   # security rules + cloud vault against the Firebase emulator (needs Java)
 ```
 
-**Tech stack:** React 19 + Vite + TypeScript · Tailwind CSS · Recharts · Vitest · localStorage + optional Firebase (end-to-end encrypted)
+`npm run dev` has no serverless functions, so market data only works there if you point it at a deployment of your own: `API_PROXY_TARGET=https://your-deployment.example npm run dev`. Or run `npx vercel dev` instead. More in [docs/setup.md](docs/setup.md).
+
+**Tech stack:** React 19 + Vite + TypeScript · Tailwind CSS · Recharts · Vitest · Vercel functions · Firebase Auth + Firestore (end-to-end encrypted)

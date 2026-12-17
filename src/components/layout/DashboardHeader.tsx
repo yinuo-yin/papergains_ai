@@ -1,5 +1,8 @@
 import type { PortfolioSnapshot } from '../../types';
 import type { AccountFilter } from '../../hooks/usePortfolio';
+import { HeaderSyncStatus } from '../../vault/VaultModal';
+import { useVaultController } from '../../vault/VaultContext';
+import { useNeedsSignIn } from '../../hooks/useHasMarketData';
 
 interface Props {
   snapshot: PortfolioSnapshot;
@@ -63,6 +66,8 @@ function Metric({ label, value, change, positive }: MetricProps) {
 }
 
 export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onToggleCash, onOpenChat, quotesLoading, quotesError, quotesAsOf, hasApiKey, onRefresh, onOpenApiKey }: Props) {
+  const vault = useVaultController();
+  const signInForPrices = useNeedsSignIn() && quotesAsOf === null;
   const title = selectedAccount === 'all' ? 'All Accounts' : selectedAccount;
   const dayChangePositive = snapshot.dayPnL === null ? null : snapshot.dayPnL >= 0;
 
@@ -82,6 +87,8 @@ export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onTogg
           {title}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+
+          <HeaderSyncStatus />
 
           {/* Exclude-cash toggle */}
           <button
@@ -165,7 +172,15 @@ export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onTogg
             )}
           </>
         )}
-        {!quotesError && quotesAsOf === null && !hasApiKey && (
+        {signInForPrices && (
+          <button
+            onClick={vault.phase.kind === 'signed-out' ? () => { void vault.signIn(); } : vault.showModal}
+            style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', textDecorationStyle: 'dotted' }}
+          >
+            Sign in for live prices
+          </button>
+        )}
+        {!signInForPrices && !quotesError && quotesAsOf === null && !hasApiKey && (
           <button
             onClick={onOpenApiKey}
             style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, textDecoration: 'underline', textDecorationStyle: 'dotted' }}

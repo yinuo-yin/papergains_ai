@@ -8,7 +8,7 @@ function run(query: Record<string, string>) {
     setHeader(k: string, v: string) { out.headers[k] = v; },
     json(b: unknown) { out.body = b; return res; },
   };
-  return handler({ query } as never, res as never).then(() => out);
+  return handler({ query, headers: {} } as never, res as never).then(() => out);
 }
 
 describe('/api/finnhub handler', () => {
@@ -55,5 +55,25 @@ describe('/api/finnhub handler', () => {
     const out = await run({ endpoint: 'quote', symbol: 'AAPL' });
     expect(out.status).toBe(502);
     expect(JSON.stringify(out)).not.toContain('sekret');
+  });
+
+  it('with auth on: 401 for a non-demo ticker without a token, demo tickers stay public, none call Finnhub when refused', async () => {
+    vi.stubEnv('FIREBASE_PROJECT_ID', 'demo-project');
+    expect(await run({ endpoint: 'quote', symbol: 'TSLA' })).toMatchObject({ status: 401, body: { error: 'sign-in-required' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ c: 1 }), { status: 200 }));
+    const out = await run({ endpoint: 'quote', symbol: 'AAPL' });
+    expect(out.status).toBe(200);
+    expect(out.headers['Cache-Control']).toContain('public');
+  });
+
+  it('pins the calendar window for shared requests so from/to cannot bypass the cache', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-17T12:00:00Z'));
+    fetchMock.mockResolvedValue(new Response('{}', { status: 200 }));
+    await run({ endpoint: 'calendar', symbol: 'VTI', from: '1999-01-01', to: '2099-01-01' });
+    vi.useRealTimers();
+    const url = new URL(fetchMock.mock.calls[0][0]);
+    expect([url.searchParams.get('from'), url.searchParams.get('to')]).toEqual(['2026-12-07', '2027-03-27']);
   });
 });

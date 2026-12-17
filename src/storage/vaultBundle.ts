@@ -27,6 +27,7 @@ export const CACHE_KEYS = [
   'pg:me:signals',
   'pg:me:earnings',
   'pg:me:earnings-v2',
+  'pg:draft:manual-entry', // half-typed Quick entry holding
 ] as const;
 
 export interface VaultBundle {

@@ -83,3 +83,28 @@ describe('finnhubFetch', () => {
     expect(mod.siteHasNoKey()).toBe(false);
   });
 });
+
+describe('finnhubFetch sign-in', () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => { vi.resetModules(); fetchMock.mockReset(); vi.stubGlobal('fetch', fetchMock); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('turns a 401 sign-in-required into SignInRequiredError (not the own-key prompt) and clears on success', async () => {
+    const mod = await import('./marketData');
+    fetchMock.mockResolvedValueOnce(json({ error: 'sign-in-required' }, 401));
+    await expect(mod.finnhubFetch('quote', { symbol: 'TSLA' }, null)).rejects.toBeInstanceOf(mod.SignInRequiredError);
+    expect(mod.needsSignIn()).toBe(true);
+    expect(mod.siteHasNoKey()).toBe(false);
+
+    fetchMock.mockResolvedValueOnce(json({ c: 1 }));
+    await mod.finnhubFetch('quote', { symbol: 'TSLA' }, null);
+    expect(mod.needsSignIn()).toBe(false);
+  });
+
+  it('uses the own key when the site asks for sign-in', async () => {
+    const mod = await import('./marketData');
+    fetchMock.mockResolvedValueOnce(json({ error: 'sign-in-required' }, 401)).mockResolvedValueOnce(json({ c: 1 }));
+    await mod.finnhubFetch('quote', { symbol: 'TSLA' }, 'mine');
+    expect(fetchMock.mock.calls[1][0]).toBe('https://finnhub.io/api/v1/quote?symbol=TSLA&token=mine');
+  });
+});

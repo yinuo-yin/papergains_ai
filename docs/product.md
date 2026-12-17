@@ -16,8 +16,9 @@ Plenty of personal finance apps track positions. Paper Gains is different in thr
    concentration and allocation show up across accounts, not one account at a time.
 2. **Talk it through with an AI.** The app turns your portfolio, profile, and earnings data into
    a structured conversation with an LLM about whether and how to adjust positions.
-3. **Private and safe by design.** Data lives in your browser. Backups and sync are end-to-end
-   encrypted. No account is required, and nothing is sold or shared.
+3. **Private and safe by design.** Data is encrypted on your device. Sync and backups are
+   end-to-end encrypted, so the server holds only ciphertext. Google sign-in is for identity only,
+   and nothing is sold or shared.
 
 Every feature should strengthen at least one of these. A feature that weakens privacy is out,
 however useful.
@@ -49,8 +50,11 @@ Themes, not promises. Poppy picks iterations from **Now** first, and proposes mo
 columns as Rose's reviews and the owner's feedback come in.
 
 ### Now: make it easy to get started and stay current
+- **Built-in investment buddy (v2.1.0, top priority):** a chat panel inside the app that knows your
+  portfolio and answers decision questions, for invited members only. Details and the privacy
+  choice for the AI provider are in [ideas.md](ideas.md).
+- **A batch of small UI polish** in one small iteration, rather than one release each.
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
-- Simpler Finnhub setup: clearer steps, or a way to see useful data before adding a key.
 - Easier buy/sell updates: record a trade in one short step, with clear history of changes.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
@@ -58,14 +62,14 @@ columns as Rose's reviews and the owner's feedback come in.
 - Plain-language earnings view: "beat or missed, by how much, and does it matter?"
 - Company fundamentals summary per holding (growth, margins, valuation), explained simply.
 - Portfolio health check: concentration, sector balance, and overlap across accounts.
-- Better AI conversations: richer, well-structured context, and built-in chat as an option.
-- Effortless private sync: sign in once and your data follows you across devices, still
-  end-to-end encrypted, with no database or passphrase setup for the user (see ideas.md).
 
 ### Later: stay on top with less effort
 - Alerts and digests (e.g. upcoming earnings for what you own).
 - Goal tracking against the investor profile (allocation targets, rebalancing suggestions).
 - Direct, read-only brokerage connection, if one can be done without weakening privacy.
+
+Roadmap reviewed at the v2.0.0 release: sync and keyless market data moved to done, the buddy
+moved to the top of Now, and the Finnhub-setup item was dropped because members no longer need a key.
 
 ## How we know it's working
 
@@ -75,7 +79,16 @@ columns as Rose's reviews and the owner's feedback come in.
 - **Zero privacy regressions**: no new place where data leaves the device unencrypted.
 - **Quality**: tests pass on every release, and Rose finds no High issues at launch.
 
-## Already done (v1.0.0)
+## Already done
 
-Fidelity CSV import, manual entry and edits, live quotes, earnings vs consensus, signals and
-drawdowns, watchlist, investor profile and AI prompt export, and encrypted backup and sync.
+**v2.0.0**
+- Sync: sign in with Google, encrypted data follows you across devices (passkey, passphrase or
+  recovery key; "remember this device"). Invite-only, at most 5 members.
+- Keyless market data: members get live prices and earnings with no Finnhub key of their own;
+  the demo's tickers are open to everyone.
+- Demo and auto-load: the demo portfolio works signed out, and Portfolio, Earnings and Analytics
+  load their data on opening, with a Retry for failures.
+
+**v1.x**
+- Fidelity CSV import, manual entry and edits, live quotes, earnings vs consensus, signals and
+  drawdowns, watchlist, investor profile and AI prompt export, and encrypted backup (v1.0.0).

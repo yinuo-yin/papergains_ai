@@ -19,6 +19,7 @@ interface Props {
   lastUpdated: number | null;
   hasApiKey: boolean;
   onRefresh: (force?: boolean) => void;
+  onRetry: () => void;
 }
 
 const BUCKET_TAG: Partial<Record<HoldingBucket, { label: string; color: string }>> = {
@@ -49,7 +50,7 @@ function timeAgo(ms: number): string {
 
 export function EarningsPanel({
   positions, tickers, entries, buckets, earningsWindowDays,
-  loading, progress, error, lastUpdated, hasApiKey, onRefresh,
+  loading, progress, error, lastUpdated, hasApiKey, onRefresh, onRetry,
 }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const today = localISODate();
@@ -100,6 +101,12 @@ export function EarningsPanel({
       {error && (
         <div style={{ padding: '8px 16px', fontSize: '0.75rem', color: 'var(--loss)', background: 'var(--loss-dim)', borderBottom: '1px solid var(--border)' }}>
           {error}
+          <button
+            onClick={onRetry}
+            style={{ marginLeft: '10px', fontSize: '0.7rem', color: 'inherit', background: 'transparent', border: '1px solid currentColor', borderRadius: '4px', cursor: 'pointer', padding: '1px 8px' }}
+          >
+            Retry
+          </button>
         </div>
       )}
 

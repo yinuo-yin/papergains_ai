@@ -4,7 +4,9 @@
  *
  * Firestore holds exactly one document per user: vaults/{uid}
  *   { envelope: string (encrypted JSON), rev: number, schema: 1, updatedAt: server time }
- * Security rules (firestore.rules) let only that signed-in user read or write it.
+ * Security rules (firestore.rules) let only that signed-in member read or write it.
+ * Access is invite-only: members/{uid} exists once a code was redeemed; invites/{sha256(code)}
+ * are created by the owner (OWNER_UID) and marked used in the same batch as the member doc.
  * The server never receives the passphrase, the recovery key, or plaintext.
  */
 import type { VaultEnvelope } from '../crypto/vault';
@@ -14,6 +16,9 @@ export interface CloudUser {
   uid: string;
   email: string | null;
 }
+
+export interface InviteRow { hash: string; createdAt: number | null; usedBy: string | null; label: string }
+export interface MemberRow { uid: string; inviteHash: string; joinedAt: number | null }
 
 export interface CloudVaultDoc {
   envelope: VaultEnvelope;
@@ -37,6 +42,11 @@ const config = {
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
+
+/** Optional shortcut: firestore.rules is what actually decides who the owner is. */
+const OWNER_UID = import.meta.env.VITE_OWNER_UID as string | undefined;
+export const isOwnerUid = (uid: string): boolean => !!OWNER_UID && uid === OWNER_UID;
+export const MAX_LABEL_LENGTH = 40;
 
 export function isCloudConfigured(): boolean {
   return !!(config.apiKey && config.authDomain && config.projectId && config.appId);
@@ -74,9 +84,49 @@ export async function watchUser(cb: (u: CloudUser | null) => void): Promise<() =
   return auth.onAuthStateChanged(a, u => cb(u ? { uid: u.uid, email: u.email } : null));
 }
 
-export async function signInWithGoogle(): Promise<void> {
+/** Current user's Firebase ID token for /api calls, or null when signed out or sync is not set up. */
+export async function getIdToken(): Promise<string | null> {
+  if (!isCloudConfigured()) return null;
+  const { a } = await sdk();
+  await a.authStateReady();
+  return (await a.currentUser?.getIdToken()) ?? null;
+}
+
+export type SignInFailure = 'redirect' | 'cancelled' | 'failed';
+
+/** Popup blocked or unsupported (iPhone Safari, in-app browsers) -> use a redirect; closing the popup is not an error. */
+export function classifySignInError(code: string | undefined): SignInFailure {
+  if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') return 'redirect';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'cancelled';
+  return 'failed';
+}
+
+/** Plain-language text for a failed sign-in. */
+export function signInErrorMessage(e: unknown): string {
+  if ((e as { code?: string })?.code === 'auth/unauthorized-domain') return "This address isn't allowed in Firebase yet.";
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Once at startup: surfaces a failed redirect sign-in (success arrives via onAuthStateChanged). */
+export async function checkRedirectResult(): Promise<void> {
   const { auth, a } = await sdk();
-  await auth.signInWithPopup(a, new auth.GoogleAuthProvider());
+  await auth.getRedirectResult(a);
+}
+
+/** Call from a tap handler: the popup must open from a user gesture. Returns false if the user cancelled. */
+export async function signInWithGoogle(): Promise<boolean> {
+  const { auth, a } = await sdk();
+  const provider = new auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(a, provider);
+    return true;
+  } catch (e) {
+    const kind = classifySignInError((e as { code?: string }).code);
+    if (kind === 'cancelled') return false;
+    if (kind === 'failed') throw e;
+    await auth.signInWithRedirect(a, provider); // page navigates away; onAuthStateChanged resumes on return
+    return true;
+  }
 }
 
 export async function signOutCloud(): Promise<void> {
@@ -115,4 +165,73 @@ export async function saveVault(uid: string, envelope: VaultEnvelope, expectedRe
 export async function deleteVault(uid: string): Promise<void> {
   const { fs, db } = await sdk();
   await fs.deleteDoc(fs.doc(db, 'vaults', uid));
+}
+
+// ── invite-only access ───────────────────────────────────────────────────────
+
+const millis = (t: { toMillis(): number } | null | undefined): number | null => t?.toMillis() ?? null;
+
+/** Owner: VITE_OWNER_UID if set, else an owner-only read (list one invite) that the rules allow only for the owner. */
+export async function isOwner(uid: string): Promise<boolean> {
+  if (isOwnerUid(uid)) return true;
+  const { fs, db } = await sdk();
+  try {
+    await fs.getDocs(fs.query(fs.collection(db, 'invites'), fs.limit(1)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The owner is always a member; everyone else needs members/{uid}. */
+export async function isMember(uid: string): Promise<boolean> {
+  if (await isOwner(uid)) return true;
+  const { fs, db } = await sdk();
+  return (await fs.getDoc(fs.doc(db, 'members', uid))).exists();
+}
+
+/** True if the batch was accepted; false if the rules refused it (unknown, used or made-up code). */
+export async function redeemInvite(uid: string, codeHash: string): Promise<boolean> {
+  const { fs, db } = await sdk();
+  const batch = fs.writeBatch(db);
+  batch.set(fs.doc(db, 'members', uid), { inviteHash: codeHash, joinedAt: fs.serverTimestamp() });
+  batch.update(fs.doc(db, 'invites', codeHash), { usedBy: uid, usedAt: fs.serverTimestamp() });
+  try {
+    await batch.commit();
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === 'permission-denied') return false;
+    throw e;
+  }
+}
+
+export async function listInvites(): Promise<InviteRow[]> {
+  const { fs, db } = await sdk();
+  const snap = await fs.getDocs(fs.collection(db, 'invites'));
+  return snap.docs.map(d => ({ hash: d.id, createdAt: millis(d.data().createdAt), usedBy: d.data().usedBy ?? null, label: d.data().label ?? '' }));
+}
+
+export async function listMembers(): Promise<MemberRow[]> {
+  const { fs, db } = await sdk();
+  const snap = await fs.getDocs(fs.collection(db, 'members'));
+  return snap.docs.map(d => ({ uid: d.id, inviteHash: d.data().inviteHash, joinedAt: millis(d.data().joinedAt) }));
+}
+
+export async function createInvite(codeHash: string, label = ''): Promise<void> {
+  const { fs, db } = await sdk();
+  const name = label.trim().slice(0, MAX_LABEL_LENGTH);
+  await fs.setDoc(fs.doc(db, 'invites', codeHash), {
+    createdAt: fs.serverTimestamp(), usedBy: null, usedAt: null, ...(name && { label: name }),
+  });
+}
+
+export async function revokeInvite(codeHash: string): Promise<void> {
+  const { fs, db } = await sdk();
+  await fs.deleteDoc(fs.doc(db, 'invites', codeHash));
+}
+
+/** Removes access only; the member's encrypted vault stays (the owner cannot read or delete it). */
+export async function removeMember(uid: string): Promise<void> {
+  const { fs, db } = await sdk();
+  await fs.deleteDoc(fs.doc(db, 'members', uid));
 }

@@ -60,4 +60,12 @@ describe('cacheControlFor', () => {
     expect(cacheControlFor('quote')).toContain('s-maxage=60,');
     expect(cacheControlFor('calendar')).toContain('s-maxage=21600');
   });
+
+  it('keeps member responses out of shared caches', () => {
+    for (const endpoint of ['quote', 'calendar'] as const) {
+      const header = cacheControlFor(endpoint, false);
+      expect(header).toMatch(/^private, max-age=\d+$/);
+      expect(header).not.toMatch(/public|s-maxage/);
+    }
+  });
 });

@@ -1,9 +1,9 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { Position, PositionSignal, SignalConfig, HoldingBucket } from '../types';
 import { computeSignal } from '../engine/signals';
 import { useHasMarketData } from './useHasMarketData';
 import { fetch52WeekHigh, fetchNextEarningsDate } from '../services/finnhub';
-import { NoKeyError } from '../services/marketData';
+import { NoKeyError, authHeaders } from '../services/marketData';
 import {
   loadSignalConfig, saveSignalConfig,
   loadSignals, saveSignals,
@@ -12,12 +12,13 @@ import {
   getCachedEarnings, loadEarningsCache, saveEarningsCache,
 } from '../storage/signalStorage';
 import { getFreshNextEarningsDate } from '../storage/earningsStorage';
+import { tickersToAutoLoad, failedAmong } from '../engine/fetchGate';
 
 // ── Fetch price history via Vercel proxy ──────────────────────────────────────
 
 async function fetchHistory(ticker: string): Promise<{ date: string; adjClose: number }[] | null> {
   try {
-    const res = await fetch(`/api/history?ticker=${encodeURIComponent(ticker)}`);
+    const res = await fetch(`/api/history?ticker=${encodeURIComponent(ticker)}`, { headers: await authHeaders() });
     if (!res.ok) return null;
     const json = await res.json() as { data?: { date: string; adjClose: number }[] };
     return json.data ?? null;
@@ -39,15 +40,20 @@ export function useSignals(
   const [thesis, setThesis]   = useState<Record<string, boolean>>(() => loadThesis());
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState<string | null>(null);
+  const inFlight = useRef(false);
+  const failedHistory = useRef(new Set<string>());
 
   // ── Refresh all signals ─────────────────────────────────────────────────────
 
-  const refresh = useCallback(async () => {
+  const run = useCallback(async (auto: boolean) => {
     const investable = positions.filter(p => p.assetType !== 'cash');
-    if (investable.length === 0) return;
+    if (investable.length === 0 || inFlight.current) return;
 
+    inFlight.current = true;
     setLoading(true);
     setError(null);
+    const failed = failedHistory.current;
+    const skipped = auto ? new Set(investable.map(p => p.ticker.toUpperCase()).filter(t => failed.has(t))) : new Set<string>();
 
     const newSignals: Record<string, PositionSignal> = {};
     const earningsCache = loadEarningsCache();
@@ -57,12 +63,16 @@ export function useSignals(
 
       // 1. Price history — use cache if fresh, else fetch
       let history = getCachedHistory(ticker);
-      if (!history) {
+      if (!history && skipped.has(ticker)) {
+        history = [];
+      } else if (!history) {
         const fetched = await fetchHistory(ticker);
         if (fetched && fetched.length > 0) {
           setPriceHistory(ticker, fetched);
+          failed.delete(ticker);
           history = fetched;
         } else {
+          failed.add(ticker);
           history = [];
         }
       }
@@ -116,8 +126,25 @@ export function useSignals(
     saveEarningsCache(earningsCache);
     saveSignals(newSignals);
     setSignals(newSignals);
+    const stillFailed = failedAmong(investable.map(p => p.ticker.toUpperCase()), failed);
+    if (stillFailed.length) setError(`Couldn't load price history: ${stillFailed.join(', ')}.`);
+    inFlight.current = false;
     setLoading(false);
   }, [positions, buckets, thesis, config, finnhubKey, hasMarketData]);
+
+  const refresh = useCallback(() => run(false), [run]);
+
+  /** Opening the Analytics tab: fetch only positions with missing or stale history, once per session. */
+  const autoLoad = useCallback(async () => {
+    const tickers = [...new Set(positions.filter(p => p.assetType !== 'cash').map(p => p.ticker.toUpperCase()))];
+    const toLoad = tickersToAutoLoad(tickers, t => getCachedHistory(t) !== null, failedHistory.current);
+    if (toLoad.length > 0) await run(true);
+  }, [positions, run]);
+
+  const retryFailed = useCallback(() => {
+    failedHistory.current.clear();
+    return run(false);
+  }, [run]);
 
   // ── Recompute signals locally (no network) when config/thesis changes ────────
 
@@ -182,6 +209,8 @@ export function useSignals(
     loading,
     error,
     refresh,
+    autoLoad,
+    retryFailed,
     updateConfig,
     setThesisIntact,
   };

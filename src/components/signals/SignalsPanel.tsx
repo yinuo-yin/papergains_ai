@@ -337,6 +337,7 @@ interface Props {
   loading: boolean;
   error: string | null;
   onRefresh: () => void;
+  onRetry: () => void;
   onUpdateConfig: (cfg: SignalConfig) => void;
   onSetThesis: (ticker: string, value: boolean) => void;
   onSetBucket: (ticker: string, bucket: HoldingBucket | null) => void;
@@ -345,7 +346,7 @@ interface Props {
 
 export function SignalsPanel({
   positions, signals, config, thesis, buckets,
-  loading, error, onRefresh, onUpdateConfig, onSetThesis, onSetBucket, onSetAssetType,
+  loading, error, onRefresh, onRetry, onUpdateConfig, onSetThesis, onSetBucket, onSetAssetType,
 }: Props) {
   const [showConfig, setShowConfig] = useState(false);
 
@@ -373,12 +374,18 @@ export function SignalsPanel({
       {error && (
         <div style={{ padding: '10px 16px', fontSize: '0.72rem', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>
           ⚠ {error}
+          <button
+            onClick={onRetry}
+            style={{ marginLeft: '10px', fontSize: '0.7rem', color: 'inherit', background: 'transparent', border: '1px solid currentColor', borderRadius: '4px', cursor: 'pointer', padding: '1px 8px' }}
+          >
+            Retry
+          </button>
         </div>
       )}
 
       {!hasSignals && !loading && (
         <div style={{ padding: '24px 16px', fontSize: '0.78rem', color: 'var(--text-dim)', textAlign: 'center' }}>
-          Click Refresh Signals to load price history for your positions.
+          Price history loads when you open this tab. Use Refresh Signals to reload.
         </div>
       )}
 

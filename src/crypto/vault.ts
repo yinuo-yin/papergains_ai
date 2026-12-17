@@ -6,6 +6,9 @@
  * - The data key is stored only in wrapped (encrypted) form:
  *     • by a key derived from the user's passphrase (PBKDF2-SHA256, 600k rounds)
  *     • optionally by a key derived from a random recovery key (HKDF-SHA256)
+ *     • optionally, once per passkey, by a key derived (HKDF-SHA256) from the
+ *       passkey's WebAuthn PRF output; the PRF output never leaves the device
+ *     • on a remembered device, by a non-extractable browser key (see rememberDevice.ts)
  * - Changing the passphrase re-wraps the small data key; the payload is untouched.
  * - Every AES-GCM operation uses a fresh random 96-bit IV and is bound to a
  *   purpose string (additional authenticated data), so pieces cannot be swapped.
@@ -22,13 +25,26 @@ export const PBKDF2_ITERATIONS = 600_000;
 const AAD_DATA = 'papergains-vault-v1:data';
 const AAD_WRAP_PASS = 'papergains-vault-v1:wrap:passphrase';
 const AAD_WRAP_RECOVERY = 'papergains-vault-v1:wrap:recovery';
+const AAD_WRAP_PASSKEY = 'papergains-vault-v1:wrap:passkey';
+const AAD_WRAP_DEVICE = 'papergains-vault-v1:wrap:device';
 const HKDF_INFO = 'papergains-vault-v1:recovery-kek';
+const HKDF_INFO_PASSKEY = 'papergains-vault-v1:passkey-kek';
 
 export const MIN_PASSPHRASE_LENGTH = 10;
 
 export interface Sealed {
   iv: string; // base64
   ct: string; // base64 (ciphertext + GCM tag)
+}
+
+/** One passkey that can unlock the vault. `id` and `salt` are base64url; `iv` and `wrapped` are base64. */
+export interface PasskeyEntry {
+  id: string;
+  salt: string;
+  wrapped: string;
+  iv: string;
+  createdAt: number;
+  label: string;
 }
 
 export interface VaultEnvelope {
@@ -45,12 +61,13 @@ export interface VaultEnvelope {
     salt: string;
     wrappedKey: Sealed;
   };
+  passkeys?: PasskeyEntry[];
   data: Sealed;
   updatedAt: number; // ms epoch, when `data` was last sealed
 }
 
 export class VaultError extends Error {
-  readonly code: 'bad-secret' | 'bad-format' | 'weak-passphrase' | 'no-recovery';
+  readonly code: 'bad-secret' | 'bad-format' | 'weak-passphrase' | 'no-recovery' | 'last-way-in';
   constructor(code: VaultError['code'], message: string) {
     super(message);
     this.name = 'VaultError';
@@ -74,6 +91,13 @@ export function fromB64(b64: string): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
   return out;
+}
+
+export const toB64Url = (bytes: Uint8Array): string => toB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+export function fromB64Url(s: string): Uint8Array<ArrayBuffer> {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+  return fromB64(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
 }
 
 function randomBytes(n: number): Uint8Array<ArrayBuffer> {
@@ -101,6 +125,17 @@ async function recoveryKek(recoveryBytes: Uint8Array<ArrayBuffer>, salt: Uint8Ar
   const base = await subtle().importKey('raw', recoveryBytes, 'HKDF', false, ['deriveKey']);
   return subtle().deriveKey(
     { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode(HKDF_INFO) },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['wrapKey', 'unwrapKey'],
+  );
+}
+
+async function passkeyKek(prfOutput: Uint8Array<ArrayBuffer>, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
+  const base = await subtle().importKey('raw', prfOutput, 'HKDF', false, ['deriveKey']);
+  return subtle().deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt, info: enc.encode(HKDF_INFO_PASSKEY) },
     base,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -206,7 +241,8 @@ export function parseEnvelope(json: string): VaultEnvelope {
   let obj: unknown;
   try { obj = JSON.parse(json); } catch { throw new VaultError('bad-format', 'Not a Paper Gains vault file.'); }
   const e = obj as Partial<VaultEnvelope> | null;
-  if (!e || e.format !== ENVELOPE_FORMAT || e.version !== ENVELOPE_VERSION || !e.passphrase?.wrappedKey || !e.data?.ct) {
+  const passkeysOk = e?.passkeys === undefined || Array.isArray(e.passkeys);
+  if (!e || e.format !== ENVELOPE_FORMAT || e.version !== ENVELOPE_VERSION || !e.passphrase?.wrappedKey || !e.data?.ct || !passkeysOk) {
     throw new VaultError('bad-format', 'Not a Paper Gains vault file, or made by a newer version.');
   }
   return e as VaultEnvelope;
@@ -272,3 +308,63 @@ export async function changePassphrase(
     },
   };
 }
+
+// ── passkeys (WebAuthn PRF) ───────────────────────────────────────────────────
+
+/** A fresh random PRF salt (base64url), one per passkey. */
+export const newPasskeySalt = (): string => toB64Url(randomBytes(32));
+
+export interface NewPasskey {
+  id: string; // credential id, base64url
+  salt: string; // base64url
+  prfOutput: Uint8Array<ArrayBuffer>; // 32 bytes from the authenticator; never stored
+  label: string;
+}
+
+/** `latest` with only its passkey list replaced; the data, wraps and everything else stay as they are. */
+export function withPasskeys(latest: UnlockedVault, passkeys: PasskeyEntry[] | undefined): UnlockedVault {
+  return { dataKey: latest.dataKey, envelope: { ...latest.envelope, passkeys: passkeys?.length ? passkeys : undefined } };
+}
+
+/** Add a passkey as another way in. The data key stays the same; only a new wrap is stored. */
+export async function addPasskey(v: UnlockedVault, p: NewPasskey, now = Date.now()): Promise<UnlockedVault> {
+  const salt = fromB64Url(p.salt);
+  const sealed = await wrap(v.dataKey, await passkeyKek(p.prfOutput, salt), `${AAD_WRAP_PASSKEY}:${p.id}`);
+  const entry: PasskeyEntry = { id: p.id, salt: p.salt, wrapped: sealed.ct, iv: sealed.iv, createdAt: now, label: p.label };
+  const others = (v.envelope.passkeys ?? []).filter(k => k.id !== p.id);
+  return withPasskeys(v, [...others, entry]);
+}
+
+/** Unlock with the PRF output of the passkey `id`. Throws VaultError('bad-secret') if it does not fit. */
+export async function unlockWithPasskey(envelope: VaultEnvelope, id: string, prfOutput: Uint8Array<ArrayBuffer>): Promise<UnlockedVault> {
+  const entry = envelope.passkeys?.find(k => k.id === id);
+  if (!entry) throw new VaultError('bad-secret', 'This passkey is not set up for this vault.');
+  try {
+    const kek = await passkeyKek(prfOutput, fromB64Url(entry.salt));
+    return { dataKey: await unwrap({ iv: entry.iv, ct: entry.wrapped }, kek, `${AAD_WRAP_PASSKEY}:${id}`), envelope };
+  } catch {
+    throw new VaultError('bad-secret', 'That passkey could not unlock the vault.');
+  }
+}
+
+/** True if the vault still has another way in (passphrase, recovery key or another passkey) without passkey `id`. */
+export function canRemovePasskey(envelope: VaultEnvelope, id: string): boolean {
+  const otherPasskeys = (envelope.passkeys ?? []).filter(k => k.id !== id).length;
+  return Boolean(envelope.passphrase?.wrappedKey) || Boolean(envelope.recovery) || otherPasskeys > 0;
+}
+
+export function removePasskey(v: UnlockedVault, id: string): UnlockedVault {
+  if (!canRemovePasskey(v.envelope, id)) throw new VaultError('last-way-in', 'This is the last way to open the vault. Add another first.');
+  const passkeys = (v.envelope.passkeys ?? []).filter(k => k.id !== id);
+  return withPasskeys(v, passkeys);
+}
+
+// ── remember this device ──────────────────────────────────────────────────────
+
+/** A random AES-GCM key the browser can use but never reveal (kept in IndexedDB). */
+export const generateDeviceKey = (): Promise<CryptoKey> =>
+  subtle().generateKey({ name: 'AES-GCM', length: 256 }, false, ['wrapKey', 'unwrapKey']);
+
+export const wrapForDevice = (dataKey: CryptoKey, deviceKey: CryptoKey): Promise<Sealed> => wrap(dataKey, deviceKey, AAD_WRAP_DEVICE);
+
+export const unwrapFromDevice = (sealed: Sealed, deviceKey: CryptoKey): Promise<CryptoKey> => unwrap(sealed, deviceKey, AAD_WRAP_DEVICE);

@@ -1,15 +1,25 @@
 rules_version = '2';
 
-// Paper Gains: one encrypted vault per signed-in user.
-// Each user can read and write only vaults/{their uid}. Everything else is closed.
+// Paper Gains: invite-only access, one encrypted vault per member.
+//   vaults/{uid}        ciphertext; only that member (owner uid match) can read or write it.
+//   members/{uid}       who may use the app. Created once, by redeeming an invite; never edited.
+//   invites/{codeHash}  SHA-256 of an invitation code (the code itself is never stored), plus an optional owner label.
 // The vault content is ciphertext; these rules stop users (and anonymous visitors)
 // from even downloading each other's ciphertext.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ===== SETUP: replace the placeholder with the site owner's Firebase uid, then deploy these rules. =====
+    function ownerUid() { return 'esHEmWFSl8Mygr9upfUAc9oMmhZ2'; }
+    // =====================================================================================================
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() { return signedIn() && request.auth.uid == ownerUid(); }
+    function isMember() {
+      return isOwner() || (signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)));
+    }
+
     match /vaults/{uid} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == uid;
-      }
+      function isSelf() { return signedIn() && request.auth.uid == uid; }
       function validVault() {
         let d = request.resource.data;
         return d.keys().hasOnly(['envelope', 'rev', 'schema', 'updatedAt'])
@@ -20,9 +30,49 @@ service cloud.firestore {
           && d.updatedAt == request.time;
       }
 
-      allow get, delete: if isOwner();
-      allow create: if isOwner() && validVault() && request.resource.data.rev == 1;
-      allow update: if isOwner() && validVault() && request.resource.data.rev == resource.data.rev + 1;
+      // Delete stays self-only (the site owner cannot decrypt a vault, and removing a member
+      // deletes only members/{uid}).
+      allow get: if isSelf() && isMember();
+      allow delete: if isSelf();
+      allow create: if isSelf() && isMember() && validVault() && request.resource.data.rev == 1;
+      allow update: if isSelf() && isMember() && validVault() && request.resource.data.rev == resource.data.rev + 1;
+    }
+
+    match /members/{uid} {
+      function inviteBefore() { return get(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash)); }
+      function inviteAfter() { return getAfter(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash)); }
+
+      allow get: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow list: if isOwner();
+      // Joining: the same batch must also mark an existing, unused invite as used by this uid.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['inviteHash', 'joinedAt'])
+        && request.resource.data.inviteHash is string
+        && request.resource.data.inviteHash.size() == 64
+        && request.resource.data.joinedAt == request.time
+        && exists(/databases/$(database)/documents/invites/$(request.resource.data.inviteHash))
+        && inviteBefore().data.usedBy == null
+        && inviteAfter().data.usedBy == uid;
+      allow delete: if isOwner();
+    }
+
+    match /invites/{codeHash} {
+      allow read: if isOwner();
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(['createdAt', 'usedBy', 'usedAt', 'label'])
+        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 40))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.usedBy == null
+        && request.resource.data.usedAt == null;
+      allow delete: if isOwner();
+      // Redeeming: unused -> used by the caller, and only together with their new member doc.
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedAt == request.time
+        && existsAfter(/databases/$(database)/documents/members/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.inviteHash == codeHash;
     }
 
     match /{document=**} {
