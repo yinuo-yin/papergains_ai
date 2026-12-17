@@ -4,6 +4,7 @@ import {
   localISODate, emptyTickerEarnings,
   calendarIsStale, historyIsStale, analystIsStale,
 } from '../engine/earnings';
+import { withoutFailed } from '../engine/fetchGate';
 import { NoKeyError } from '../services/marketData';
 import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
 import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
@@ -24,22 +25,24 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
   const tickerKey = earningsTickers(positions).join(',');
   const tickers = useMemo(() => (tickerKey ? tickerKey.split(',') : []), [tickerKey]);
   const inFlight = useRef(false);
+  const failedTickers = useRef(new Set<string>());
 
   /** Fetch whatever is stale (or everything when `force`), one ticker at a time. */
-  const refresh = useCallback(async (force = false) => {
-    if (tickers.length === 0 || inFlight.current) return;
+  const refresh = useCallback(async (force = false, auto = false) => {
+    const queue = auto ? withoutFailed(tickers, failedTickers.current) : tickers;
+    if (queue.length === 0 || inFlight.current) return;
 
     inFlight.current = true;
     setLoading(true);
     setError(null);
-    setProgress({ done: 0, total: tickers.length });
+    setProgress({ done: 0, total: queue.length });
 
     const working: EarningsStore = { ...loadEarnings() };
     const failures: string[] = [];
     let fatal: string | null = null;
 
-    for (let i = 0; i < tickers.length && !fatal; i++) {
-      const ticker = tickers[i];
+    for (let i = 0; i < queue.length && !fatal; i++) {
+      const ticker = queue[i];
       const now = Date.now();
       const today = localISODate();
       const entry: TickerEarnings = { ...(working[ticker] ?? emptyTickerEarnings(ticker)) };
@@ -59,15 +62,19 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
           entry.analyst = await fetchAnalystTrends(ticker, finnhubKey);
           entry.analystFetchedAt = Date.now();
         }
+        failedTickers.current.delete(ticker);
       } catch (err) {
         if (err instanceof NoKeyError || (err instanceof FinnhubError && err.status === 401)) fatal = err.message;
-        else failures.push(ticker);
+        else {
+          failures.push(ticker);
+          failedTickers.current.add(ticker);
+        }
       }
 
       working[ticker] = entry;
       saveEarnings(working);
       setStore({ ...working });
-      setProgress({ done: i + 1, total: tickers.length });
+      setProgress({ done: i + 1, total: queue.length });
     }
 
     if (fatal) setError(fatal);
@@ -77,6 +84,11 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
     setLoading(false);
     setProgress(null);
   }, [finnhubKey, tickers]);
+
+  const retryFailed = useCallback(() => {
+    failedTickers.current.clear();
+    return refresh();
+  }, [refresh]);
 
   /** Entries for the stocks currently held (cached data may include sold tickers). */
   const entries = useMemo(() => {
@@ -90,5 +102,5 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
     return times.length ? Math.max(...times) || null : null;
   }, [entries]);
 
-  return { tickers, entries, loading, progress, error, refresh, lastUpdated };
+  return { tickers, entries, loading, progress, error, refresh, retryFailed, lastUpdated };
 }

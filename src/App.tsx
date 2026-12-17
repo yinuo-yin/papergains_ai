@@ -81,18 +81,23 @@ export default function App() {
     return buildSnapshot(accountFiltered.filter(h => h.assetType !== 'cash'), quotes);
   }, [excludeCash, snapshot, holdings, selectedAccount, quotes]);
 
-  const { signals, config: signalConfig, thesis, loading: signalsLoading, error: signalsError, refresh: refreshSignals, updateConfig: updateSignalConfig, setThesisIntact } = useSignals(
+  const { signals, config: signalConfig, thesis, loading: signalsLoading, error: signalsError, refresh: refreshSignals, autoLoad: autoLoadSignals, retryFailed: retrySignals, updateConfig: updateSignalConfig, setThesisIntact } = useSignals(
     displaySnapshot.positions,
     buckets,
     finnhubKey,
   );
+
+  // Opening the Analytics tab loads missing or stale price history; fresh data makes no calls.
+  useEffect(() => {
+    if (activeTab === 'analytics') void autoLoadSignals();
+  }, [activeTab, autoLoadSignals]);
 
   const earnings = useEarnings(displaySnapshot.positions, finnhubKey);
 
   // Opening the Earnings tab loads whatever is stale; fresh data makes no calls.
   const refreshEarnings = earnings.refresh;
   useEffect(() => {
-    if (activeTab === 'earnings' && hasMarketData) void refreshEarnings();
+    if (activeTab === 'earnings' && hasMarketData) void refreshEarnings(false, true);
   }, [activeTab, hasMarketData, refreshEarnings]);
 
   // Days until next report, per ticker, for the holdings-table badge
@@ -265,6 +270,7 @@ export default function App() {
                 lastUpdated={earnings.lastUpdated}
                 hasApiKey={hasMarketData}
                 onRefresh={force => { void earnings.refresh(force); }}
+                onRetry={() => { void earnings.retryFailed(); }}
               />
             )}
 
@@ -280,6 +286,7 @@ export default function App() {
                   loading={signalsLoading}
                   error={signalsError}
                   onRefresh={refreshSignals}
+                  onRetry={retrySignals}
                   onUpdateConfig={updateSignalConfig}
                   onSetThesis={setThesisIntact}
                   onSetBucket={setBucket}
