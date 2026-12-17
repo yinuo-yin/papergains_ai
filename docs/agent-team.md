@@ -56,6 +56,7 @@ One trip around the loop is one **iteration**, and it ships as one version.
 |---|---|
 | [product.md](product.md) | Vision, target user, principles and roadmap |
 | [agent-team.md](agent-team.md) | How the team works (this file) |
+| [setup.md](setup.md) | Architecture, environment variables and Firebase/Vercel setup |
 | [ideas.md](ideas.md) | Ideas inbox; Poppy triages it at each stand-up |
 | `iterations/` | One plan and review per version |
 | [v1-design.md](v1-design.md), [v1-progress-log.md](v1-progress-log.md) | Historical v1 spec and build log |
@@ -80,7 +81,11 @@ The project uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 |---|---|---|
 | PATCH | 1.1.0 → 1.1.1 | Bug fixes only, nothing new to learn |
 | MINOR | 1.1.x → 1.2.0 | An iteration that adds features; old data still works |
-| MAJOR | 1.x → 2.0.0 | Breaks saved data, backups, or CSV imports, so users must re-import or migrate |
+| MAJOR | 1.x → 2.0.0 | Breaks saved data, backups, or CSV imports, so users must re-import or migrate; or a product launch the owner chooses (2.0.0 was one, with no data break) |
+
+Only MAJOR versions get a git tag (`v2.0.0`). Agents cannot create tags from the cloud, so the
+owner publishes the GitHub release from a ready-filled link. After a merge the iteration branch is
+deleted (GitHub's auto-delete setting is on).
 
 ## The daily loop
 
@@ -112,7 +117,9 @@ sequenceDiagram
     end
 ```
 
-Usage limits mean one small iteration fits in a day; a bigger one may carry over.
+Usage limits mean one small iteration fits in a day; a bigger one may carry over. A multi-day
+iteration stays on one `iter/vX.Y.Z` branch, split into milestones (M0, M1, ...). Each milestone
+ends with tests, lint and build passing and a review, and only the whole iteration is released.
 
 ## How to run the team by hand
 

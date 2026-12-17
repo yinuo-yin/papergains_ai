@@ -8,44 +8,50 @@ How to read version numbers (`MAJOR.MINOR.PATCH`):
 
 - **1.1.0** (MINOR): one agent-team iteration that adds features. Old data keeps working.
 - **1.1.x** (PATCH): bug fixes to 1.1.0, nothing new to learn.
-- **2.0.0** (MAJOR): a change that breaks saved data, backups or CSV imports.
+- **2.0.0** (MAJOR): a change that breaks saved data, backups or CSV imports, or a product launch the owner chooses.
 
 Each iteration's plan and review live in `docs/iterations/`. See
 [docs/agent-team.md](docs/agent-team.md) for how the team works.
 
 ## [Unreleased]
 
+> **Breaking/notable:** market data on the live site now needs an invited member's sign-in (the demo's own tickers stay open to everyone). The vault envelope stays `version: 1`, so old backups and cloud vaults still open.
+
 ### Added
-- Passkey unlock: in Backup & sync (when unlocked) add a passkey, then unlock with one fingerprint or face check on the locked screen. It uses the WebAuthn PRF extension to wrap the same data key, stored as an optional `passkeys` list in the vault envelope (still `version: 1`; old files and old code are unaffected). Passphrase and recovery key keep working. Browsers without PRF say "This browser can't unlock with a passkey" and save nothing. Passkeys work on one web address only, so preview and live sites have separate passkeys. A passkey can be removed; removing the last way in is blocked.
-- "Remember this device" (opt-in checkbox on the unlock screen, with a warning): keeps the data key wrapped by a non-exportable browser key, so this browser opens the vault without a passphrase. "Forget this device" in Backup & sync; sign-out with Forget, and deleting the cloud vault, also clear it.
+- Hosted, end-to-end encrypted sync: sign in with Google (identity only) and your data follows you across devices. Data is encrypted in the browser with your passphrase, a passkey or the recovery key; the server holds only ciphertext. Needs `VITE_FIREBASE_*` config; without it the app works as before with encrypted backup files only. See [docs/setup.md](docs/setup.md).
+- Header sync status ("Synced 2 min ago", "Saving…", "Not signed in", "Reload to merge") and a visible Sign in button for signed-out visitors, who still use the demo and local mode.
+- First-run sync dialog opens by itself after Google sign-in: choose a passphrase and save the recovery key (new device: enter the passphrase or recovery key and your data loads). Setup is two steps (sign in, then passphrase and recovery key).
+- Google sign-in starts from a tap in a popup and falls back to a redirect when the popup is blocked (iPhone Safari, in-app browsers). A failed sign-in shows its message with Try again, and closing the popup is not an error.
+- Sign out asks whether to keep data on this device or forget it (clear local data), and is available from every sync step.
+- Passkey unlock: in Backup & sync add a passkey, then unlock with one fingerprint or face check. It uses the WebAuthn PRF extension to wrap the same data key, stored as an optional `passkeys` list in the vault envelope (still `version: 1`; old files and old code are unaffected). Passphrase and recovery key keep working. Browsers without PRF say "This browser can't unlock with a passkey" and save nothing. Passkeys work on one web address only, so preview and live sites have separate passkeys. A passkey can be removed; removing the last way in is blocked.
+- "Remember this device" (opt-in checkbox on the unlock screen, with a warning): keeps the data key wrapped by a non-exportable browser key, so this browser opens the vault without a passphrase. "Forget this device" in Backup & sync.
+- Adding another device: the unlock screen explains the steps in plain language (signed in, unlock with passkey, passphrase or recovery key, then add a passkey or remember this device) and stays open after a typed unlock so the passkey offer is visible.
 - Invite-only accounts: after Google sign-in, a new user enters an invitation code from the owner (otherwise they are told to ask for one). The demo and local mode stay open to everyone. At most 5 seats, counting the owner; the cap is enforced by the owner screen (Create is disabled while working and the seat count is reloaded first), not by the rules. Codes are 12 characters (ABCD-EFGH-JKLM).
-- Owner-only Invites section in Backup & sync: create a one-time code (shown once; only its hash is stored), see "3 of 5 seats used", revoke open codes and remove members.
+- Owner-only Invites section in Backup & sync: create a one-time code (shown once; only its hash is stored) with an optional label (up to 40 characters), see "3 of 5 seats used", revoke open codes and remove members. The member list shows the label of the invite each member used.
 - `firestore.rules`: `members/{uid}` and `invites/{hash}`; the code is checked by the rules in one batched write, and vault access requires membership. Set the owner uid in `ownerUid()` before deploying; `VITE_OWNER_UID` is optional (without it the app detects the owner by an owner-only read).
-- Owner can give an invitation code an optional label (up to 40 characters, owner-only write); the member list shows the label of the invite each member used.
-- Entering a code refused with permission-denied now says it may also mean the site's rules aren't set up yet.
+- Entering a code refused with permission-denied says it may also mean the site's rules aren't set up yet.
+- Members-only market data: when `FIREBASE_PROJECT_ID` is set, `/api/finnhub` and `/api/history` need `Authorization: Bearer <Firebase ID token>` of a member (401 for no or bad token, 403 for a non-member). With the variable unset the API stays open, as before. The demo's own tickers stay open to signed-out visitors, so the demo keeps live prices. Optional `FIREBASE_OWNER_UID` skips the owner lookup.
+- Signed-out visitors asking for a non-demo ticker see "Sign in for live prices" in the header instead of the own-key prompt; the app sends the signed-in member's ID token with market data requests.
 - Opening the Analytics tab loads price history for positions that lack it or are stale; reopening within the cache window makes no calls. Refresh Signals stays.
 - Tickers that fail to load (Analytics history or Earnings) are tried once per session, not on every tab reopen. The error banner has a Retry button that clears the failures and tries again.
-
-- Header shows sync status ("Synced 2 min ago", "Saving…", "Not signed in", "Reload to merge") with a visible Sign in button for signed-out visitors, who still use the demo and local mode.
-- After Google sign-in the sync dialog opens by itself: choose a passphrase and save the recovery key (new device: enter the passphrase or recovery key and your data loads).
-- Google sign-in starts from a tap in a popup and falls back to a redirect when the popup is blocked (iPhone Safari, in-app browsers); closing the popup is no longer shown as an error. A failed sign-in (including a failed redirect) shows its message in the dialog with Try again, and the Sign in button stays.
-- Sign out asks whether to keep data on this device or forget it (clear local data), and is available from every sync step.
-
-- Members-only market data: when `FIREBASE_PROJECT_ID` is set, `/api/finnhub` and `/api/history` need `Authorization: Bearer <Firebase ID token>` of a member. The server checks the token (RS256, issuer, audience, expiry) against Google's public keys, then reads `members/{uid}` through Firestore's REST API with the same token, so no service-account secret is needed. 401 for no or bad token, 403 for a non-member. Membership is cached for 10 minutes (1 minute for a refusal). The demo's own tickers stay open to signed-out visitors, so the demo keeps live prices. With the variable unset the API stays open, as before. Optional `FIREBASE_OWNER_UID` skips the owner lookup.
-- Signed-out visitors asking for a non-demo ticker see "Sign in for live prices" in the header instead of the own-key prompt; the app sends the signed-in member's ID token with market data requests.
-- Adding another device: the unlock screen now explains the steps in plain language (signed in, unlock with passkey, passphrase or recovery key, then add a passkey or remember this device), and stays open after a typed unlock so the passkey offer is visible.
+- `docs/setup.md`: architecture, environment variables, click-by-click Firebase and Vercel setup, invites and tests.
 
 ### Changed
 - Member market data responses are cached in the member's browser only (`private, max-age=60` for quotes, longer for profiles, calendars and history), not in the shared CDN cache, so a cached copy can never skip the sign-in check. Demo tickers keep the public CDN cache. Tradeoff: each member request reaches Finnhub or Yahoo instead of the CDN; the app's own cache and rate limiter absorb most of it.
-- Sign-out now always forgets this device's remembered key, and a remembered key for a different account is dropped on sign-in. If a remembered key cannot be used, the unlock screen says "Couldn't use the remembered key on this device; unlock once to remember it again."
-- The "changed from another device" message now says nothing was overwritten and to reload to merge.
+- Sign-out always forgets this device's remembered key, and a remembered key for a different account is dropped on sign-in. If a remembered key cannot be used, the unlock screen says "Couldn't use the remembered key on this device; unlock once to remember it again."
+- The "changed from another device" message says nothing was overwritten and to reload to merge.
+- README, product roadmap, agent-team guide and release skill describe v2.0.0: invite-only access, sign-in and privacy model, self-hosting. A MAJOR version can also be an owner-chosen product launch.
+- The Signals empty state no longer tells you to click Refresh Signals first.
 
 ### Fixed
-- Member check hardening (M3 review): an unknown token `kid` refetches Google's keys once (at most once a minute); Firestore 403 counts as "not a member" only for `PERMISSION_DENIED` (other 403s give 502); membership cache capped at 500 entries; token subjects over 128 characters are refused; signed-out calendar requests use a fixed window so varying `from`/`to` cannot bypass the cache; `api/` has its own demo ticker list (a test keeps it equal to `src/data/seed.ts`), so it no longer imports from `src/`.
 - Adding or removing a passkey could overwrite newer vault data saved during the biometric prompt. It now waits for any in-flight save, then changes only the `passkeys` list of the latest vault.
 - Sign out with "forget" also clears the unsaved Quick entry draft.
 - The Earnings error banner and Retry stay visible when a tab reopen skips still-failed tickers; both banners list only failed tickers still held.
-- Signals empty state no longer tells you to click Refresh Signals first.
+
+### Security
+- Members-only API token check: RS256 signature, issuer, audience and expiry are verified against Google's public keys, then `members/{uid}` is read through Firestore's REST API with the same token, so no service-account secret is needed. Membership is cached for 10 minutes (1 minute for a refusal), capped at 500 entries.
+- Hardening: an unknown token `kid` refetches Google's keys once (at most once a minute); Firestore 403 counts as "not a member" only for `PERMISSION_DENIED` (other 403s give 502); token subjects over 128 characters are refused; signed-out calendar requests use a fixed window so varying `from`/`to` cannot bypass the cache; `api/` has its own demo ticker list (a test keeps it equal to `src/data/seed.ts`), so it no longer imports from `src/`.
+- Invitation codes are stored only as SHA-256 hashes and redeemed by the rules in one batched write; rules tests cover forgery attempts (reuse, wrong uid, burning another code, extra fields).
 
 ## [1.2.0] - 2026-12-16
 
