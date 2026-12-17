@@ -3,6 +3,7 @@ import { useVaultController } from './VaultContext';
 import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
 import { downloadText } from './useVault';
 import type { BundleSummary } from '../storage/vaultBundle';
+import { syncStatus, type StatusTone } from './syncStatus';
 
 // ── shared styles ─────────────────────────────────────────────────────────────
 
@@ -81,11 +82,11 @@ function SetupSection() {
   return (
     <>
       <p style={note}>
-        Pick a vault passphrase. Your data is encrypted with it in this browser before upload, so nobody else, including the site owner, can read it.
+        Step 2 of 2: choose a passphrase. Your data is encrypted with it in this browser before upload, so nobody else, including the site owner, can read it.
         <strong> If you lose both the passphrase and the recovery key, the cloud copy cannot be recovered by anyone.</strong>
       </p>
       <NewPassphrase onChange={setPass} />
-      <label style={label}>Recovery key: save it somewhere safe (password manager or paper)</label>
+      <label style={label}>Recovery key (shown once): save it somewhere safe, like a password manager or paper</label>
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
         <code style={{ ...input, width: 'auto', flex: 1, userSelect: 'all', fontSize: '0.85rem', letterSpacing: '0.04em' }}>{recoveryKey}</code>
         <Btn onClick={() => { void navigator.clipboard.writeText(recoveryKey); }}>Copy</Btn>
@@ -121,7 +122,7 @@ function LockedSection({ updatedAt }: { updatedAt: number }) {
 
   return (
     <>
-      <p style={note}>Your cloud vault was last saved {fmtTime(updatedAt)}. Unlock it to sync this browser.</p>
+      <p style={note}>Your cloud vault was last saved {fmtTime(updatedAt)}. Enter your passphrase to load it here. A wrong passphrase is refused and nothing changes.</p>
       <label style={label}>{mode === 'passphrase' ? 'Vault passphrase' : 'Recovery key'}</label>
       <input
         type={mode === 'passphrase' ? 'password' : 'text'}
@@ -144,6 +145,7 @@ function LockedSection({ updatedAt }: { updatedAt: number }) {
         </button>
       </div>
       <ErrorLine text={err} />
+      <div style={{ display: 'flex', marginTop: '14px' }}><SignOutChoice /></div>
     </>
   );
 }
@@ -171,6 +173,27 @@ function ChooseSection({ cloud, cloudUpdatedAt, local }: { cloud: BundleSummary;
   );
 }
 
+/** Sign out, asking whether this device keeps or forgets the data. */
+function SignOutChoice() {
+  const v = useVaultController();
+  const [asking, setAsking] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = (forget: boolean) => { setErr(null); v.signOut(forget).catch(e => setErr(errText(e))); };
+  if (!asking) return <Btn onClick={() => setAsking(true)}>Sign out</Btn>;
+  return (
+    <div style={{ flexBasis: '100%', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text)' }}>
+      Sign out of this device. What should happen to the data stored in this browser?
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '10px 0 4px' }}>
+        <Btn primary onClick={() => go(false)}>Keep data on this device</Btn>
+        <Btn danger onClick={() => go(true)}>Forget (clear local data)</Btn>
+        <Btn onClick={() => setAsking(false)}>Cancel</Btn>
+      </div>
+      <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>Your encrypted cloud copy is not affected either way.</span>
+      <ErrorLine text={err} />
+    </div>
+  );
+}
+
 function SyncedSection({ email }: { email: string | null }) {
   const v = useVaultController();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -185,8 +208,7 @@ function SyncedSection({ email }: { email: string | null }) {
       <ErrorLine text={v.sync.error} />
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
         <Btn onClick={() => run(v.lock)}>Lock</Btn>
-        <Btn onClick={() => run(() => v.signOut(false))}>Sign out</Btn>
-        <Btn onClick={() => run(() => v.signOut(true))}>Sign out and remove data from this browser</Btn>
+        <SignOutChoice />
       </div>
       <div style={{ marginTop: '14px' }}>
         {!confirmDelete
@@ -216,7 +238,7 @@ function CloudSection() {
     case 'signed-out':
       return (
         <>
-          <p style={note}>Sign in to keep an encrypted copy of your data in the cloud and use it on other devices. Each person's vault is private to them, and it is encrypted with a passphrase only they know.</p>
+          <p style={note}>Step 1 of 2: sign in with Google. Google only identifies you. Your data is encrypted in this browser with a passphrase only you know, then synced to your other devices.</p>
           <Btn primary onClick={() => { void v.signIn(); }}>Sign in with Google</Btn>
         </>
       );
@@ -227,8 +249,8 @@ function CloudSection() {
     case 'conflict':
       return (
         <>
-          <p style={note}>Your vault was changed from another device, so sync paused here to avoid overwriting it. Reload, unlock, and pick which copy to keep.</p>
-          <Btn primary onClick={() => window.location.reload()}>Reload</Btn>
+          <p style={note}>Another device saved a newer version of your vault, so sync paused here. Nothing was overwritten. Reload to merge: unlock again and pick which copy to keep.</p>
+          <Btn primary onClick={() => window.location.reload()}>Reload to merge</Btn>
         </>
       );
     case 'error':
@@ -237,7 +259,7 @@ function CloudSection() {
           <ErrorLine text={p.message} />
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
             <Btn onClick={() => window.location.reload()}>Try again</Btn>
-            {p.user && <Btn onClick={() => { void v.signOut(false); }}>Sign out</Btn>}
+            {p.user && <SignOutChoice />}
           </div>
         </>
       );
@@ -354,68 +376,93 @@ export function VaultModal({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Sidebar footer row: sync status, opens the Backup & sync modal. */
-export function SidebarVaultItem() {
+function useNow(everyMs = 30_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(t);
+  }, [everyMs]);
+  return now;
+}
+
+const TONE_COLOR: Record<StatusTone, string> = { ok: '#4ADE80', busy: '#FBBF24', warn: '#F87171', off: 'rgba(148,163,184,0.6)' };
+
+/** Dashboard header pill: sync status, plus a visible Sign in button for signed-out visitors. */
+export function HeaderSyncStatus() {
   const v = useVaultController();
-  const [open, setOpen] = useState(false);
-  const p = v.phase;
-  const attention = p.kind === 'choose' || p.kind === 'conflict' || p.kind === 'error' || (p.kind === 'synced' && !!v.sync.error);
-  const status =
-    p.kind === 'synced' ? (v.sync.saving ? 'Saving…' : 'Synced · encrypted')
-    : p.kind === 'locked' ? 'Locked · tap to unlock'
-    : p.kind === 'setup' ? 'Not set up'
-    : p.kind === 'signed-out' ? 'Off · this browser only'
-    : attention ? 'Needs attention'
-    : 'Backup file only';
-  const dot = p.kind === 'synced' && !attention ? '#4ADE80' : attention ? '#F87171' : 'rgba(232,228,218,0.35)';
+  const now = useNow();
+  const status = syncStatus(v.phase, v.sync, now);
+  if (!status) return null;
+  const pill: CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', padding: '4px 12px', borderRadius: '20px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer' };
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '0 0 6px', padding: '9px 10px', borderRadius: '8px', border: '1px solid rgba(232,228,218,0.12)', background: 'rgba(232,228,218,0.04)', cursor: 'pointer', textAlign: 'left', width: '100%' }}
-      >
-        <span style={{ fontSize: '1rem', color: '#E8E4DA' }}>☁</span>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
-          <span style={{ fontSize: '0.75rem', color: '#E8E4DA' }}>Backup &amp; sync</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.66rem', color: 'rgba(232,228,218,0.55)', fontFamily: 'var(--font-mono)' }}>
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />{status}
-          </span>
-        </span>
+      <button onClick={v.showModal} title="Backup and sync" style={pill}>
+        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: TONE_COLOR[status.tone] }} />
+        {status.text}
       </button>
-      {open && <VaultModal onClose={() => setOpen(false)} />}
+      {v.phase.kind === 'signed-out' && (
+        <button
+          onClick={() => { void v.signIn(); }}
+          style={{ fontSize: '0.78rem', fontWeight: 500, padding: '6px 14px', borderRadius: '20px', border: '1px solid var(--accent)', background: 'transparent', color: 'var(--accent)', cursor: 'pointer' }}
+        >
+          Sign in
+        </button>
+      )}
     </>
   );
 }
 
-/** Front-page card: restore from the cloud vault (or a backup file). */
+/** Sidebar footer row: sync status, opens the Backup & sync modal. */
+export function SidebarVaultItem() {
+  const v = useVaultController();
+  const now = useNow();
+  const status = syncStatus(v.phase, v.sync, now);
+  const text = status?.text ?? 'Backup file only';
+  const dot = status ? TONE_COLOR[status.tone] : 'rgba(232,228,218,0.35)';
+  return (
+    <button
+      onClick={v.showModal}
+      style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '0 0 6px', padding: '9px 10px', borderRadius: '8px', border: '1px solid rgba(232,228,218,0.12)', background: 'rgba(232,228,218,0.04)', cursor: 'pointer', textAlign: 'left', width: '100%' }}
+    >
+      <span style={{ fontSize: '1rem', color: '#E8E4DA' }}>☁</span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
+        <span style={{ fontSize: '0.75rem', color: '#E8E4DA' }}>Backup &amp; sync</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.66rem', color: 'rgba(232,228,218,0.55)', fontFamily: 'var(--font-mono)' }}>
+          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />{text}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** Front-page card: sign in to restore from the cloud vault (or a backup file). */
 export function RestoreFromCloudCard() {
   const v = useVaultController();
-  const [open, setOpen] = useState(false);
   const cloudOn = v.phase.kind !== 'off';
+  const signedOut = v.phase.kind === 'signed-out';
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
         <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />already use Paper Gains?<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
       </div>
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => { if (signedOut) void v.signIn(); else v.showModal(); }}
         style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%', maxWidth: '420px', padding: '18px 20px', borderRadius: '12px', border: '1.5px solid var(--accent)', background: 'var(--accent-dim)', cursor: 'pointer', textAlign: 'left' }}
       >
         <span style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--accent)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>☁</span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1 }}>
-          <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>Restore from cloud</span>
+          <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>{signedOut ? 'Sign in with Google' : 'Restore from cloud'}</span>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.45 }}>
-            {cloudOn ? 'Sign in with Google, then unlock with your vault passphrase.' : 'Open an encrypted backup file.'}
+            {cloudOn ? 'Then enter your vault passphrase and your data loads.' : 'Open an encrypted backup file.'}
           </span>
         </span>
         <span style={{ color: 'var(--accent)', fontSize: '1.1rem' }}>→</span>
       </button>
       {cloudOn && (
-        <button onClick={() => setOpen(true)} style={{ marginTop: '10px', background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted' }}>
+        <button onClick={v.showModal} style={{ marginTop: '10px', background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted' }}>
           or restore from a backup file
         </button>
       )}
-      {open && <VaultModal onClose={() => setOpen(false)} />}
     </>
   );
 }

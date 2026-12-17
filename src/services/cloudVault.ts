@@ -74,9 +74,29 @@ export async function watchUser(cb: (u: CloudUser | null) => void): Promise<() =
   return auth.onAuthStateChanged(a, u => cb(u ? { uid: u.uid, email: u.email } : null));
 }
 
-export async function signInWithGoogle(): Promise<void> {
+export type SignInFailure = 'redirect' | 'cancelled' | 'failed';
+
+/** Popup blocked or unsupported (iPhone Safari, in-app browsers) -> use a redirect; closing the popup is not an error. */
+export function classifySignInError(code: string | undefined): SignInFailure {
+  if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') return 'redirect';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'cancelled';
+  return 'failed';
+}
+
+/** Call from a tap handler: the popup must open from a user gesture. Returns false if the user cancelled. */
+export async function signInWithGoogle(): Promise<boolean> {
   const { auth, a } = await sdk();
-  await auth.signInWithPopup(a, new auth.GoogleAuthProvider());
+  const provider = new auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(a, provider);
+    return true;
+  } catch (e) {
+    const kind = classifySignInError((e as { code?: string }).code);
+    if (kind === 'cancelled') return false;
+    if (kind === 'failed') throw e;
+    await auth.signInWithRedirect(a, provider); // page navigates away; onAuthStateChanged resumes on return
+    return true;
+  }
 }
 
 export async function signOutCloud(): Promise<void> {

@@ -19,6 +19,14 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Opening the Analytics tab loads price history for positions that lack it or are stale; reopening within the cache window makes no calls. Refresh Signals stays.
 - Tickers that fail to load (Analytics history or Earnings) are tried once per session, not on every tab reopen. The error banner has a Retry button that clears the failures and tries again.
 
+- Header shows sync status ("Synced 2 min ago", "Saving…", "Not signed in", "Reload to merge") with a visible Sign in button for signed-out visitors, who still use the demo and local mode.
+- After Google sign-in the sync dialog opens by itself: choose a passphrase and save the recovery key (new device: enter the passphrase or recovery key and your data loads).
+- Google sign-in starts from a tap in a popup and falls back to a redirect when the popup is blocked (iPhone Safari, in-app browsers); closing the popup is no longer shown as an error.
+- Sign out asks whether to keep data on this device or forget it (clear local data), and is available from every sync step.
+
+### Changed
+- The "changed from another device" message now says nothing was overwritten and to reload to merge.
+
 ### Fixed
 - The Earnings error banner and Retry stay visible when a tab reopen skips still-failed tickers; both banners list only failed tickers still held.
 - Signals empty state no longer tells you to click Refresh Signals first.

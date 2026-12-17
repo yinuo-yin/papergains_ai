@@ -1,5 +1,6 @@
 import type { PortfolioSnapshot } from '../../types';
 import type { AccountFilter } from '../../hooks/usePortfolio';
+import { HeaderSyncStatus } from '../../vault/VaultModal';
 
 interface Props {
   snapshot: PortfolioSnapshot;
@@ -82,6 +83,8 @@ export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onTogg
           {title}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+
+          <HeaderSyncStatus />
 
           {/* Exclude-cash toggle */}
           <button
