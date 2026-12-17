@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useVaultController } from './VaultContext';
 import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
+import { passkeysAvailable } from './passkey';
 import { downloadText } from './useVault';
 import type { BundleSummary } from '../storage/vaultBundle';
 import { syncStatus, type StatusTone } from './syncStatus';
@@ -214,37 +215,50 @@ function SetupSection() {
   );
 }
 
-function LockedSection({ updatedAt }: { updatedAt: number }) {
+function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasskey: boolean }) {
   const v = useVaultController();
   const [mode, setMode] = useState<'passphrase' | 'recovery'>('passphrase');
   const [secret, setSecret] = useState('');
   const [newPass, setNewPass] = useState<string | null>(null);
+  const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const usePasskey = hasPasskey && passkeysAvailable();
 
-  async function go() {
+  async function attempt(unlock: () => Promise<void>) {
     setBusy(true); setErr(null);
-    try { await v.unlock(secret, mode, newPass ?? undefined); }
+    try { await unlock(); }
     catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }
+  const go = () => attempt(() => v.unlock(secret, mode, newPass ?? undefined, remember));
   const ready = secret.length > 0 && (mode === 'passphrase' || !!newPass);
 
   return (
     <>
       <p style={note}>Your cloud vault was last saved {fmtTime(updatedAt)}. Enter your passphrase to load it here. A wrong passphrase is refused and nothing changes.</p>
+      {usePasskey && (
+        <div style={{ margin: '0 0 8px' }}>
+          <Btn primary disabled={busy} onClick={() => { void attempt(() => v.unlockPasskey(remember)); }}>Unlock with passkey</Btn>
+          <p style={{ ...note, margin: '8px 0 0', fontSize: '0.74rem' }}>Or use your passphrase or recovery key.</p>
+        </div>
+      )}
       <label style={label}>{mode === 'passphrase' ? 'Vault passphrase' : 'Recovery key'}</label>
       <input
         type={mode === 'passphrase' ? 'password' : 'text'}
         autoComplete={mode === 'passphrase' ? 'current-password' : 'off'}
         value={secret}
         onChange={e => setSecret(e.target.value)}
-        onKeyDown={e => { if (e.key === 'Enter' && ready) void go(); }}
+        onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) void go(); }}
         placeholder={mode === 'recovery' ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : ''}
-        autoFocus
+        autoFocus={!usePasskey}
         style={input}
       />
       {mode === 'recovery' && <NewPassphrase onChange={setNewPass} />}
+      <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', margin: '14px 0 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+        <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} style={{ marginTop: '3px' }} />
+        <span>Remember this device<br /><span style={{ color: 'var(--text-dim)', fontSize: '0.74rem' }}>Opens this vault without a passphrase next time. Anyone who uses this browser profile can open your data. Only use it on a device that is yours.</span></span>
+      </label>
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
         <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Unlocking…' : 'Unlock'}</Btn>
         <button
@@ -304,6 +318,45 @@ function SignOutChoice() {
   );
 }
 
+/** Synced only: passkeys that unlock the vault, and this device's "remember" key. */
+function PasskeySection() {
+  const v = useVaultController();
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true); setErr(null);
+    try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div style={{ marginTop: '14px' }}>
+      <h3 style={sectionTitle}>Passkeys</h3>
+      <p style={note}>Unlock with a fingerprint or face check instead of typing the passphrase. Your passphrase and recovery key keep working. Passkeys work on this web address only.</p>
+      {v.passkeys.map(k => (
+        <div key={k.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+          <strong>{k.label}</strong> added {fmtTime(k.createdAt)}
+          <Btn disabled={busy} onClick={() => { void run(() => v.removePasskey(k.id)); }}>Remove</Btn>
+        </div>
+      ))}
+      {passkeysAvailable()
+        ? (
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="Name, e.g. My phone" style={input} />
+            <Btn disabled={busy} onClick={() => { void run(async () => { await v.addPasskey(name.trim() || 'Passkey'); setName(''); }); }}>{busy ? 'Waiting…' : 'Add a passkey'}</Btn>
+          </div>
+        )
+        : <p style={note}>This browser can't unlock with a passkey.</p>}
+      <ErrorLine text={err} />
+      {v.deviceRemembered && (
+        <p style={{ ...note, marginTop: '12px' }}>
+          This device is remembered: the vault opens here without a passphrase.{' '}
+          <button onClick={() => { void v.forgetThisDevice(); }} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 'inherit', textDecoration: 'underline' }}>Forget this device</button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SyncedSection({ email }: { email: string | null }) {
   const v = useVaultController();
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -320,6 +373,7 @@ function SyncedSection({ email }: { email: string | null }) {
         <Btn onClick={() => run(v.lock)}>Lock</Btn>
         <SignOutChoice />
       </div>
+      <PasskeySection />
       <div style={{ marginTop: '14px' }}>
         {!confirmDelete
           ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '0.75rem', cursor: 'pointer', padding: 0 }}>Delete cloud vault…</button>
@@ -354,7 +408,7 @@ function CloudSection() {
       );
     case 'invite': return <InviteCodeSection />;
     case 'setup': return <SetupSection />;
-    case 'locked': return <LockedSection updatedAt={p.updatedAt} />;
+    case 'locked': return <LockedSection updatedAt={p.updatedAt} hasPasskey={p.passkeys} />;
     case 'choose': return <ChooseSection cloud={p.cloud} cloudUpdatedAt={p.cloudUpdatedAt} local={p.local} />;
     case 'synced': return <SyncedSection email={p.user.email} />;
     case 'conflict':

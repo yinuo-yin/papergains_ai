@@ -33,6 +33,6 @@ describe('syncStatus', () => {
 
   it('flags states that need the user', () => {
     expect(syncStatus({ kind: 'conflict', user }, idle, NOW)?.text).toBe('Reload to merge');
-    expect(syncStatus({ kind: 'locked', user, updatedAt: 1 }, idle, NOW)?.tone).toBe('warn');
+    expect(syncStatus({ kind: 'locked', user, updatedAt: 1, passkeys: false }, idle, NOW)?.tone).toBe('warn');
   });
 });
