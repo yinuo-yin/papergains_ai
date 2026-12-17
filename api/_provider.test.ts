@@ -1,0 +1,47 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { DEFAULT_GEMINI_MODEL, ProviderError, geminiProvider } from './_provider';
+
+const fetchMock = vi.fn();
+beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal('fetch', fetchMock); });
+afterEach(() => vi.unstubAllGlobals());
+
+const reply = (text: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
+const codeOf = (p: Promise<unknown>) => p.then(() => 'ok', (e: ProviderError) => e.code);
+
+describe('geminiProvider', () => {
+  it('sends the key in a header, never the URL, and maps roles and the system text', async () => {
+    fetchMock.mockResolvedValue(reply('hi there'));
+    const answer = await geminiProvider('sekret').send([
+      { role: 'system', content: 'rules' }, { role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }, { role: 'user', content: 'q2' },
+    ]);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(answer).toBe('hi there');
+    expect(url).toBe(`https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_GEMINI_MODEL}:generateContent`);
+    expect(url).not.toContain('sekret');
+    expect(init.headers['x-goog-api-key']).toBe('sekret');
+    const body = JSON.parse(init.body);
+    expect(body.systemInstruction.parts[0].text).toBe('rules');
+    expect(body.contents.map((c: { role: string }) => c.role)).toEqual(['user', 'model', 'user']);
+    expect(body.generationConfig.maxOutputTokens).toBeGreaterThan(0);
+  });
+
+  it('uses the configured model', async () => {
+    fetchMock.mockResolvedValue(reply('x'));
+    await geminiProvider('k', 'gemini-custom').send([{ role: 'user', content: 'q' }]);
+    expect(fetchMock.mock.calls[0][0]).toContain('/models/gemini-custom:generateContent');
+  });
+
+  it('maps 429 to rate-limited, and other failures, throws and empty answers to buddy-unavailable', async () => {
+    const send = () => geminiProvider('k').send([{ role: 'user', content: 'q' }]);
+    fetchMock.mockResolvedValueOnce(new Response('{"error":"quota for key k"}', { status: 429 }));
+    expect(await codeOf(send())).toBe('rate-limited');
+    fetchMock.mockResolvedValueOnce(new Response('oops', { status: 500 }));
+    expect(await codeOf(send())).toBe('buddy-unavailable');
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 403 }));
+    expect(await codeOf(send())).toBe('buddy-unavailable');
+    fetchMock.mockRejectedValueOnce(new Error('network down'));
+    expect(await codeOf(send())).toBe('buddy-unavailable');
+    fetchMock.mockResolvedValueOnce(new Response('{"candidates":[{"finishReason":"SAFETY"}]}'));
+    expect(await codeOf(send())).toBe('buddy-unavailable');
+  });
+});

@@ -15,6 +15,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- `/api/chat`: the server side of the investment buddy. Members only (closed when sign-in is not configured), answers from Gemini with a key that never reaches the browser, with limits on question, turns and answer length, and plain error codes. No chat text is stored or logged.
+
 ## [2.0.0] - 2026-12-17
 
 > **Breaking/notable:** market data on the live site now needs an invited member's sign-in (the demo's own tickers stay open to everyone). The vault envelope stays `version: 1`, so old backups and cloud vaults still open.
