@@ -1,10 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authorize } from './_auth.js';
 
 /**
  * GET /api/history?ticker=AAPL
  *
  * Proxies Yahoo Finance chart API to return ~1 year of split+dividend-adjusted
  * daily closes. Needed because Yahoo Finance blocks direct browser requests (CORS).
+ *
+ * Needs a member's `Authorization: Bearer <Firebase ID token>` except for demo tickers (see _auth.ts).
  *
  * Returns: { ticker, data: [{ date: "YYYY-MM-DD", adjClose: number }] }
  * Errors:  { error: string }
@@ -18,6 +21,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const clean = ticker.toUpperCase().replace(/[^A-Z0-9.-]/g, '');
   if (!clean) return res.status(400).json({ error: 'invalid ticker' });
+
+  const access = await authorize(req, clean);
+  if (!access.ok) return res.status(access.status).json({ error: access.error });
 
   // ~14 months of daily data — enough for 6-month rolling window + 50-day SMA
   const to   = Math.floor(Date.now() / 1000);
@@ -67,8 +73,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Sort ascending by date
     data.sort((a, b) => a.date.localeCompare(b.date));
 
-    // Cache on Vercel edge for 1 hour; stale-while-revalidate for 4 hours
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=14400');
+    // Demo tickers: Vercel edge for 1 hour, stale-while-revalidate for 4. Member data stays out of the shared cache.
+    res.setHeader('Cache-Control', access.shared ? 's-maxage=3600, stale-while-revalidate=14400' : 'private, max-age=3600');
     return res.json({ ticker: clean, data });
 
   } catch (err) {

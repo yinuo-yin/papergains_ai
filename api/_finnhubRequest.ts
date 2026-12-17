@@ -61,9 +61,14 @@ export function parseFinnhubRequest(query: Query): ParsedRequest {
   return { ok: true, endpoint, search: finnhubSearch(endpoint, params) };
 }
 
-/** Quotes go stale in a minute; profiles, calendars and ratings change at most daily. */
-export function cacheControlFor(endpoint: FinnhubEndpoint): string {
-  return endpoint === 'quote'
-    ? 'public, s-maxage=60, stale-while-revalidate=60'
-    : 'public, s-maxage=21600, stale-while-revalidate=21600';
+/**
+ * Quotes go stale in a minute; profiles, calendars and ratings change at most daily.
+ * `shared` responses (demo tickers) may sit in the CDN. Member-only ones must not: a CDN hit would
+ * skip the sign-in check, so they are cached in the member's browser only (the tradeoff: every
+ * member request reaches Finnhub, so the client's own cache and rate limiter matter more).
+ */
+export function cacheControlFor(endpoint: FinnhubEndpoint, shared = true): string {
+  const quote = endpoint === 'quote';
+  if (!shared) return `private, max-age=${quote ? 60 : 21600}`;
+  return quote ? 'public, s-maxage=60, stale-while-revalidate=60' : 'public, s-maxage=21600, stale-while-revalidate=21600';
 }

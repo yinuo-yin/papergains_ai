@@ -3,7 +3,7 @@ import type { Position, PositionSignal, SignalConfig, HoldingBucket } from '../t
 import { computeSignal } from '../engine/signals';
 import { useHasMarketData } from './useHasMarketData';
 import { fetch52WeekHigh, fetchNextEarningsDate } from '../services/finnhub';
-import { NoKeyError } from '../services/marketData';
+import { NoKeyError, authHeaders } from '../services/marketData';
 import {
   loadSignalConfig, saveSignalConfig,
   loadSignals, saveSignals,
@@ -18,7 +18,7 @@ import { tickersToAutoLoad, failedAmong } from '../engine/fetchGate';
 
 async function fetchHistory(ticker: string): Promise<{ date: string; adjClose: number }[] | null> {
   try {
-    const res = await fetch(`/api/history?ticker=${encodeURIComponent(ticker)}`);
+    const res = await fetch(`/api/history?ticker=${encodeURIComponent(ticker)}`, { headers: await authHeaders() });
     if (!res.ok) return null;
     const json = await res.json() as { data?: { date: string; adjClose: number }[] };
     return json.data ?? null;

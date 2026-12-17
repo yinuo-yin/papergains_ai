@@ -1,11 +1,19 @@
+import { getIdToken } from './cloudVault';
 import { FINNHUB_ENDPOINTS, finnhubSearch, type FinnhubEndpoint } from '../../api/_finnhubRequest';
 
 const DIRECT_BASE = 'https://finnhub.io/api/v1';
 
 /** Thrown when the site has no Finnhub key and the user has not added their own. */
 export class NoKeyError extends Error {
+  constructor(message = 'Add a Finnhub API key to load market data.') {
+    super(message);
+  }
+}
+
+/** The site serves live prices to signed-in members only (demo tickers excepted). */
+export class SignInRequiredError extends NoKeyError {
   constructor() {
-    super('Add a Finnhub API key to load market data.');
+    super('Sign in for live prices.');
   }
 }
 
@@ -26,6 +34,31 @@ export function subscribeSiteKey(listener: () => void): () => void {
 
 export function siteHasNoKey(): boolean {
   return siteKey === 'no';
+}
+
+// True after the site answered 401 sign-in-required and no signed-in request has worked since.
+let signInNeeded = false;
+
+function setSignInNeeded(next: boolean) {
+  if (next === signInNeeded) return;
+  signInNeeded = next;
+  listeners.forEach(l => l());
+}
+
+export function needsSignIn(): boolean {
+  return signInNeeded;
+}
+
+/** Authorization header for this site's /api calls: the signed-in member's ID token, if any. */
+export async function authHeaders(): Promise<HeadersInit> {
+  const token = await getIdToken().catch(() => null);
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function signInRequired(res: Response): Promise<boolean> {
+  if (res.status !== 401 || !isJson(res)) return false;
+  const body = await res.clone().json().catch(() => null) as { error?: string } | null;
+  return body?.error === 'sign-in-required';
 }
 
 const isJson = (res: Response) => res.headers.get('content-type')?.includes('application/json') ?? false;
@@ -58,9 +91,15 @@ export async function finnhubFetch(
   const search = finnhubSearch(endpoint, params);
 
   if (siteKey !== 'no') {
-    const res = await fetch(`/api/finnhub?${new URLSearchParams({ endpoint, ...params })}`);
+    const res = await fetch(`/api/finnhub?${new URLSearchParams({ endpoint, ...params })}`, { headers: await authHeaders() });
+    if (await signInRequired(res)) {
+      setSignInNeeded(true);
+      setSiteKey('yes');
+      if (!ownKey) throw new SignInRequiredError();
+      return fetchDirect(endpoint, search, ownKey);
+    }
     if (!(await siteKeyMissing(res))) {
-      if (res.ok) setSiteKey('yes');
+      if (res.ok) { setSiteKey('yes'); setSignInNeeded(false); }
       return res;
     }
     console.warn(`/api/finnhub unusable (${res.status}, ${res.headers.get('content-type')}); using own key`);
@@ -68,6 +107,10 @@ export async function finnhubFetch(
   }
 
   if (!ownKey) throw new NoKeyError();
+  return fetchDirect(endpoint, search, ownKey);
+}
+
+function fetchDirect(endpoint: FinnhubEndpoint, search: URLSearchParams, ownKey: string): Promise<Response> {
   search.set('token', ownKey);
   return fetch(`${DIRECT_BASE}${FINNHUB_ENDPOINTS[endpoint].path}?${search}`);
 }

@@ -31,7 +31,12 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Google sign-in starts from a tap in a popup and falls back to a redirect when the popup is blocked (iPhone Safari, in-app browsers); closing the popup is no longer shown as an error. A failed sign-in (including a failed redirect) shows its message in the dialog with Try again, and the Sign in button stays.
 - Sign out asks whether to keep data on this device or forget it (clear local data), and is available from every sync step.
 
+- Members-only market data: when `FIREBASE_PROJECT_ID` is set, `/api/finnhub` and `/api/history` need `Authorization: Bearer <Firebase ID token>` of a member. The server checks the token (RS256, issuer, audience, expiry) against Google's public keys, then reads `members/{uid}` through Firestore's REST API with the same token, so no service-account secret is needed. 401 for no or bad token, 403 for a non-member. Membership is cached for 10 minutes (1 minute for a refusal). The demo's own tickers stay open to signed-out visitors, so the demo keeps live prices. With the variable unset the API stays open, as before. Optional `FIREBASE_OWNER_UID` skips the owner lookup.
+- Signed-out visitors asking for a non-demo ticker see "Sign in for live prices" in the header instead of the own-key prompt; the app sends the signed-in member's ID token with market data requests.
+- Adding another device: the unlock screen now explains the steps in plain language (signed in, unlock with passkey, passphrase or recovery key, then add a passkey or remember this device), and stays open after a typed unlock so the passkey offer is visible.
+
 ### Changed
+- Member market data responses are cached in the member's browser only (`private, max-age=60` for quotes, longer for profiles, calendars and history), not in the shared CDN cache, so a cached copy can never skip the sign-in check. Demo tickers keep the public CDN cache. Tradeoff: each member request reaches Finnhub or Yahoo instead of the CDN; the app's own cache and rate limiter absorb most of it.
 - Sign-out now always forgets this device's remembered key, and a remembered key for a different account is dropped on sign-in. If a remembered key cannot be used, the unlock screen says "Couldn't use the remembered key on this device; unlock once to remember it again."
 - The "changed from another device" message now says nothing was overwritten and to reload to merge.
 

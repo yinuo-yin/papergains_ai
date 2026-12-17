@@ -231,12 +231,20 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
     catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }
-  const go = () => attempt(() => v.unlock(secret, mode, newPass ?? undefined, remember));
+  const go = () => attempt(async () => {
+    await v.unlock(secret, mode, newPass ?? undefined, remember);
+    v.showModal(); // stay open after a typed unlock, so the passkey offer below can be seen
+  });
   const ready = secret.length > 0 && (mode === 'passphrase' || !!newPass);
 
   return (
     <>
-      <p style={note}>Your cloud vault was last saved {fmtTime(updatedAt)}. Enter your passphrase to load it here. A wrong passphrase is refused and nothing changes.</p>
+      <p style={{ ...note, marginBottom: '6px' }}>Adding this device. Your cloud vault was last saved {fmtTime(updatedAt)}.</p>
+      <ol style={{ ...note, margin: '0 0 12px', paddingLeft: '20px' }}>
+        <li>You are signed in with Google. That only tells us who you are.</li>
+        <li>Unlock your data. {usePasskey ? 'If this device already has a passkey, use it. Otherwise ' : ''}Type the passphrase you chose when the vault was first set up, or use the recovery key. We can't reset it for you. A wrong one is refused and nothing changes.</li>
+        <li>Then add a passkey or tick "Remember this device" so next time is one step.</li>
+      </ol>
       {usePasskey && (
         <div style={{ margin: '0 0 8px' }}>
           <Btn primary disabled={busy} onClick={() => { void attempt(() => v.unlockPasskey(remember)); }}>Unlock with passkey</Btn>
@@ -332,7 +340,7 @@ function PasskeySection() {
   return (
     <div style={{ marginTop: '14px' }}>
       <h3 style={sectionTitle}>Passkeys</h3>
-      <p style={note}>Unlock with a fingerprint or face check instead of typing the passphrase. Your passphrase and recovery key keep working. Passkeys work on this web address only.</p>
+      <p style={note}>New device? Add a passkey here so next time is one touch. Unlock with a fingerprint or face check instead of typing the passphrase. Your passphrase and recovery key keep working. Passkeys work on this web address only.</p>
       {v.passkeys.map(k => (
         <div key={k.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
           <strong>{k.label}</strong> added {fmtTime(k.createdAt)}

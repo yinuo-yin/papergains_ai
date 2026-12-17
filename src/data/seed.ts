@@ -24,3 +24,6 @@ export const SEED_HOLDINGS: Holding[] = [
   { id: 'seed-vxus-roth', ticker: 'VXUS', name: 'Vanguard Total International ETF', shares: 100, costBasis: 55, lastPrice: 60,  account: 'Roth IRA', assetType: 'etf' },
   { id: 'seed-cash-roth', ticker: 'SPAXX', name: 'Cash (money market)',            shares: 1000, costBasis: 1, lastPrice: 1,   account: 'Roth IRA', assetType: 'cash' },
 ];
+
+/** Tickers of the demo portfolio. /api may serve these to signed-out visitors. */
+export const DEMO_TICKERS: ReadonlySet<string> = new Set(SEED_HOLDINGS.map(h => h.ticker));

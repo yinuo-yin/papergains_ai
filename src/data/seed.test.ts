@@ -26,3 +26,10 @@ describe('demoOnlyTickers', () => {
     expect(demoOnlyTickers([real])).toEqual([]);
   });
 });
+
+import { DEMO_TICKERS } from './seed';
+describe('DEMO_TICKERS', () => {
+  it('lists every demo holding ticker', () => {
+    expect([...DEMO_TICKERS].sort()).toEqual(['AAPL', 'BND', 'JPM', 'KO', 'SPAXX', 'VTI', 'VXUS']);
+  });
+});

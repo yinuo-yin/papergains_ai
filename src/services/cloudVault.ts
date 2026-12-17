@@ -84,6 +84,14 @@ export async function watchUser(cb: (u: CloudUser | null) => void): Promise<() =
   return auth.onAuthStateChanged(a, u => cb(u ? { uid: u.uid, email: u.email } : null));
 }
 
+/** Current user's Firebase ID token for /api calls, or null when signed out or sync is not set up. */
+export async function getIdToken(): Promise<string | null> {
+  if (!isCloudConfigured()) return null;
+  const { a } = await sdk();
+  await a.authStateReady();
+  return (await a.currentUser?.getIdToken()) ?? null;
+}
+
 export type SignInFailure = 'redirect' | 'cancelled' | 'failed';
 
 /** Popup blocked or unsupported (iPhone Safari, in-app browsers) -> use a redirect; closing the popup is not an error. */
