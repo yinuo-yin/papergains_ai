@@ -16,6 +16,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [Unreleased]
 
 ### Added
+- Invite-only accounts: after Google sign-in, a new user enters an invitation code from the owner (otherwise they are told to ask for one). The demo and local mode stay open to everyone. At most 5 seats, counting the owner.
+- Owner-only Invites section in Backup & sync: create a one-time code (shown once; only its hash is stored), see "3 of 5 seats used", revoke open codes and remove members.
+- `firestore.rules`: `members/{uid}` and `invites/{hash}`; the code is checked by the rules in one batched write, and vault access requires membership. Set the owner uid in `ownerUid()` and `VITE_OWNER_UID` before deploying.
 - Opening the Analytics tab loads price history for positions that lack it or are stale; reopening within the cache window makes no calls. Refresh Signals stays.
 - Tickers that fail to load (Analytics history or Earnings) are tried once per session, not on every tab reopen. The error banner has a Retry button that clears the failures and tries again.
 

@@ -16,12 +16,14 @@ import {
 } from '../storage/vaultBundle';
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
+import { hashCode } from './inviteCode';
 
 export type VaultPhase =
   | { kind: 'off' }                         // Firebase not configured on this deployment
   | { kind: 'starting' }
   | { kind: 'signed-out' }
   | { kind: 'checking'; user: CloudUser }
+  | { kind: 'invite'; user: CloudUser }     // signed in, not a member yet: needs an invitation code
   | { kind: 'setup'; user: CloudUser }      // signed in, no cloud vault yet
   | { kind: 'locked'; user: CloudUser; updatedAt: number }
   | { kind: 'choose'; user: CloudUser; cloud: BundleSummary; cloudUpdatedAt: number; local: BundleSummary }
@@ -85,6 +87,19 @@ export function useVault(cloudConfigured: boolean) {
     setSync({ saving: false, lastSavedAt: null, error: null });
   }, []);
 
+  /** After sign-in: members go on to their vault, everyone else is asked for an invitation code. */
+  const enter = useCallback(async (c: typeof cloudSvc, u: CloudUser) => {
+    try {
+      if (!await c.isMember(u.uid)) { setPhase({ kind: 'invite', user: u }); return; }
+      const doc = await c.fetchVault(u.uid);
+      if (!doc) { setPhase({ kind: 'setup', user: u }); return; }
+      lockedDoc.current = doc;
+      setPhase({ kind: 'locked', user: u, updatedAt: doc.envelope.updatedAt });
+    } catch (e) {
+      setPhase({ kind: 'error', user: u, message: message(e) });
+    }
+  }, []);
+
   // ── auth state ─────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!cloudConfigured) return;
@@ -103,18 +118,11 @@ export function useVault(cloudConfigured: boolean) {
         return;
       }
       setPhase({ kind: 'checking', user: u });
-      try {
-        const doc = await c.fetchVault(u.uid);
-        if (!doc) { setPhase({ kind: 'setup', user: u }); return; }
-        lockedDoc.current = doc;
-        setPhase({ kind: 'locked', user: u, updatedAt: doc.envelope.updatedAt });
-      } catch (e) {
-        setPhase({ kind: 'error', user: u, message: message(e) });
-      }
+      await enter(c, u);
     })).then(fn => { if (cancelled) fn(); else unsub = fn; })
       .catch(e => setPhase({ kind: 'error', user: null, message: message(e) }));
     return () => { cancelled = true; unsub?.(); };
-  }, [cloudConfigured, resetSession]);
+  }, [cloudConfigured, resetSession, enter]);
 
   // ── autosave while synced ──────────────────────────────────────────────────
   const saveNow = useCallback(async () => {
@@ -159,6 +167,17 @@ export function useVault(cloudConfigured: boolean) {
     try { await (await cloud()).signInWithGoogle(); }
     catch (e) { setPhase({ kind: 'error', user: null, message: message(e) }); }
   }, []);
+
+  /** Returns false when the code is refused (wrong, used, or made up). */
+  const redeemInvite = useCallback(async (code: string): Promise<boolean> => {
+    const u = user.current;
+    if (!u) return false;
+    const c = await cloud();
+    if (!await c.redeemInvite(u.uid, await hashCode(code))) return false;
+    setPhase({ kind: 'checking', user: u });
+    await enter(c, u);
+    return true;
+  }, [enter]);
 
   /** Sign out. With `forget`, also remove this browser's copy of the data. */
   const signOut = useCallback(async (forget: boolean) => {
@@ -288,7 +307,7 @@ export function useVault(cloudConfigured: boolean) {
 
   return {
     phase, sync, dataVersion,
-    signIn, signOut, createCloudVault, unlock, choose, lock, deleteCloudVault,
+    signIn, signOut, redeemInvite, createCloudVault, unlock, choose, lock, deleteCloudVault,
     downloadBackup, openBackup, saveNow,
   };
 }

@@ -4,7 +4,9 @@
  *
  * Firestore holds exactly one document per user: vaults/{uid}
  *   { envelope: string (encrypted JSON), rev: number, schema: 1, updatedAt: server time }
- * Security rules (firestore.rules) let only that signed-in user read or write it.
+ * Security rules (firestore.rules) let only that signed-in member read or write it.
+ * Access is invite-only: members/{uid} exists once a code was redeemed; invites/{sha256(code)}
+ * are created by the owner (OWNER_UID) and marked used in the same batch as the member doc.
  * The server never receives the passphrase, the recovery key, or plaintext.
  */
 import type { VaultEnvelope } from '../crypto/vault';
@@ -14,6 +16,9 @@ export interface CloudUser {
   uid: string;
   email: string | null;
 }
+
+export interface InviteRow { hash: string; createdAt: number | null; usedBy: string | null }
+export interface MemberRow { uid: string; inviteHash: string; joinedAt: number | null }
 
 export interface CloudVaultDoc {
   envelope: VaultEnvelope;
@@ -37,6 +42,10 @@ const config = {
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
+
+/** Display only: firestore.rules is what actually decides who the owner is. */
+const OWNER_UID = import.meta.env.VITE_OWNER_UID as string | undefined;
+export const isOwnerUid = (uid: string): boolean => !!OWNER_UID && uid === OWNER_UID;
 
 export function isCloudConfigured(): boolean {
   return !!(config.apiKey && config.authDomain && config.projectId && config.appId);
@@ -147,4 +156,58 @@ export async function saveVault(uid: string, envelope: VaultEnvelope, expectedRe
 export async function deleteVault(uid: string): Promise<void> {
   const { fs, db } = await sdk();
   await fs.deleteDoc(fs.doc(db, 'vaults', uid));
+}
+
+// ── invite-only access ───────────────────────────────────────────────────────
+
+const millis = (t: { toMillis(): number } | null | undefined): number | null => t?.toMillis() ?? null;
+
+/** The owner is always a member; everyone else needs members/{uid}. */
+export async function isMember(uid: string): Promise<boolean> {
+  if (isOwnerUid(uid)) return true;
+  const { fs, db } = await sdk();
+  return (await fs.getDoc(fs.doc(db, 'members', uid))).exists();
+}
+
+/** True if the batch was accepted; false if the rules refused it (unknown, used or made-up code). */
+export async function redeemInvite(uid: string, codeHash: string): Promise<boolean> {
+  const { fs, db } = await sdk();
+  const batch = fs.writeBatch(db);
+  batch.set(fs.doc(db, 'members', uid), { inviteHash: codeHash, joinedAt: fs.serverTimestamp() });
+  batch.update(fs.doc(db, 'invites', codeHash), { usedBy: uid, usedAt: fs.serverTimestamp() });
+  try {
+    await batch.commit();
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === 'permission-denied') return false;
+    throw e;
+  }
+}
+
+export async function listInvites(): Promise<InviteRow[]> {
+  const { fs, db } = await sdk();
+  const snap = await fs.getDocs(fs.collection(db, 'invites'));
+  return snap.docs.map(d => ({ hash: d.id, createdAt: millis(d.data().createdAt), usedBy: d.data().usedBy ?? null }));
+}
+
+export async function listMembers(): Promise<MemberRow[]> {
+  const { fs, db } = await sdk();
+  const snap = await fs.getDocs(fs.collection(db, 'members'));
+  return snap.docs.map(d => ({ uid: d.id, inviteHash: d.data().inviteHash, joinedAt: millis(d.data().joinedAt) }));
+}
+
+export async function createInvite(codeHash: string): Promise<void> {
+  const { fs, db } = await sdk();
+  await fs.setDoc(fs.doc(db, 'invites', codeHash), { createdAt: fs.serverTimestamp(), usedBy: null, usedAt: null });
+}
+
+export async function revokeInvite(codeHash: string): Promise<void> {
+  const { fs, db } = await sdk();
+  await fs.deleteDoc(fs.doc(db, 'invites', codeHash));
+}
+
+/** Removes access only; the member's encrypted vault stays (the owner cannot read or delete it). */
+export async function removeMember(uid: string): Promise<void> {
+  const { fs, db } = await sdk();
+  await fs.deleteDoc(fs.doc(db, 'members', uid));
 }

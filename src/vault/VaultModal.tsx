@@ -4,6 +4,8 @@ import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
 import { downloadText } from './useVault';
 import type { BundleSummary } from '../storage/vaultBundle';
 import { syncStatus, type StatusTone } from './syncStatus';
+import { isOwnerUid, listInvites, listMembers, createInvite, revokeInvite, removeMember, type InviteRow, type MemberRow } from '../services/cloudVault';
+import { MAX_SEATS, formatCode, generateCode, hashCode, normalizeCode, seatSummary, CODE_LENGTH } from './inviteCode';
 
 // ── shared styles ─────────────────────────────────────────────────────────────
 
@@ -62,6 +64,96 @@ function NewPassphrase({ onChange }: { onChange: (p: string | null) => void }) {
 }
 
 // ── cloud sections ────────────────────────────────────────────────────────────
+
+function InviteCodeSection() {
+  const v = useVaultController();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const ready = normalizeCode(code).length === CODE_LENGTH;
+
+  async function go() {
+    setBusy(true); setErr(null);
+    try { if (!await v.redeemInvite(code)) setErr("That code doesn't work."); }
+    catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      <p style={note}>Paper Gains accounts are by invitation only. Please ask the owner for an invitation, then enter your code here. You can keep using the demo and local mode without one.</p>
+      <label style={label}>Enter your invitation code</label>
+      <input
+        value={code}
+        onChange={e => setCode(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) void go(); }}
+        placeholder="XXXX-XXXX-XX"
+        autoComplete="off"
+        autoFocus
+        style={input}
+      />
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+        <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Checking…' : 'Join'}</Btn>
+        <SignOutChoice />
+      </div>
+      <ErrorLine text={err} />
+    </>
+  );
+}
+
+function InvitesSection() {
+  const v = useVaultController();
+  const uid = 'user' in v.phase ? v.phase.user?.uid : undefined;
+  return uid && isOwnerUid(uid) ? <OwnerInvites /> : null;
+}
+
+/** Owner only: make, list and revoke invitation codes; list and remove members. */
+function OwnerInvites() {
+  const [rows, setRows] = useState<{ invites: InviteRow[]; members: MemberRow[] } | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const load = () => Promise.all([listInvites(), listMembers()]).then(([invites, members]) => setRows({ invites, members }));
+  const run = (f: () => Promise<void>) => { setErr(null); f().then(load).catch(e => setErr(errText(e))); };
+  useEffect(() => { load().catch(e => setErr(errText(e))); }, []);
+
+  const open = rows?.invites.filter(i => !i.usedBy) ?? [];
+  const seats = seatSummary(rows?.members.length ?? 0, open.length);
+
+  async function create() {
+    const code = generateCode();
+    await createInvite(await hashCode(code));
+    setFresh(formatCode(code));
+  }
+
+  return (
+    <>
+      <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
+      <h3 style={sectionTitle}>Invites</h3>
+      <p style={note}>{seats.used} of {MAX_SEATS} seats used (you, {rows?.members.length ?? 0} member{rows?.members.length === 1 ? '' : 's'}, {open.length} open invite{open.length === 1 ? '' : 's'}).</p>
+      <Btn disabled={!rows || seats.full} onClick={() => run(create)}>Create invitation code</Btn>
+      {seats.full && <p style={{ ...note, marginTop: '8px' }}>All seats are taken. Revoke an open invite or remove a member to make room.</p>}
+      {fresh && (
+        <p style={{ ...note, marginTop: '10px' }}>
+          New code (shown once; only its hash is stored): <code style={{ userSelect: 'all', fontSize: '0.95rem', color: 'var(--text-bright)' }}>{fresh}</code>
+        </p>
+      )}
+      {open.map(i => (
+        <div key={i.hash} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+          <code>{i.hash.slice(0, 8)}</code> created {fmtTime(i.createdAt)}
+          <Btn onClick={() => run(() => revokeInvite(i.hash))}>Revoke</Btn>
+        </div>
+      ))}
+      {rows?.members.map(m => (
+        <div key={m.uid} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+          Member <code>{m.uid.slice(0, 8)}</code> joined {fmtTime(m.joinedAt)}
+          <Btn danger onClick={() => run(() => removeMember(m.uid))}>Remove</Btn>
+        </div>
+      ))}
+      <ErrorLine text={err} />
+    </>
+  );
+}
 
 function SetupSection() {
   const v = useVaultController();
@@ -242,6 +334,7 @@ function CloudSection() {
           <Btn primary onClick={() => { void v.signIn(); }}>Sign in with Google</Btn>
         </>
       );
+    case 'invite': return <InviteCodeSection />;
     case 'setup': return <SetupSection />;
     case 'locked': return <LockedSection updatedAt={p.updatedAt} />;
     case 'choose': return <ChooseSection cloud={p.cloud} cloudUpdatedAt={p.cloudUpdatedAt} local={p.local} />;
@@ -368,6 +461,7 @@ export function VaultModal({ onClose }: { onClose: () => void }) {
         <h2 style={{ margin: '0 0 18px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em' }}>Backup and sync</h2>
         <h3 style={sectionTitle}>Encrypted cloud vault</h3>
         <CloudSection />
+        <InvitesSection />
         <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
         <h3 style={sectionTitle}>Backup file</h3>
         <BackupSection />

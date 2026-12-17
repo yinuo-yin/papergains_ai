@@ -19,6 +19,7 @@ export function syncStatus(phase: VaultPhase, sync: SyncStatus, now: number): St
     case 'signed-out': return { text: 'Not signed in', tone: 'off' };
     case 'starting':
     case 'checking': return { text: 'Connecting…', tone: 'busy' };
+    case 'invite': return { text: 'Invitation needed', tone: 'warn' };
     case 'setup': return { text: 'Finish setup', tone: 'warn' };
     case 'locked': return { text: 'Locked · unlock to sync', tone: 'warn' };
     case 'choose': return { text: 'Choose a copy to keep', tone: 'warn' };
