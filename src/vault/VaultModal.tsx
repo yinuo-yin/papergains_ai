@@ -269,6 +269,7 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
         </button>
       </div>
       <ErrorLine text={err} />
+      {v.deviceNotice && <p style={{ ...note, margin: '10px 0 0', fontSize: '0.76rem' }}>{v.deviceNotice}</p>}
       <div style={{ display: 'flex', marginTop: '14px' }}><SignOutChoice /></div>
     </>
   );
@@ -312,7 +313,7 @@ function SignOutChoice() {
         <Btn danger onClick={() => go(true)}>Forget (clear local data)</Btn>
         <Btn onClick={() => setAsking(false)}>Cancel</Btn>
       </div>
-      <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>Your encrypted cloud copy is not affected either way.</span>
+      <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>Your encrypted cloud copy is not affected either way. Signing out also forgets this device, so you will unlock again next time.</span>
       <ErrorLine text={err} />
     </div>
   );

@@ -7,7 +7,8 @@ import { generateDeviceKey, unwrapFromDevice, wrapForDevice, type Sealed } from 
 
 const DB_NAME = 'pg-vault';
 const STORE = 'device-keys';
-const storageKey = (uid: string) => `pg:vault:remembered:${uid}`;
+const KEY_PREFIX = 'pg:vault:remembered:';
+const storageKey = (uid: string) => `${KEY_PREFIX}${uid}`;
 
 function db(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -39,18 +40,32 @@ export async function rememberDevice(uid: string, dataKey: CryptoKey): Promise<v
   localStorage.setItem(storageKey(uid), JSON.stringify(await wrapForDevice(dataKey, deviceKey)));
 }
 
-/** The remembered data key, or null if none (or it no longer opens, in which case it is dropped). */
-export async function recallDevice(uid: string): Promise<CryptoKey | null> {
+export interface Recalled {
+  key: CryptoKey | null;
+  /** True when a remembered key existed but could not be used (it has been dropped). */
+  failed: boolean;
+}
+
+/** The remembered data key, if any. A key that cannot be opened is dropped and reported as `failed`. */
+export async function recallDevice(uid: string): Promise<Recalled> {
   const raw = localStorage.getItem(storageKey(uid));
-  if (!raw) return null;
+  if (!raw) return { key: null, failed: false };
   try {
     const deviceKey = await withStore<CryptoKey | undefined>('readonly', s => s.get(uid));
     if (!deviceKey) throw new Error('missing device key');
-    return await unwrapFromDevice(JSON.parse(raw) as Sealed, deviceKey);
+    return { key: await unwrapFromDevice(JSON.parse(raw) as Sealed, deviceKey), failed: false };
   } catch {
     await forgetDevice(uid);
-    return null;
+    return { key: null, failed: true };
   }
+}
+
+/** Drop remembered keys that belong to any account other than `uid`. */
+export async function forgetOtherDevices(uid: string): Promise<void> {
+  const others = Object.keys(localStorage)
+    .filter(k => k.startsWith(KEY_PREFIX) && k !== storageKey(uid))
+    .map(k => k.slice(KEY_PREFIX.length));
+  await Promise.all(others.map(forgetDevice));
 }
 
 export async function forgetDevice(uid: string): Promise<void> {

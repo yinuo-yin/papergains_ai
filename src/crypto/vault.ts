@@ -321,13 +321,18 @@ export interface NewPasskey {
   label: string;
 }
 
+/** `latest` with only its passkey list replaced; the data, wraps and everything else stay as they are. */
+export function withPasskeys(latest: UnlockedVault, passkeys: PasskeyEntry[] | undefined): UnlockedVault {
+  return { dataKey: latest.dataKey, envelope: { ...latest.envelope, passkeys: passkeys?.length ? passkeys : undefined } };
+}
+
 /** Add a passkey as another way in. The data key stays the same; only a new wrap is stored. */
 export async function addPasskey(v: UnlockedVault, p: NewPasskey, now = Date.now()): Promise<UnlockedVault> {
   const salt = fromB64Url(p.salt);
   const sealed = await wrap(v.dataKey, await passkeyKek(p.prfOutput, salt), `${AAD_WRAP_PASSKEY}:${p.id}`);
   const entry: PasskeyEntry = { id: p.id, salt: p.salt, wrapped: sealed.ct, iv: sealed.iv, createdAt: now, label: p.label };
   const others = (v.envelope.passkeys ?? []).filter(k => k.id !== p.id);
-  return { dataKey: v.dataKey, envelope: { ...v.envelope, passkeys: [...others, entry] } };
+  return withPasskeys(v, [...others, entry]);
 }
 
 /** Unlock with the PRF output of the passkey `id`. Throws VaultError('bad-secret') if it does not fit. */
@@ -351,7 +356,7 @@ export function canRemovePasskey(envelope: VaultEnvelope, id: string): boolean {
 export function removePasskey(v: UnlockedVault, id: string): UnlockedVault {
   if (!canRemovePasskey(v.envelope, id)) throw new VaultError('last-way-in', 'This is the last way to open the vault. Add another first.');
   const passkeys = (v.envelope.passkeys ?? []).filter(k => k.id !== id);
-  return { dataKey: v.dataKey, envelope: { ...v.envelope, passkeys: passkeys.length ? passkeys : undefined } };
+  return withPasskeys(v, passkeys);
 }
 
 // ── remember this device ──────────────────────────────────────────────────────

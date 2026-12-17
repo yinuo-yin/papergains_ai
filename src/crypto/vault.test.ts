@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   createVault, unlockWithPassphrase, unlockWithRecoveryKey, openVault, resealVault,
   changePassphrase, parseEnvelope, generateRecoveryKey, normalizeRecoveryKey, VaultError,
-  PBKDF2_ITERATIONS, addPasskey, unlockWithPasskey, removePasskey, canRemovePasskey, newPasskeySalt,
+  PBKDF2_ITERATIONS, addPasskey, unlockWithPasskey, removePasskey, canRemovePasskey, withPasskeys, newPasskeySalt,
   generateDeviceKey, wrapForDevice, unwrapFromDevice, toB64Url, fromB64Url,
 } from './vault';
 
@@ -156,5 +156,17 @@ describe('remember this device', () => {
     const dataKey = await unwrapFromDevice(sealed, deviceKey);
     expect(await openVault({ dataKey, envelope: v.envelope })).toBe(SECRET);
     await expect(unwrapFromDevice(sealed, await generateDeviceKey())).rejects.toThrow();
+  });
+});
+
+describe('withPasskeys', () => {
+  it('replaces only the passkeys and keeps newer data', async () => {
+    const stale = await createVault(SECRET, 'correct horse battery', undefined, FAST);
+    const latest = await resealVault(stale, 'newer data');
+    const next = withPasskeys(latest, [{ id: 'a', salt: 's', iv: 'i', wrapped: 'w', createdAt: 1, label: 'x' }]);
+    expect(next.envelope.data).toEqual(latest.envelope.data);
+    expect(next.envelope.data).not.toEqual(stale.envelope.data);
+    expect(next.envelope.passkeys?.map(k => k.id)).toEqual(['a']);
+    expect(withPasskeys(next, []).envelope.passkeys).toBeUndefined();
   });
 });

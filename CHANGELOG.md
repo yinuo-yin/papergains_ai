@@ -32,9 +32,11 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Sign out asks whether to keep data on this device or forget it (clear local data), and is available from every sync step.
 
 ### Changed
+- Sign-out now always forgets this device's remembered key, and a remembered key for a different account is dropped on sign-in. If a remembered key cannot be used, the unlock screen says "Couldn't use the remembered key on this device; unlock once to remember it again."
 - The "changed from another device" message now says nothing was overwritten and to reload to merge.
 
 ### Fixed
+- Adding or removing a passkey could overwrite newer vault data saved during the biometric prompt. It now waits for any in-flight save, then changes only the `passkeys` list of the latest vault.
 - Sign out with "forget" also clears the unsaved Quick entry draft.
 - The Earnings error banner and Retry stay visible when a tab reopen skips still-failed tickers; both banners list only failed tickers still held.
 - Signals empty state no longer tells you to click Refresh Signals first.

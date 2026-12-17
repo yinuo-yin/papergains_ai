@@ -9,10 +9,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   createVault, unlockWithPassphrase, unlockWithRecoveryKey, openVault, resealVault,
   changePassphrase, parseEnvelope, addPasskey as addPasskeyEntry, removePasskey as removePasskeyEntry,
-  unlockWithPasskey, newPasskeySalt, type UnlockedVault, type VaultEnvelope, type PasskeyEntry,
+  unlockWithPasskey, newPasskeySalt, withPasskeys, type UnlockedVault, type VaultEnvelope, type PasskeyEntry,
 } from '../crypto/vault';
 import { createPasskey, readPasskey } from './passkey';
-import { forgetDevice, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
+import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
   bundleIsEmpty, summarizeBundle, type VaultBundle, type BundleSummary,
@@ -41,6 +41,7 @@ export interface SyncStatus {
 }
 
 const AUTOSAVE_MS = 3000;
+const REMEMBER_FAILED = "Couldn't use the remembered key on this device; unlock once to remember it again.";
 
 // The service module is small; the Firebase SDK inside it loads lazily.
 const cloud = async () => cloudSvc;
@@ -72,14 +73,27 @@ export function useVault(cloudConfigured: boolean) {
   const [dataVersion, setDataVersion] = useState(0);
   const [passkeys, setPasskeys] = useState<PasskeyEntry[]>([]);
   const [deviceRemembered, setDeviceRemembered] = useState(false);
+  const [deviceNotice, setDeviceNotice] = useState<string | null>(null);
 
   const vault = useRef<UnlockedVault | null>(null);
   const rev = useRef(0);
   const lastSaved = useRef<string | null>(null);
   const pendingCloud = useRef<VaultBundle | null>(null);
   const lockedDoc = useRef<{ envelope: VaultEnvelope; rev: number } | null>(null);
-  const saving = useRef(false);
+  const busy = useRef(0);                  // save lock: autosave skips while held; others wait their turn
+  const lockTail = useRef<Promise<void>>(Promise.resolve());
   const user = useRef<CloudUser | null>(null);
+
+  /** Run `fn` alone: after any in-flight save or envelope change has finished. */
+  const exclusive = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    const prev = lockTail.current;
+    let release!: () => void;
+    lockTail.current = new Promise<void>(r => { release = r; });
+    busy.current++;
+    await prev;
+    try { return await fn(); }
+    finally { busy.current--; release(); }
+  }, []);
 
   const remount = useCallback(() => setDataVersion(v => v + 1), []);
 
@@ -118,8 +132,10 @@ export function useVault(cloudConfigured: boolean) {
 
   /** Unlock silently with this device's remembered key. False if there is none or it no longer fits. */
   const unlockRemembered = useCallback(async (u: CloudUser, doc: { envelope: VaultEnvelope; rev: number }): Promise<boolean> => {
-    const dataKey = await recallDevice(u.uid);
+    await forgetOtherDevices(u.uid);
+    const { key: dataKey, failed } = await recallDevice(u.uid);
     setDeviceRemembered(isRemembered(u.uid));
+    if (failed) setDeviceNotice(REMEMBER_FAILED);
     if (!dataKey) return false;
     try {
       const v = { dataKey, envelope: doc.envelope };
@@ -130,6 +146,7 @@ export function useVault(cloudConfigured: boolean) {
     } catch {
       await forgetDevice(u.uid);
       setDeviceRemembered(false);
+      setDeviceNotice(REMEMBER_FAILED);
       return false;
     }
   }, [completeUnlock]);
@@ -179,33 +196,33 @@ export function useVault(cloudConfigured: boolean) {
 
   // ── autosave while synced ──────────────────────────────────────────────────
   const saveNow = useCallback(async () => {
-    const v = vault.current;
     const u = user.current;
-    if (!v || !u || saving.current) return;
-    const current = serializeBundle(collectBundle());
-    if (current === lastSaved.current) return;
-    saving.current = true;
-    setSync(s => ({ ...s, saving: true }));
-    try {
-      const c = await cloud();
-      const next = await resealVault(v, current);
-      rev.current = await c.saveVault(u.uid, next.envelope, rev.current);
-      vault.current = next;
-      lastSaved.current = current;
-      setSync({ saving: false, lastSavedAt: Date.now(), error: null });
-    } catch (e) {
-      const c = await cloud();
-      if (e instanceof c.CloudConflictError) {
-        vault.current = null;
-        setPhase({ kind: 'conflict', user: u });
-        setSync(s => ({ ...s, saving: false }));
-      } else {
-        setSync(s => ({ ...s, saving: false, error: message(e) }));
+    if (!vault.current || !u || busy.current) return;
+    await exclusive(async () => {
+      const v = vault.current;
+      if (!v) return;
+      const current = serializeBundle(collectBundle());
+      if (current === lastSaved.current) return;
+      setSync(s => ({ ...s, saving: true }));
+      try {
+        const c = await cloud();
+        const next = await resealVault(v, current);
+        rev.current = await c.saveVault(u.uid, next.envelope, rev.current);
+        vault.current = next;
+        lastSaved.current = current;
+        setSync({ saving: false, lastSavedAt: Date.now(), error: null });
+      } catch (e) {
+        const c = await cloud();
+        if (e instanceof c.CloudConflictError) {
+          vault.current = null;
+          setPhase({ kind: 'conflict', user: u });
+          setSync(s => ({ ...s, saving: false }));
+        } else {
+          setSync(s => ({ ...s, saving: false, error: message(e) }));
+        }
       }
-    } finally {
-      saving.current = false;
-    }
-  }, []);
+    });
+  }, [exclusive]);
 
   useEffect(() => {
     if (phase.kind !== 'synced') return;
@@ -232,14 +249,15 @@ export function useVault(cloudConfigured: boolean) {
     return true;
   }, [enter]);
 
-  /** Sign out. With `forget`, also remove this browser's copy of the data. */
+  /** Sign out (always forgetting this device's remembered key). With `forget`, also remove this browser's copy of the data. */
   const signOut = useCallback(async (forget: boolean) => {
     await saveNow();
+    const u = user.current;
     resetSession();
+    if (u) await forgetDevice(u.uid);
+    setDeviceRemembered(false);
     await (await cloud()).signOutCloud();
     if (forget) {
-      if (user.current) await forgetDevice(user.current.uid);
-      setDeviceRemembered(false);
       clearLocalData();
       remount();
     }
@@ -331,27 +349,31 @@ export function useVault(cloudConfigured: boolean) {
 
   // ── passkeys and this device ──────────────────────────────────────────────
 
-  /** Save a changed envelope (new or removed passkey) to the cloud and keep it in this session. */
-  const saveEnvelope = useCallback(async (next: UnlockedVault) => {
-    const u = user.current;
-    if (!u) return;
-    rev.current = await (await cloud()).saveVault(u.uid, next.envelope, rev.current);
-    vault.current = next;
-    setPasskeys(next.envelope.passkeys ?? []);
-  }, []);
+  /**
+   * Change the passkeys of the latest vault and save it. Runs under the save lock and reads
+   * `vault.current` only once the lock is held, so newer data saved meanwhile is never overwritten.
+   */
+  const changePasskeys = useCallback((change: (latest: UnlockedVault) => Promise<UnlockedVault> | UnlockedVault) =>
+    exclusive(async () => {
+      const u = user.current;
+      const latest = vault.current;
+      if (!u || !latest) return;
+      const next = withPasskeys(latest, (await change(latest)).envelope.passkeys);
+      rev.current = await (await cloud()).saveVault(u.uid, next.envelope, rev.current);
+      vault.current = next;
+      setPasskeys(next.envelope.passkeys ?? []);
+    }), [exclusive]);
 
   /** Make a passkey and add it as another way in. Saves nothing if the browser has no PRF. */
   const addPasskey = useCallback(async (label: string) => {
-    const v = vault.current;
-    if (!v) return;
     const salt = newPasskeySalt();
     const { id, prfOutput } = await createPasskey(label, salt);
-    await saveEnvelope(await addPasskeyEntry(v, { id, salt, prfOutput, label }));
-  }, [saveEnvelope]);
+    await changePasskeys(latest => addPasskeyEntry(latest, { id, salt, prfOutput, label }));
+  }, [changePasskeys]);
 
   const removePasskey = useCallback(async (id: string) => {
-    if (vault.current) await saveEnvelope(removePasskeyEntry(vault.current, id));
-  }, [saveEnvelope]);
+    await changePasskeys(latest => removePasskeyEntry(latest, id));
+  }, [changePasskeys]);
 
   const forgetThisDevice = useCallback(async () => {
     if (user.current) await forgetDevice(user.current.uid);
@@ -391,7 +413,7 @@ export function useVault(cloudConfigured: boolean) {
   }, [remount]);
 
   return {
-    phase, sync, dataVersion, passkeys, deviceRemembered,
+    phase, sync, dataVersion, passkeys, deviceRemembered, deviceNotice,
     signIn, signOut, redeemInvite, createCloudVault, unlock, unlockPasskey, choose, addPasskey, removePasskey, forgetThisDevice, lock, deleteCloudVault,
     downloadBackup, openBackup, saveNow,
   };
