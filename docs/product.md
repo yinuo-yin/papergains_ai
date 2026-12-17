@@ -50,9 +50,10 @@ Themes, not promises. Poppy picks iterations from **Now** first, and proposes mo
 columns as Rose's reviews and the owner's feedback come in.
 
 ### Now: make it easy to get started and stay current
-- **Built-in investment buddy (v2.1.0, top priority):** a chat panel inside the app that knows your
-  portfolio and answers decision questions, for invited members only. Details and the privacy
-  choice for the AI provider are in [ideas.md](ideas.md).
+- **Built-in investment buddy (v3.0.0, top priority; owner's launch choice):** a chat panel inside
+  the app that knows your portfolio and answers decision questions, for invited members only.
+  Starts on the Gemini free tier with the key kept on the server; the provider can be swapped later.
+  Plan and privacy proposal: [iterations/v3.0.0.md](iterations/v3.0.0.md).
 - **A batch of small UI polish** in one small iteration, rather than one release each.
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
 - Easier buy/sell updates: record a trade in one short step, with clear history of changes.
