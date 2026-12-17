@@ -12,7 +12,7 @@ import {
   getCachedEarnings, loadEarningsCache, saveEarningsCache,
 } from '../storage/signalStorage';
 import { getFreshNextEarningsDate } from '../storage/earningsStorage';
-import { tickersToAutoLoad } from '../engine/fetchGate';
+import { tickersToAutoLoad, failedAmong } from '../engine/fetchGate';
 
 // ── Fetch price history via Vercel proxy ──────────────────────────────────────
 
@@ -126,7 +126,8 @@ export function useSignals(
     saveEarningsCache(earningsCache);
     saveSignals(newSignals);
     setSignals(newSignals);
-    if (failed.size) setError(`Couldn't load price history: ${[...failed].sort().join(', ')}.`);
+    const stillFailed = failedAmong(investable.map(p => p.ticker.toUpperCase()), failed);
+    if (stillFailed.length) setError(`Couldn't load price history: ${stillFailed.join(', ')}.`);
     inFlight.current = false;
     setLoading(false);
   }, [positions, buckets, thesis, config, finnhubKey, hasMarketData]);

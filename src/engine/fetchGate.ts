@@ -11,3 +11,8 @@ export function tickersToAutoLoad(
 ): string[] {
   return withoutFailed(tickers.filter(t => !hasFreshData(t)), failed);
 }
+
+/** Sorted failed tickers that are still held; sold tickers shouldn't keep a banner alive. */
+export function failedAmong(held: string[], failed: ReadonlySet<string>): string[] {
+  return held.filter(t => failed.has(t)).sort();
+}

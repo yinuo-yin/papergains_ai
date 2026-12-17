@@ -4,7 +4,7 @@ import {
   localISODate, emptyTickerEarnings,
   calendarIsStale, historyIsStale, analystIsStale,
 } from '../engine/earnings';
-import { withoutFailed } from '../engine/fetchGate';
+import { withoutFailed, failedAmong } from '../engine/fetchGate';
 import { NoKeyError } from '../services/marketData';
 import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
 import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
@@ -34,11 +34,10 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
 
     inFlight.current = true;
     setLoading(true);
-    setError(null);
+    if (!auto) setError(null);
     setProgress({ done: 0, total: queue.length });
 
     const working: EarningsStore = { ...loadEarnings() };
-    const failures: string[] = [];
     let fatal: string | null = null;
 
     for (let i = 0; i < queue.length && !fatal; i++) {
@@ -66,7 +65,6 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
       } catch (err) {
         if (err instanceof NoKeyError || (err instanceof FinnhubError && err.status === 401)) fatal = err.message;
         else {
-          failures.push(ticker);
           failedTickers.current.add(ticker);
         }
       }
@@ -78,7 +76,10 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
     }
 
     if (fatal) setError(fatal);
-    else if (failures.length) setError(`Couldn't load: ${failures.join(', ')}. Showing cached data where available.`);
+    else {
+      const stillFailed = failedAmong(tickers, failedTickers.current);
+      setError(stillFailed.length ? `Couldn't load: ${stillFailed.join(', ')}. Showing cached data where available.` : null);
+    }
 
     inFlight.current = false;
     setLoading(false);

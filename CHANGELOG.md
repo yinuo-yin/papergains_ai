@@ -19,6 +19,10 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Opening the Analytics tab loads price history for positions that lack it or are stale; reopening within the cache window makes no calls. Refresh Signals stays.
 - Tickers that fail to load (Analytics history or Earnings) are tried once per session, not on every tab reopen. The error banner has a Retry button that clears the failures and tries again.
 
+### Fixed
+- The Earnings error banner and Retry stay visible when a tab reopen skips still-failed tickers; both banners list only failed tickers still held.
+- Signals empty state no longer tells you to click Refresh Signals first.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added

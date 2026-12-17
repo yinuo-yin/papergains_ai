@@ -385,7 +385,7 @@ export function SignalsPanel({
 
       {!hasSignals && !loading && (
         <div style={{ padding: '24px 16px', fontSize: '0.78rem', color: 'var(--text-dim)', textAlign: 'center' }}>
-          Click Refresh Signals to load price history for your positions.
+          Price history loads when you open this tab. Use Refresh Signals to reload.
         </div>
       )}
 

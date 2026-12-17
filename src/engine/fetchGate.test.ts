@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { withoutFailed, tickersToAutoLoad } from './fetchGate';
+import { withoutFailed, tickersToAutoLoad, failedAmong } from './fetchGate';
 
 describe('withoutFailed', () => {
   it('drops tickers that already failed this session', () => {
@@ -27,5 +27,14 @@ describe('tickersToAutoLoad', () => {
     const failed = new Set(['BBB']);
     failed.clear();
     expect(tickersToAutoLoad(['BBB'], isFresh, failed)).toEqual(['BBB']);
+  });
+});
+
+describe('failedAmong', () => {
+  it('lists only held tickers that failed, sorted', () => {
+    expect(failedAmong(['CCC', 'AAA', 'BBB'], new Set(['CCC', 'AAA', 'SOLD']))).toEqual(['AAA', 'CCC']);
+  });
+  it('is empty when nothing held failed', () => {
+    expect(failedAmong(['AAA'], new Set(['SOLD']))).toEqual([]);
   });
 });
