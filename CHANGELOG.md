@@ -21,13 +21,14 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 - Header shows sync status ("Synced 2 min ago", "Saving…", "Not signed in", "Reload to merge") with a visible Sign in button for signed-out visitors, who still use the demo and local mode.
 - After Google sign-in the sync dialog opens by itself: choose a passphrase and save the recovery key (new device: enter the passphrase or recovery key and your data loads).
-- Google sign-in starts from a tap in a popup and falls back to a redirect when the popup is blocked (iPhone Safari, in-app browsers); closing the popup is no longer shown as an error.
+- Google sign-in starts from a tap in a popup and falls back to a redirect when the popup is blocked (iPhone Safari, in-app browsers); closing the popup is no longer shown as an error. A failed sign-in (including a failed redirect) shows its message in the dialog with Try again, and the Sign in button stays.
 - Sign out asks whether to keep data on this device or forget it (clear local data), and is available from every sync step.
 
 ### Changed
 - The "changed from another device" message now says nothing was overwritten and to reload to merge.
 
 ### Fixed
+- Sign out with "forget" also clears the unsaved Quick entry draft.
 - The Earnings error banner and Retry stay visible when a tab reopen skips still-failed tickers; both banners list only failed tickers still held.
 - Signals empty state no longer tells you to click Refresh Signals first.
 

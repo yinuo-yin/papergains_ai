@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifySignInError } from './cloudVault';
+import { classifySignInError, signInErrorMessage } from './cloudVault';
 
 describe('classifySignInError', () => {
   it('falls back to a redirect when the popup is blocked or unsupported', () => {
@@ -13,5 +13,14 @@ describe('classifySignInError', () => {
   it('reports everything else', () => {
     expect(classifySignInError('auth/unauthorized-domain')).toBe('failed');
     expect(classifySignInError(undefined)).toBe('failed');
+  });
+});
+
+describe('signInErrorMessage', () => {
+  it('explains an unauthorized domain', () => {
+    expect(signInErrorMessage({ code: 'auth/unauthorized-domain' })).toBe("This address isn't allowed in Firebase yet.");
+  });
+  it('passes other messages through', () => {
+    expect(signInErrorMessage(new Error('boom'))).toBe('boom');
   });
 });

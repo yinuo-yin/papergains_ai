@@ -4,7 +4,7 @@ import { VaultContext } from './VaultContext';
 import { VaultModal } from './VaultModal';
 import { isCloudConfigured } from '../services/cloudVault';
 
-const NEEDS_USER: VaultPhase['kind'][] = ['setup', 'locked', 'choose', 'conflict'];
+const NEEDS_USER: VaultPhase['kind'][] = ['setup', 'locked', 'choose', 'conflict', 'error'];
 
 /**
  * Wraps the app with the vault controller and owns the one sync dialog. The

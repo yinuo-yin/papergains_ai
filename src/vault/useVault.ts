@@ -41,7 +41,7 @@ const AUTOSAVE_MS = 3000;
 const cloud = async () => cloudSvc;
 
 function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
+  return cloudSvc.signInErrorMessage(e);
 }
 
 export function downloadText(text: string, filename: string): void {
@@ -90,10 +90,18 @@ export function useVault(cloudConfigured: boolean) {
     if (!cloudConfigured) return;
     let unsub: (() => void) | null = null;
     let cancelled = false;
-    cloud().then(c => c.watchUser(async u => {
+    let redirectError: string | null = null;
+    cloud().then(async c => {
+      await c.checkRedirectResult().catch(e => { redirectError = message(e); });
+      return c;
+    }).then(c => c.watchUser(async u => {
       resetSession();
       user.current = u;
-      if (!u) { setPhase({ kind: 'signed-out' }); return; }
+      if (!u) {
+        setPhase(redirectError ? { kind: 'error', user: null, message: redirectError } : { kind: 'signed-out' });
+        redirectError = null;
+        return;
+      }
       setPhase({ kind: 'checking', user: u });
       try {
         const doc = await c.fetchVault(u.uid);

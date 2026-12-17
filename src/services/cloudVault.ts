@@ -83,6 +83,18 @@ export function classifySignInError(code: string | undefined): SignInFailure {
   return 'failed';
 }
 
+/** Plain-language text for a failed sign-in. */
+export function signInErrorMessage(e: unknown): string {
+  if ((e as { code?: string })?.code === 'auth/unauthorized-domain') return "This address isn't allowed in Firebase yet.";
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Once at startup: surfaces a failed redirect sign-in (success arrives via onAuthStateChanged). */
+export async function checkRedirectResult(): Promise<void> {
+  const { auth, a } = await sdk();
+  await auth.getRedirectResult(a);
+}
+
 /** Call from a tap handler: the popup must open from a user gesture. Returns false if the user cancelled. */
 export async function signInWithGoogle(): Promise<boolean> {
   const { auth, a } = await sdk();

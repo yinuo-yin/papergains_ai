@@ -258,7 +258,7 @@ function CloudSection() {
         <>
           <ErrorLine text={p.message} />
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-            <Btn onClick={() => window.location.reload()}>Try again</Btn>
+            <Btn onClick={() => { if (p.user) window.location.reload(); else void v.signIn(); }}>Try again</Btn>
             {p.user && <SignOutChoice />}
           </div>
         </>
@@ -400,7 +400,7 @@ export function HeaderSyncStatus() {
         <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: TONE_COLOR[status.tone] }} />
         {status.text}
       </button>
-      {v.phase.kind === 'signed-out' && (
+      {(v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user)) && (
         <button
           onClick={() => { void v.signIn(); }}
           style={{ fontSize: '0.78rem', fontWeight: 500, padding: '6px 14px', borderRadius: '20px', border: '1px solid var(--accent)', background: 'transparent', color: 'var(--accent)', cursor: 'pointer' }}
@@ -439,7 +439,7 @@ export function SidebarVaultItem() {
 export function RestoreFromCloudCard() {
   const v = useVaultController();
   const cloudOn = v.phase.kind !== 'off';
-  const signedOut = v.phase.kind === 'signed-out';
+  const signedOut = v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user);
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
