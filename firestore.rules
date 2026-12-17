@@ -9,7 +9,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     // ===== SETUP: replace the placeholder with the site owner's Firebase uid, then deploy these rules. =====
-    function ownerUid() { return 'OWNER_UID_PLACEHOLDER'; }
+    function ownerUid() { return 'esHEmWFSl8Mygr9upfUAc9oMmhZ2'; }
     // =====================================================================================================
 
     function signedIn() { return request.auth != null; }
