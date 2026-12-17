@@ -142,4 +142,11 @@ describe('authorize', () => {
     fetchMock.mockImplementation(async (url: string) => (url.includes('securetoken') ? jwksResponse() : status(200)));
     expect(await authorize(req(`Bearer ${token}`), 'TSLA')).toEqual({ ok: true, shared: false });
   });
+
+  it('does not let a bearer token or letter case widen the demo allowance', async () => {
+    expect(await authorize(req(), '')).toMatchObject({ ok: false, status: 401 });
+    expect(await authorize(req(), 'AAPLX')).toMatchObject({ ok: false, status: 401 });
+    expect(await authorize(req('Bearer '), 'TSLA')).toMatchObject({ ok: false, status: 401 });
+    expect(await authorize(req(), 'vti')).toEqual({ ok: true, shared: true });
+  });
 });
