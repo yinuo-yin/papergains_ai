@@ -228,6 +228,17 @@ describe.skipIf(!ON)('cloud vault + security rules (emulator)', () => {
       await expect(setDoc(doc(db, 'members', uids.bob), { inviteHash: 'a/b/'.padEnd(64, 'c'), joinedAt: serverTimestamp() })).rejects.toThrow();
     });
 
+    it('the owner can label an invite (40 characters at most); others and bad labels are refused', async () => {
+      await as('owner');
+      await createInvite(await hashCode('LABELEDCODE1'), 'Partner');
+      const bad = async (extra: object) => setDoc(doc(db, 'invites', await hashCode(`BAD${JSON.stringify(extra)}`)), { createdAt: serverTimestamp(), usedBy: null, usedAt: null, ...extra });
+      await expect(bad({ label: 'x'.repeat(41) })).rejects.toThrow();
+      await expect(bad({ label: 5 })).rejects.toThrow();
+      await expect(bad({ label: 'ok', extra: 1 })).rejects.toThrow();
+      await as('bob');
+      await expect(createInvite(await hashCode('NOTOWNERCODE'), 'Mine')).rejects.toThrow();
+    });
+
     it('the owner cannot create a pre-used invite', async () => {
       await as('owner');
       await expect(setDoc(doc(db, 'invites', await hashCode('PREUSEDCODE')), { createdAt: serverTimestamp(), usedBy: uids.bob, usedAt: serverTimestamp() })).rejects.toThrow();

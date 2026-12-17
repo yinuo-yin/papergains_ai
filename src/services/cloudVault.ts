@@ -17,7 +17,7 @@ export interface CloudUser {
   email: string | null;
 }
 
-export interface InviteRow { hash: string; createdAt: number | null; usedBy: string | null }
+export interface InviteRow { hash: string; createdAt: number | null; usedBy: string | null; label: string }
 export interface MemberRow { uid: string; inviteHash: string; joinedAt: number | null }
 
 export interface CloudVaultDoc {
@@ -43,9 +43,10 @@ const config = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID as string | undefined,
 };
 
-/** Display only: firestore.rules is what actually decides who the owner is. */
+/** Optional shortcut: firestore.rules is what actually decides who the owner is. */
 const OWNER_UID = import.meta.env.VITE_OWNER_UID as string | undefined;
 export const isOwnerUid = (uid: string): boolean => !!OWNER_UID && uid === OWNER_UID;
+export const MAX_LABEL_LENGTH = 40;
 
 export function isCloudConfigured(): boolean {
   return !!(config.apiKey && config.authDomain && config.projectId && config.appId);
@@ -162,9 +163,21 @@ export async function deleteVault(uid: string): Promise<void> {
 
 const millis = (t: { toMillis(): number } | null | undefined): number | null => t?.toMillis() ?? null;
 
+/** Owner: VITE_OWNER_UID if set, else an owner-only read (list one invite) that the rules allow only for the owner. */
+export async function isOwner(uid: string): Promise<boolean> {
+  if (isOwnerUid(uid)) return true;
+  const { fs, db } = await sdk();
+  try {
+    await fs.getDocs(fs.query(fs.collection(db, 'invites'), fs.limit(1)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The owner is always a member; everyone else needs members/{uid}. */
 export async function isMember(uid: string): Promise<boolean> {
-  if (isOwnerUid(uid)) return true;
+  if (await isOwner(uid)) return true;
   const { fs, db } = await sdk();
   return (await fs.getDoc(fs.doc(db, 'members', uid))).exists();
 }
@@ -187,7 +200,7 @@ export async function redeemInvite(uid: string, codeHash: string): Promise<boole
 export async function listInvites(): Promise<InviteRow[]> {
   const { fs, db } = await sdk();
   const snap = await fs.getDocs(fs.collection(db, 'invites'));
-  return snap.docs.map(d => ({ hash: d.id, createdAt: millis(d.data().createdAt), usedBy: d.data().usedBy ?? null }));
+  return snap.docs.map(d => ({ hash: d.id, createdAt: millis(d.data().createdAt), usedBy: d.data().usedBy ?? null, label: d.data().label ?? '' }));
 }
 
 export async function listMembers(): Promise<MemberRow[]> {
@@ -196,9 +209,12 @@ export async function listMembers(): Promise<MemberRow[]> {
   return snap.docs.map(d => ({ uid: d.id, inviteHash: d.data().inviteHash, joinedAt: millis(d.data().joinedAt) }));
 }
 
-export async function createInvite(codeHash: string): Promise<void> {
+export async function createInvite(codeHash: string, label = ''): Promise<void> {
   const { fs, db } = await sdk();
-  await fs.setDoc(fs.doc(db, 'invites', codeHash), { createdAt: fs.serverTimestamp(), usedBy: null, usedAt: null });
+  const name = label.trim().slice(0, MAX_LABEL_LENGTH);
+  await fs.setDoc(fs.doc(db, 'invites', codeHash), {
+    createdAt: fs.serverTimestamp(), usedBy: null, usedAt: null, ...(name && { label: name }),
+  });
 }
 
 export async function revokeInvite(codeHash: string): Promise<void> {

@@ -2,7 +2,7 @@
 
 /** No 0/O or 1/I/L, so a code read aloud or from a screenshot is hard to mistype. */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const CODE_LENGTH = 10;
+export const CODE_LENGTH = 12;
 /** Seats include the owner, so the owner can hand out MAX_SEATS - 1 invitations. */
 export const MAX_SEATS = 5;
 
@@ -11,7 +11,7 @@ export function normalizeCode(input: string): string {
   return input.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-/** "ABCDEFGHJK" -> "ABCD-EFGH-JK". */
+/** "ABCDEFGHJKLM" -> "ABCD-EFGH-JKLM". */
 export function formatCode(code: string): string {
   return code.match(/.{1,4}/g)?.join('-') ?? '';
 }

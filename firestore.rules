@@ -3,7 +3,7 @@ rules_version = '2';
 // Paper Gains: invite-only access, one encrypted vault per member.
 //   vaults/{uid}        ciphertext; only that member (owner uid match) can read or write it.
 //   members/{uid}       who may use the app. Created once, by redeeming an invite; never edited.
-//   invites/{codeHash}  SHA-256 of an invitation code (the code itself is never stored).
+//   invites/{codeHash}  SHA-256 of an invitation code (the code itself is never stored), plus an optional owner label.
 // The vault content is ciphertext; these rules stop users (and anonymous visitors)
 // from even downloading each other's ciphertext.
 service cloud.firestore {
@@ -59,7 +59,8 @@ service cloud.firestore {
     match /invites/{codeHash} {
       allow read: if isOwner();
       allow create: if isOwner()
-        && request.resource.data.keys().hasOnly(['createdAt', 'usedBy', 'usedAt'])
+        && request.resource.data.keys().hasOnly(['createdAt', 'usedBy', 'usedAt', 'label'])
+        && (!('label' in request.resource.data) || (request.resource.data.label is string && request.resource.data.label.size() <= 40))
         && request.resource.data.createdAt == request.time
         && request.resource.data.usedBy == null
         && request.resource.data.usedAt == null;

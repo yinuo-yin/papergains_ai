@@ -4,7 +4,7 @@ import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
 import { downloadText } from './useVault';
 import type { BundleSummary } from '../storage/vaultBundle';
 import { syncStatus, type StatusTone } from './syncStatus';
-import { isOwnerUid, listInvites, listMembers, createInvite, revokeInvite, removeMember, type InviteRow, type MemberRow } from '../services/cloudVault';
+import { isOwner, MAX_LABEL_LENGTH, listInvites, listMembers, createInvite, revokeInvite, removeMember, type InviteRow, type MemberRow } from '../services/cloudVault';
 import { MAX_SEATS, formatCode, generateCode, hashCode, normalizeCode, seatSummary, CODE_LENGTH } from './inviteCode';
 
 // ── shared styles ─────────────────────────────────────────────────────────────
@@ -74,7 +74,7 @@ function InviteCodeSection() {
 
   async function go() {
     setBusy(true); setErr(null);
-    try { if (!await v.redeemInvite(code)) setErr("That code doesn't work."); }
+    try { if (!await v.redeemInvite(code)) setErr("That code doesn't work (or the site's rules aren't set up yet)."); }
     catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }
@@ -87,7 +87,7 @@ function InviteCodeSection() {
         value={code}
         onChange={e => setCode(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) void go(); }}
-        placeholder="XXXX-XXXX-XX"
+        placeholder="XXXX-XXXX-XXXX"
         autoComplete="off"
         autoFocus
         style={input}
@@ -104,7 +104,11 @@ function InviteCodeSection() {
 function InvitesSection() {
   const v = useVaultController();
   const uid = 'user' in v.phase ? v.phase.user?.uid : undefined;
-  return uid && isOwnerUid(uid) ? <OwnerInvites /> : null;
+  const [owner, setOwner] = useState(false);
+  useEffect(() => {
+    if (uid) void isOwner(uid).then(setOwner);
+  }, [uid]);
+  return owner ? <OwnerInvites /> : null;
 }
 
 /** Owner only: make, list and revoke invitation codes; list and remove members. */
@@ -112,6 +116,8 @@ function OwnerInvites() {
   const [rows, setRows] = useState<{ invites: InviteRow[]; members: MemberRow[] } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [label, setLabel] = useState('');
 
   const load = () => Promise.all([listInvites(), listMembers()]).then(([invites, members]) => setRows({ invites, members }));
   const run = (f: () => Promise<void>) => { setErr(null); f().then(load).catch(e => setErr(errText(e))); };
@@ -120,18 +126,30 @@ function OwnerInvites() {
   const open = rows?.invites.filter(i => !i.usedBy) ?? [];
   const seats = seatSummary(rows?.members.length ?? 0, open.length);
 
+  /** Reload first so the seat count is current, then create. */
   async function create() {
-    const code = generateCode();
-    await createInvite(await hashCode(code));
-    setFresh(formatCode(code));
+    setBusy(true); setErr(null);
+    try {
+      const [invites, members] = await Promise.all([listInvites(), listMembers()]);
+      setRows({ invites, members });
+      if (seatSummary(members.length, invites.filter(i => !i.usedBy).length).full) return;
+      const code = generateCode();
+      await createInvite(await hashCode(code), label);
+      setFresh(formatCode(code));
+      setLabel('');
+      await load();
+    } catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
   }
+  const labelOf = (m: MemberRow) => rows?.invites.find(i => i.hash === m.inviteHash)?.label;
 
   return (
     <>
       <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
       <h3 style={sectionTitle}>Invites</h3>
       <p style={note}>{seats.used} of {MAX_SEATS} seats used (you, {rows?.members.length ?? 0} member{rows?.members.length === 1 ? '' : 's'}, {open.length} open invite{open.length === 1 ? '' : 's'}).</p>
-      <Btn disabled={!rows || seats.full} onClick={() => run(create)}>Create invitation code</Btn>
+      <input value={label} maxLength={MAX_LABEL_LENGTH} onChange={e => setLabel(e.target.value)} placeholder="Label (optional), e.g. Partner" style={{ ...input, marginBottom: '8px' }} />
+      <Btn disabled={!rows || seats.full || busy} onClick={() => { void create(); }}>{busy ? 'Creating…' : 'Create invitation code'}</Btn>
       {seats.full && <p style={{ ...note, marginTop: '8px' }}>All seats are taken. Revoke an open invite or remove a member to make room.</p>}
       {fresh && (
         <p style={{ ...note, marginTop: '10px' }}>
@@ -140,13 +158,13 @@ function OwnerInvites() {
       )}
       {open.map(i => (
         <div key={i.hash} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
-          <code>{i.hash.slice(0, 8)}</code> created {fmtTime(i.createdAt)}
+          {i.label && <strong>{i.label}</strong>} <code>{i.hash.slice(0, 8)}</code> created {fmtTime(i.createdAt)}
           <Btn onClick={() => run(() => revokeInvite(i.hash))}>Revoke</Btn>
         </div>
       ))}
       {rows?.members.map(m => (
         <div key={m.uid} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
-          Member <code>{m.uid.slice(0, 8)}</code> joined {fmtTime(m.joinedAt)}
+          Member {labelOf(m) && <strong>{labelOf(m)}</strong>} <code>{m.uid.slice(0, 8)}</code> joined {fmtTime(m.joinedAt)}
           <Btn danger onClick={() => run(() => removeMember(m.uid))}>Remove</Btn>
         </div>
       ))}

@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { CODE_ALPHABET, CODE_LENGTH, formatCode, generateCode, hashCode, normalizeCode, seatSummary } from './inviteCode';
 
 describe('invite codes', () => {
+  it('has 12 characters, shown as ABCD-EFGH-JKLM', () => {
+    expect(CODE_LENGTH).toBe(12);
+    expect(formatCode(generateCode())).toMatch(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){2}$/);
+  });
+
   it('generates codes of the right length from the unambiguous alphabet', () => {
     for (let i = 0; i < 50; i++) {
       const code = generateCode();
@@ -13,18 +18,18 @@ describe('invite codes', () => {
   });
 
   it('normalizes case, dashes and spaces', () => {
-    expect(normalizeCode(' abcd-efgh jk ')).toBe('ABCDEFGHJK');
+    expect(normalizeCode(' abcd-efgh jklm ')).toBe('ABCDEFGHJKLM');
   });
 
   it('formats as groups of four', () => {
-    expect(formatCode('ABCDEFGHJK')).toBe('ABCD-EFGH-JK');
+    expect(formatCode('ABCDEFGHJKLM')).toBe('ABCD-EFGH-JKLM');
   });
 
   it('hashes to 64 hex chars, the same for every spelling of a code', async () => {
-    const hash = await hashCode('ABCD-EFGH-JK');
+    const hash = await hashCode('ABCD-EFGH-JKLM');
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(await hashCode('abcdefghjk')).toBe(hash);
-    expect(await hashCode('ABCD-EFGH-JM')).not.toBe(hash);
+    expect(await hashCode('abcdefghjklm')).toBe(hash);
+    expect(await hashCode('ABCD-EFGH-JKMN')).not.toBe(hash);
   });
 
   it('known SHA-256 of "ABC"', async () => {
