@@ -70,12 +70,12 @@ read invites and list members. Until you do, nobody can join.
 
 Signed in as the owner, open **Backup & sync → Invites**.
 
-- **Create code**: optionally label it (for example the person's name), click Create, and copy the
+- **Create invitation code**: optionally label it (for example the person's name), click Create invitation code, and copy the
   12-character code now. It is shown once; only its hash is stored. Send it over a private channel.
 - **Seats**: "3 of 5 seats used" counts you, members and open codes. The cap is enforced by this
   screen, not by the rules.
 - **Revoke**: removes an unused code.
-- **Remove member**: deletes their `members` doc, so they lose access to the vault and to market
+- **Remove** (on a member row): deletes their `members` doc, so they lose access to the vault and to market
   data. Their ciphertext stays until they delete it. A removed member cannot reuse their old code.
 
 Members join by signing in with Google and entering the code once.
