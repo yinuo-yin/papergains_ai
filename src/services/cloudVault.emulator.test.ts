@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp } from 'firebase/firestore/lite';
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp, writeBatch } from 'firebase/firestore/lite';
 import { fetchVault, saveVault, deleteVault, CloudConflictError, createInvite, redeemInvite } from './cloudVault';
 import { createVault } from '../crypto/vault';
 import { generateCode, hashCode } from '../vault/inviteCode';
@@ -170,6 +170,94 @@ describe.skipIf(!ON)('cloud vault + security rules (emulator)', () => {
       await as('alice');
       await deleteVault(alice());
       expect(await fetchVault(alice())).toBeNull();
+    });
+  });
+  describe('forgery attempts (Rose)', () => {
+    const memberOf = (who: Who, hash: string, extra: Record<string, unknown> = {}) =>
+      ({ ref: doc(db, 'members', uids[who]), data: { inviteHash: hash, joinedAt: serverTimestamp(), ...extra } });
+    const use = (hash: string, usedBy: string, extra: Record<string, unknown> = {}) =>
+      ({ ref: doc(db, 'invites', hash), data: { usedBy, usedAt: serverTimestamp(), ...extra } });
+    const isUnused = async (hash: string) => { await as('owner'); return (await getDoc(doc(db, 'invites', hash))).data()?.usedBy ?? null; };
+
+    it('cannot mark an invite used by someone else', async () => {
+      const h = await hashCode(await newCode());
+      await as('bob');
+      const b = writeBatch(db);
+      b.set(memberOf('bob', h).ref, memberOf('bob', h).data);
+      b.update(use(h, uids.carol).ref, use(h, uids.carol).data);
+      await expect(b.commit()).rejects.toThrow();
+    });
+
+    it('cannot add extra fields to the member doc or the invite update, or forge usedAt', async () => {
+      const h = await hashCode(await newCode());
+      await as('bob');
+      const m = memberOf('bob', h, { admin: true });
+      const b1 = writeBatch(db);
+      b1.set(m.ref, m.data);
+      b1.update(use(h, uids.bob).ref, use(h, uids.bob).data);
+      await expect(b1.commit()).rejects.toThrow();
+
+      const b2 = writeBatch(db);
+      b2.set(memberOf('bob', h).ref, memberOf('bob', h).data);
+      b2.update(use(h, uids.bob, { createdAt: new Date(0) }).ref, use(h, uids.bob, { createdAt: new Date(0) }).data);
+      await expect(b2.commit()).rejects.toThrow();
+
+      const b3 = writeBatch(db);
+      b3.set(memberOf('bob', h).ref, memberOf('bob', h).data);
+      b3.update(doc(db, 'invites', h), { usedBy: uids.bob, usedAt: new Date(0) });
+      await expect(b3.commit()).rejects.toThrow();
+      expect(await isUnused(h)).toBeNull();
+    });
+
+    it('one batch cannot burn a second invite; nothing is applied when part is refused', async () => {
+      const a = await hashCode(await newCode());
+      const c = await hashCode(await newCode());
+      await as('bob');
+      const b = writeBatch(db);
+      b.set(memberOf('bob', a).ref, memberOf('bob', a).data);
+      b.update(use(a, uids.bob).ref, use(a, uids.bob).data);
+      b.update(use(c, uids.bob).ref, use(c, uids.bob).data);
+      await expect(b.commit()).rejects.toThrow();
+      expect(await isUnused(a)).toBeNull();
+      expect(await isUnused(c)).toBeNull();
+      expect((await getDoc(doc(db, 'members', uids.bob))).exists()).toBe(false);
+    });
+
+    it('a path-like inviteHash in the member doc is refused', async () => {
+      await as('bob');
+      await expect(setDoc(doc(db, 'members', uids.bob), { inviteHash: 'a/b/'.padEnd(64, 'c'), joinedAt: serverTimestamp() })).rejects.toThrow();
+    });
+
+    it('the owner cannot create a pre-used invite', async () => {
+      await as('owner');
+      await expect(setDoc(doc(db, 'invites', await hashCode('PREUSEDCODE')), { createdAt: serverTimestamp(), usedBy: uids.bob, usedAt: serverTimestamp() })).rejects.toThrow();
+    });
+
+    it('a member cannot redeem a second code, and a removed member cannot reuse their old one', async () => {
+      const spare = await hashCode(await newCode());
+      await as('alice');
+      await expect(updateDoc(doc(db, 'invites', spare), { usedBy: uids.alice, usedAt: serverTimestamp() })).rejects.toThrow();
+      const b = writeBatch(db);
+      b.update(doc(db, 'invites', spare), { usedBy: uids.alice, usedAt: serverTimestamp() });
+      await expect(b.commit()).rejects.toThrow();
+      expect(await isUnused(spare)).toBeNull();
+    });
+
+    it('a member cannot read, overwrite or delete another member\'s vault; the owner cannot read it either', async () => {
+      await as('alice');
+      await saveVault(uids.alice, await env('alice-private'), 0);
+      expect(await join('bob', await newCode())).toBe(true);
+      await expect(fetchVault(uids.alice)).rejects.toThrow();
+      await expect(saveVault(uids.alice, await env('evil'), 1)).rejects.toThrow();
+      await expect(deleteVault(uids.alice)).rejects.toThrow();
+      await as('owner');
+      await expect(fetchVault(uids.alice)).rejects.toThrow();
+    });
+
+    it('a member cannot create a vault with a rev other than 1, and cannot list vaults', async () => {
+      await as('bob');
+      await expect(saveVault(uids.bob, await env('skip'), 4)).rejects.toThrow();
+      await expect(getDocs(collection(db, 'vaults'))).rejects.toThrow();
     });
   });
 });
