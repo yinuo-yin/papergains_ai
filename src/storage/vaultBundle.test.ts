@@ -105,3 +105,27 @@ describe('comparableForm', () => {
     expect(comparableForm(ser(edited))).not.toBe(comparableForm(ser(base)));
   });
 });
+
+describe('comparableForm keeps every real edit visible', () => {
+  const mk = (items: Record<string, string>) => serializeBundle({ schema: 1, items });
+  const portfolio = (extra: object = {}) => JSON.stringify({ userId: 'me', holdings: [], quotes: {}, dryPowder: null, updatedAt: 1, ...extra });
+
+  it('differs when dry powder changes', () => {
+    expect(comparableForm(mk({ 'pg:me:portfolio': portfolio({ dryPowder: { Z1: 5 } }) })))
+      .not.toBe(comparableForm(mk({ 'pg:me:portfolio': portfolio() })));
+  });
+
+  it('differs when another synced key changes', () => {
+    const p = portfolio();
+    for (const key of ['pg:me:activity', 'pg:me:buckets', 'pg:me:watchlist', 'pg:me:thesis'] as const) {
+      expect(comparableForm(mk({ 'pg:me:portfolio': p, [key]: '[1]' })))
+        .not.toBe(comparableForm(mk({ 'pg:me:portfolio': p })));
+    }
+  });
+
+  it('copes with a bundle that has no portfolio, or unparseable text', () => {
+    const noPortfolio = mk({ 'pg:me:buckets': '{}' });
+    expect(comparableForm(noPortfolio)).toBe(noPortfolio);
+    expect(comparableForm('not json')).toBe('not json');
+  });
+});
