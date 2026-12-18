@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-18
+
 ### Added
 - "Record buy/sell": a short step (Buy or Sell, ticker, account, shares, optional price) that shows in plain words how cash in the account changes, then updates shares, average cost and cash like before. Selling more than you hold is refused with a clear message.
 - "Recent changes" list under Holdings (newest first, date and one line) for trades, edits and removals of a holding, a ticker or a whole account. Demo holdings are not logged. History is kept per device (not merged across devices), up to 200 entries.
@@ -121,6 +123,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[2.1.0]: docs/iterations/v2.1.0.md
 [2.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v2.0.0
 [1.2.0]: docs/iterations/v1.2.0.md
 [1.1.0]: docs/iterations/v1.1.0.md
