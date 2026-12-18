@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadActivity } from './activityStorage';
-import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle } from './vaultBundle';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -88,5 +88,20 @@ describe('activity log in the bundle', () => {
     // Entries hold text only; the undo snapshot lives in memory, so a remount after restore has none.
     expect(Object.keys(loadActivity()[0]).sort()).toEqual(['at', 'text']);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('comparableForm', () => {
+  const ser = (p: object) => serializeBundle({ schema: 1, items: { 'pg:me:portfolio': JSON.stringify(p) } });
+  const base = { userId: 'me', holdings: [{ account: 'Z1', ticker: 'AAPL', shares: 1 }], quotes: {}, dryPowder: null, updatedAt: 1 };
+
+  it('ignores updatedAt and cached quotes', () => {
+    const later = { ...base, updatedAt: 2, quotes: { AAPL: { price: 5 } } };
+    expect(comparableForm(ser(later))).toBe(comparableForm(ser(base)));
+  });
+
+  it('still differs when holdings change', () => {
+    const edited = { ...base, holdings: [{ account: 'Z1', ticker: 'AAPL', shares: 2 }] };
+    expect(comparableForm(ser(edited))).not.toBe(comparableForm(ser(base)));
   });
 });

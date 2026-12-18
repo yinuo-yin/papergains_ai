@@ -15,7 +15,7 @@ import { createPasskey, readPasskey } from './passkey';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
-  bundleIsEmpty, summarizeBundle, type VaultBundle, type BundleSummary,
+  bundleIsEmpty, summarizeBundle, comparableForm, type VaultBundle, type BundleSummary,
 } from '../storage/vaultBundle';
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
@@ -115,7 +115,7 @@ export function useVault(cloudConfigured: boolean) {
     setPasskeys(v.envelope.passkeys ?? []);
     const cloudStr = serializeBundle(cloudBundle);
     const local = collectBundle();
-    if (serializeBundle(local) === cloudStr) {
+    if (comparableForm(serializeBundle(local)) === comparableForm(cloudStr)) {
       lastSaved.current = cloudStr;
       setPhase({ kind: 'synced', user: u });
     } else if (bundleIsEmpty(local)) {
@@ -202,7 +202,7 @@ export function useVault(cloudConfigured: boolean) {
       const v = vault.current;
       if (!v) return;
       const current = serializeBundle(collectBundle());
-      if (current === lastSaved.current) return;
+      if (lastSaved.current !== null && comparableForm(current) === comparableForm(lastSaved.current)) return;
       setSync(s => ({ ...s, saving: true }));
       try {
         const c = await cloud();

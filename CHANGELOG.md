@@ -15,6 +15,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Fixed
+- Reloading after a CSV import no longer shows the "This browser and your cloud vault hold different data" prompt when nothing was edited. Page loads and quote refreshes no longer change the saved timestamp, and unlock ignores it.
+
 ## [2.1.0] - 2026-12-18
 
 ### Added

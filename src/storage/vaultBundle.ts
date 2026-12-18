@@ -54,6 +54,27 @@ export function serializeBundle(b: VaultBundle): string {
   return JSON.stringify({ schema: b.schema, items });
 }
 
+/**
+ * Serialized bundle minus data that changes without the member editing anything:
+ * the portfolio's `updatedAt` stamp and its cached quotes. Used to decide whether
+ * this browser and the cloud really differ (and whether autosave has anything to upload).
+ */
+export function comparableForm(serialized: string): string {
+  try {
+    const b = JSON.parse(serialized) as VaultBundle;
+    const p = b.items?.['pg:me:portfolio'];
+    if (p) {
+      const rest = JSON.parse(p) as Record<string, unknown>;
+      delete rest.updatedAt;
+      delete rest.quotes;
+      b.items['pg:me:portfolio'] = JSON.stringify(rest);
+    }
+    return JSON.stringify(b);
+  } catch {
+    return serialized;
+  }
+}
+
 export function parseBundle(json: string): VaultBundle {
   const obj = JSON.parse(json) as { schema?: unknown; items?: unknown };
   if (obj?.schema !== BUNDLE_SCHEMA || typeof obj.items !== 'object' || obj.items === null) {
