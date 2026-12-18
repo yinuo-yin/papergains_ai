@@ -1,67 +1,10 @@
-/**
- * Tests for the CASH auto-adjustment logic that lives inside
- * addSharesToHolding in usePortfolio. We extract the pure transformation
- * here so it can be tested without a React environment.
- */
+/** Tests for the CASH auto-adjustment inside applyTrade (used by usePortfolio.addSharesToHolding). */
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
+import { applyTrade as trade, cashChangeForTrade } from './trade';
 
-// Pure function extracted from usePortfolio.addSharesToHolding
-function applyTrade(
-  holdings: Holding[],
-  ticker: string,
-  account: string,
-  deltaShares: number,
-  pricePerShare: number,
-): Holding[] {
-  const t = ticker.toUpperCase();
-  const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
-  let next = [...holdings];
-
-  const idx = next.findIndex(h => h.ticker.toUpperCase() === t && h.account === account);
-
-  if (idx === -1) {
-    if (deltaShares <= 0) return next;
-    const isCash = CASH_TICKERS.includes(t);
-    next = [...next, {
-      id: `test-${t}`,
-      ticker: t,
-      shares: deltaShares,
-      costBasis: pricePerShare || undefined,
-      lastPrice: isCash ? 1 : (pricePerShare || 0),
-      account,
-      assetType: isCash ? ('cash' as const) : ('stock' as const),
-    }];
-  } else {
-    const h = next[idx];
-    const newShares = h.shares + deltaShares;
-    if (newShares <= 0) {
-      next = next.filter((_, i) => i !== idx);
-    } else {
-      const newCostBasis = deltaShares > 0
-        ? ((h.costBasis ?? 0) * h.shares + pricePerShare * deltaShares) / newShares
-        : h.costBasis;
-      next = next.map((item, i) => i !== idx ? item : {
-        ...item, shares: newShares, costBasis: newCostBasis,
-        lastPrice: pricePerShare || item.lastPrice,
-      });
-    }
-  }
-
-  // Cash auto-adjustment
-  if (pricePerShare > 0 && deltaShares !== 0 && !CASH_TICKERS.includes(t)) {
-    const cashChange = -(deltaShares * pricePerShare);
-    const cashIdx = next.findIndex(h => h.assetType === 'cash' && h.account === account);
-    if (cashIdx !== -1) {
-      const newCashShares = next[cashIdx].shares + cashChange;
-      if (newCashShares >= 0) {
-        next = next.map((h, i) => i !== cashIdx ? h : { ...h, shares: newCashShares });
-      }
-    }
-  }
-
-  return next;
-}
+const applyTrade = (h: Holding[], ticker: string, account: string, delta: number, price: number) =>
+  trade(h, ticker, account, delta, price, `test-${ticker.toUpperCase()}`);
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -161,5 +104,22 @@ describe('addSharesToHolding — CASH auto-adjustment', () => {
     expect(aapl.shares).toBe(10);
     expect(aapl.costBasis).toBe(200);
     expect(cash.shares).toBe(10000 - 10 * 200); // 8000
+  });
+});
+
+describe('cashChangeForTrade', () => {
+  const holdings: Holding[] = [
+    { id: 'a', ticker: 'AAPL', account: 'Taxable', shares: 10, lastPrice: 100, assetType: 'stock' },
+    { id: 'c', ticker: 'CASH', account: 'Taxable', shares: 500, lastPrice: 1, assetType: 'cash' },
+  ];
+
+  it('is negative for a buy and positive for a sell', () => {
+    expect(cashChangeForTrade(holdings, 'AAPL', 'Taxable', 2, 100)).toBe(-200);
+    expect(cashChangeForTrade(holdings, 'AAPL', 'Taxable', -2, 100)).toBe(200);
+  });
+
+  it('is 0 without a price or when cash would go negative', () => {
+    expect(cashChangeForTrade(holdings, 'AAPL', 'Taxable', 2, 0)).toBe(0);
+    expect(cashChangeForTrade(holdings, 'AAPL', 'Taxable', 10, 100)).toBe(0);
   });
 });

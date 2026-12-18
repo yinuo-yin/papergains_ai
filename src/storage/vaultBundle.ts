@@ -12,6 +12,7 @@ export const BUNDLE_SCHEMA = 1;
 /** Keys that are backed up and synced. */
 export const VAULT_KEYS = [
   'pg:me:portfolio',       // holdings (incl. account names), cached quotes, dry powder
+  'pg:me:activity',        // "Recent changes" log (tickers and share counts, so vault only)
   'pg:me:profile',         // investment profile answers
   'pg:me:watchlist',       // buy candidates
   'pg:me:buckets',         // bucket assignments

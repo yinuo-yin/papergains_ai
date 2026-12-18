@@ -52,3 +52,27 @@ describe('vault bundle', () => {
     expect(summarizeBundle(b)).toEqual({ holdings: 2, accounts: 2, updatedAt: 1700000000000 });
   });
 });
+
+describe('activity log in the bundle', () => {
+  const activity = JSON.stringify({ v: 1, entries: [{ at: 1, text: 'Bought 1 DEMO in Test' }] });
+
+  it('is backed up, restored together with holdings, and forgotten on sign-out', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:activity': activity });
+    const b = parseBundle(serializeBundle(collectBundle(s)));
+    expect(b.items['pg:me:activity']).toBe(activity);
+
+    const other = memStorage({ 'pg:me:activity': 'stale' });
+    applyBundle(b, other);
+    expect(other.map.get('pg:me:activity')).toBe(activity);
+    applyBundle({ schema: 1, items: { 'pg:me:portfolio': portfolio } }, other);
+    expect(other.map.has('pg:me:activity')).toBe(false);
+
+    clearLocalData(s);
+    expect(s.map.has('pg:me:activity')).toBe(false);
+  });
+
+  it('opens a v2.0.0 bundle that has no activity key', () => {
+    const b = parseBundle(JSON.stringify({ schema: 1, items: { 'pg:me:portfolio': portfolio } }));
+    expect(b.items['pg:me:activity']).toBeUndefined();
+  });
+});
