@@ -50,12 +50,14 @@ Themes, not promises. Poppy picks iterations from **Now** first, and proposes mo
 columns as Rose's reviews and the owner's feedback come in.
 
 ### Now: make it easy to get started and stay current
-- **Built-in investment buddy (v2.1.0, top priority):** a chat panel inside the app that knows your
-  portfolio and answers decision questions, for invited members only. Details and the privacy
-  choice for the AI provider are in [ideas.md](ideas.md).
+- **Built-in investment buddy (v3.0.0, next week, plan approved, M1 done on `iter/v3.0.0`):** a chat
+  panel inside the app that knows your portfolio and answers decision questions, for invited members
+  only. Details and the privacy choice for the AI provider are in [ideas.md](ideas.md).
+- **Easier buy/sell updates (v2.1.0, approved, build starts 2026-12-18):** record a trade in one
+  short step, with a "Recent changes" history (including CSV imports) and undo of the last change.
+  Plan: [iterations/v2.1.0.md](iterations/v2.1.0.md).
 - **A batch of small UI polish** in one small iteration, rather than one release each.
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
-- Easier buy/sell updates: record a trade in one short step, with clear history of changes.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
 ### Next: understand the companies you own

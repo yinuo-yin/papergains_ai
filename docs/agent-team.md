@@ -70,6 +70,10 @@ iteration plan, and the owner approves it like any other change.
   `.env` files, API keys, or brokerage CSVs.
 - **Small iterations.** One feature or a small group of related fixes per iteration.
 - **Nothing reaches `main` without the owner.** Agents work on branches; the owner merges.
+- **One fixed preview address.** Every push of the current `iter/vX.Y.Z` branch is also
+  pushed to the `preview` branch, so the owner always tests at
+  papergains-ai-git-preview-yyin.vercel.app (allowed once in Firebase's authorized domains).
+  The `preview` branch is never a PR head, so GitHub's auto-delete leaves it alone.
 - **Tests must pass** (`npm test`, `npm run lint`, `npm run build`) before Rose signs off.
 - **Every user-visible change goes in the changelog.**
 

@@ -7,7 +7,7 @@ import { BrokerLinks } from './BrokerLinks';
 
 interface Props {
   onClose: () => void;
-  replaceAccount: (account: string, holdings: Holding[]) => void;
+  importAccounts: (imports: { account: string; holdings: Holding[] }[]) => void;
   existingAccounts: string[];
   onManualEntry?: () => void;
 }
@@ -57,7 +57,7 @@ const BTN_GHOST: React.CSSProperties = {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function ImportModal({ onClose, replaceAccount, existingAccounts, onManualEntry }: Props) {
+export function ImportModal({ onClose, importAccounts, existingAccounts, onManualEntry }: Props) {
   const [step, setStep]                 = useState<Step>('upload');
   const [isDragging, setIsDragging]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
@@ -160,8 +160,7 @@ export function ImportModal({ onClose, replaceAccount, existingAccounts, onManua
 
   function doImport() {
     if (!parseResult) return;
-    let totalPositions = 0;
-    let totalAccounts  = 0;
+    const imports: { account: string; holdings: Holding[] }[] = [];
     for (const acct of parseResult.accounts) {
       if (!selected.has(acct.accountNumber)) continue;
       const chosenName = names[acct.accountNumber]?.trim() || acct.suggestedName;
@@ -191,12 +190,11 @@ export function ImportModal({ onClose, replaceAccount, existingAccounts, onManua
       }
 
       const namedHoldings = holdings.map(h => ({ ...h, account: chosenName }));
-      replaceAccount(chosenName, namedHoldings);
-      totalPositions += namedHoldings.length;
-      totalAccounts++;
+      imports.push({ account: chosenName, holdings: namedHoldings });
     }
+    importAccounts(imports);
     saveDryPowder(null);
-    setSummary({ positions: totalPositions, accounts: totalAccounts });
+    setSummary({ positions: imports.reduce((n, i) => n + i.holdings.length, 0), accounts: imports.length });
     setStep('done');
   }
 

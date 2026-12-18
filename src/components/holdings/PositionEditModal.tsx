@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Holding } from '../../types';
+import { INPUT, LABEL } from './formStyles';
 
 interface Props {
   // Pre-filled when opened from a row; null when opened from "+ Quick entry"
@@ -13,28 +14,6 @@ interface Props {
 }
 
 type Mode = 'add-remove' | 'direct';
-
-const INPUT: React.CSSProperties = {
-  background: 'var(--bg-elevated)',
-  border: '1px solid var(--border)',
-  borderRadius: '6px',
-  padding: '8px 10px',
-  fontSize: '0.85rem',
-  color: 'var(--text-bright)',
-  outline: 'none',
-  fontFamily: 'var(--font-mono)',
-  width: '100%',
-  boxSizing: 'border-box',
-};
-
-const LABEL: React.CSSProperties = {
-  fontSize: '0.65rem',
-  color: 'var(--text-dim)',
-  letterSpacing: '0.07em',
-  textTransform: 'uppercase',
-  display: 'block',
-  marginBottom: '4px',
-};
 
 function fmt(n: number) {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });

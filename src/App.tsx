@@ -12,6 +12,8 @@ import { EmptyState } from './components/import/EmptyState';
 import { ImportModal } from './components/import/ImportModal';
 import { ManualEntryModal } from './components/import/ManualEntryModal';
 import { PositionEditModal } from './components/holdings/PositionEditModal';
+import { TradeModal } from './components/holdings/TradeModal';
+import { RecentChanges } from './components/holdings/RecentChanges';
 import { ChatModal } from './components/chat/ChatModal';
 import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
@@ -34,6 +36,7 @@ export default function App() {
     selectedAccount,
     setSelectedAccount,
     replaceAccount,
+    importAccounts,
     clearAccount,
     clearAllData,
     hasDemo,
@@ -42,6 +45,10 @@ export default function App() {
     deleteHoldingsByTicker,
     addSharesToHolding,
     updateHoldingByTickerAccount,
+    editHolding,
+    activity,
+    undoText,
+    undoLastChange,
     dryPowder,
     refreshQuotes,
     quotesLoading,
@@ -64,6 +71,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<SidebarTab>('portfolio');
   const [showImport, setShowImport]     = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
+  const [showTrade, setShowTrade] = useState(false);
   const [editPosition, setEditPosition] = useState<{ ticker: string | null; account: string | null } | null>(null);
   const [showChat, setShowChat]       = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -130,7 +138,7 @@ export default function App() {
         {showImport && (
           <ImportModal
             onClose={() => setShowImport(false)}
-            replaceAccount={replaceAccount}
+            importAccounts={importAccounts}
             existingAccounts={[]}
             onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
           />
@@ -219,6 +227,13 @@ export default function App() {
                         ⬇ Export
                       </button>
                       <button
+                        onClick={() => setShowTrade(true)}
+                        style={{ fontSize: '0.72rem', color: 'var(--accent)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer' }}
+                        title="Record a buy or sell"
+                      >
+                        Record buy/sell
+                      </button>
+                      <button
                         onClick={() => setEditPosition({ ticker: null, account: null })}
                         style={{ fontSize: '0.72rem', color: 'var(--text-dim)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer' }}
                         title="Add or update a position"
@@ -244,6 +259,8 @@ export default function App() {
                     earningsWindowDays={signalConfig.earningsWindowDays}
                   />
                 </div>
+
+                <RecentChanges entries={activity} undoText={undoText} onUndo={undoLastChange} />
 
                 {/* Decision board */}
                 <WatchlistZone
@@ -331,7 +348,7 @@ export default function App() {
       {showImport && (
         <ImportModal
           onClose={() => setShowImport(false)}
-          replaceAccount={replaceAccount}
+          importAccounts={importAccounts}
           existingAccounts={accounts}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />
@@ -345,6 +362,15 @@ export default function App() {
         />
       )}
 
+      {showTrade && (
+        <TradeModal
+          accounts={accounts}
+          holdings={holdings}
+          onTrade={addSharesToHolding}
+          onClose={() => setShowTrade(false)}
+        />
+      )}
+
       {editPosition !== null && (
         <PositionEditModal
           initialTicker={editPosition.ticker}
@@ -352,7 +378,7 @@ export default function App() {
           accounts={accounts}
           holdings={holdings}
           onAddShares={addSharesToHolding}
-          onDirectEdit={(ticker, account, patch) => updateHoldingByTickerAccount(ticker, account, patch)}
+          onDirectEdit={editHolding}
           onClose={() => setEditPosition(null)}
         />
       )}

@@ -12,6 +12,7 @@ export const BUNDLE_SCHEMA = 1;
 /** Keys that are backed up and synced. */
 export const VAULT_KEYS = [
   'pg:me:portfolio',       // holdings (incl. account names), cached quotes, dry powder
+  'pg:me:activity',        // "Recent changes" log (tickers and share counts, so vault only)
   'pg:me:profile',         // investment profile answers
   'pg:me:watchlist',       // buy candidates
   'pg:me:buckets',         // bucket assignments
@@ -84,7 +85,7 @@ export function clearLocalData(storage: KV = localStorage): void {
 /** True when the bundle has no holdings worth protecting. */
 export function bundleIsEmpty(b: VaultBundle): boolean {
   const p = b.items['pg:me:portfolio'];
-  if (!p) return Object.keys(b.items).length === 0;
+  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity');
   try {
     const parsed = JSON.parse(p) as { holdings?: unknown[] };
     return !parsed.holdings || parsed.holdings.length === 0;
