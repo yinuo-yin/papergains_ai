@@ -100,5 +100,9 @@ or `npx vercel dev`.
   page on a protected preview can look like an API failure; check with `curl -i` first.
 - **Passkeys are per web address.** A passkey made on the live site does not work on a preview
   address or a different domain. Passphrase and recovery key work everywhere.
+- **Recent changes** is saved under the vault key `pg:me:activity` (tickers and share counts, so it
+  is encrypted with the rest of your data and never put in a cache key or URL). It holds up to 200
+  entries and is replaced as a whole when a backup is restored. Backup `schema` stays 1: older
+  backups open without it, and older app versions ignore it. The undo snapshot is kept in memory only.
 - Redeploy after changing any env var.
 - Never commit `.env` files, API keys or real brokerage data.

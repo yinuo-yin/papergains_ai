@@ -74,3 +74,20 @@ export function cashChangeForTrade(
   const cash = (hs: Holding[]) => hs.find(h => h.assetType === 'cash' && h.account === account)?.shares ?? 0;
   return cash(applyTrade(holdings, ticker, account, deltaShares, pricePerShare, 'preview')) - cash(holdings);
 }
+
+/** Update the holding for ticker+account, or create it from the patch when there is none. */
+export function upsertHolding(holdings: Holding[], ticker: string, account: string, patch: Partial<Holding>, newId: string): Holding[] {
+  const t = ticker.toUpperCase();
+  const idx = holdings.findIndex(h => h.ticker.toUpperCase() === t && h.account === account);
+  if (idx !== -1) return holdings.map((h, i) => i === idx ? { ...h, ...patch } : h);
+  const isCash = CASH_TICKERS.includes(t);
+  return [...holdings, {
+    id: newId,
+    ticker: t,
+    account,
+    shares: patch.shares ?? 0,
+    costBasis: patch.costBasis,
+    lastPrice: isCash ? 1 : (patch.lastPrice ?? patch.costBasis ?? 0),
+    assetType: isCash ? 'cash' as const : 'stock' as const,
+  }];
+}

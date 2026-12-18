@@ -19,9 +19,15 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - "Record buy/sell": a short step (Buy or Sell, ticker, account, shares, optional price) that shows in plain words how cash in the account changes, then updates shares, average cost and cash like before. Selling more than you hold is refused with a clear message.
 - "Recent changes" list under Holdings (newest first, date and one line) for trades, edits and removals of a holding, a ticker or a whole account. Demo holdings are not logged. History is kept per device (not merged across devices), up to 200 entries.
 - New vault key `pg:me:activity` is part of backups and sync; backup `schema` stays 1, so older backups and older app versions still open.
+- CSV imports are logged with a summary such as "Fidelity import: 2 new, 1 sold out, 3 changed" (price moves alone do not count as changed).
+- "Undo last change" in Recent changes undoes the newest trade, edit, removal or import. It works only while the affected holdings still match what that change left; otherwise it says "These holdings changed since, so this can't be undone" and does nothing. Undoing removes that line from the list. Undo is not kept after a reload or a restore.
 
 ### Changed
 - The buy/sell math moved into `src/engine/trade.ts` with identical behavior; the cash tests now run against the real code.
+- Holdings updates now build on the latest list, so two updates in one moment (such as an import of several accounts) no longer overwrite each other.
+
+### Fixed
+- A backup or cloud copy that holds only a Recent changes log (no holdings) counts as empty on first sign-in, so it no longer triggers the "which copy to keep" prompt.
 
 ## [2.0.0] - 2026-12-17
 

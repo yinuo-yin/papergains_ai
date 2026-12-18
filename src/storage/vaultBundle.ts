@@ -85,7 +85,7 @@ export function clearLocalData(storage: KV = localStorage): void {
 /** True when the bundle has no holdings worth protecting. */
 export function bundleIsEmpty(b: VaultBundle): boolean {
   const p = b.items['pg:me:portfolio'];
-  if (!p) return Object.keys(b.items).length === 0;
+  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity');
   try {
     const parsed = JSON.parse(p) as { holdings?: unknown[] };
     return !parsed.holdings || parsed.holdings.length === 0;

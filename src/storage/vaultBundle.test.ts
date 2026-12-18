@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { loadActivity } from './activityStorage';
 import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
@@ -49,6 +50,7 @@ describe('vault bundle', () => {
     expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:portfolio': JSON.stringify({ holdings: [] }) } })).toBe(true);
     const b = { schema: 1 as const, items: { 'pg:me:portfolio': portfolio } };
     expect(bundleIsEmpty(b)).toBe(false);
+    expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:activity': '{}' } })).toBe(true);
     expect(summarizeBundle(b)).toEqual({ holdings: 2, accounts: 2, updatedAt: 1700000000000 });
   });
 });
@@ -74,5 +76,17 @@ describe('activity log in the bundle', () => {
   it('opens a v2.0.0 bundle that has no activity key', () => {
     const b = parseBundle(JSON.stringify({ schema: 1, items: { 'pg:me:portfolio': portfolio } }));
     expect(b.items['pg:me:activity']).toBeUndefined();
+  });
+
+  it('restore brings the log back, and nothing in it can drive an undo', () => {
+    const entry = { at: 1, text: 'Bought 1 DEMO in Test' };
+    const b = parseBundle(JSON.stringify({ schema: 1, items: { 'pg:me:portfolio': portfolio, 'pg:me:activity': activity } }));
+    const s = memStorage({ 'pg:me:activity': JSON.stringify({ v: 1, entries: [{ at: 9, text: 'newer' }] }) });
+    vi.stubGlobal('localStorage', s);
+    applyBundle(b, s);
+    expect(loadActivity()).toEqual([entry]);
+    // Entries hold text only; the undo snapshot lives in memory, so a remount after restore has none.
+    expect(Object.keys(loadActivity()[0]).sort()).toEqual(['at', 'text']);
+    vi.unstubAllGlobals();
   });
 });

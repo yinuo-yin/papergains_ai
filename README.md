@@ -33,7 +33,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 2. Click **Sign in** (header) and choose your Google account.
 3. Enter the invitation code the owner gave you (one use only).
 4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
-5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**. Prices and earnings load by themselves.
+5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade. Prices and earnings load by themselves.
 6. In **Backup & sync** (bottom of the sidebar) add a **passkey** for one-tap unlock on this device.
 7. Fill in your **Investment profile** (sidebar → ◈), then click **Chat with Claude →** to copy a structured prompt and open claude.ai.
 
@@ -41,7 +41,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 ## Backing up your data
 
-**Backup & sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings.
+**Backup & sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings. The backup also includes your **Recent changes** list (trades, edits, removals and CSV import summaries, up to 200 entries); **Undo last change** works for the newest change only and is not kept after a reload or restore.
 
 ---
 

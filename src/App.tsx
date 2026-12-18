@@ -36,6 +36,7 @@ export default function App() {
     selectedAccount,
     setSelectedAccount,
     replaceAccount,
+    importAccounts,
     clearAccount,
     clearAllData,
     hasDemo,
@@ -46,6 +47,8 @@ export default function App() {
     updateHoldingByTickerAccount,
     editHolding,
     activity,
+    undoText,
+    undoLastChange,
     dryPowder,
     refreshQuotes,
     quotesLoading,
@@ -135,7 +138,7 @@ export default function App() {
         {showImport && (
           <ImportModal
             onClose={() => setShowImport(false)}
-            replaceAccount={replaceAccount}
+            importAccounts={importAccounts}
             existingAccounts={[]}
             onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
           />
@@ -257,7 +260,7 @@ export default function App() {
                   />
                 </div>
 
-                <RecentChanges entries={activity} />
+                <RecentChanges entries={activity} undoText={undoText} onUndo={undoLastChange} />
 
                 {/* Decision board */}
                 <WatchlistZone
@@ -345,7 +348,7 @@ export default function App() {
       {showImport && (
         <ImportModal
           onClose={() => setShowImport(false)}
-          replaceAccount={replaceAccount}
+          importAccounts={importAccounts}
           existingAccounts={accounts}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />

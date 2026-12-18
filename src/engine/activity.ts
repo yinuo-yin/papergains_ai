@@ -1,3 +1,5 @@
+import type { Holding } from '../types';
+
 export const MAX_ACTIVITY = 200;
 
 export interface ActivityEntry {
@@ -29,4 +31,39 @@ export function describeAccountRemoval(account: string, count: number): string {
 /** Newest first, oldest dropped past the cap. */
 export function appendActivity(log: ActivityEntry[], entry: ActivityEntry): ActivityEntry[] {
   return [entry, ...log].slice(0, MAX_ACTIVITY);
+}
+
+export interface AccountDiff {
+  added: number;
+  soldOut: number;
+  changed: number;
+}
+
+const sameLot = (a: Holding, b: Holding) => a.shares === b.shares && a.costBasis === b.costBasis;
+
+/** What replacing an account's holdings does, matched by ticker (prices alone do not count). */
+export function diffAccount(before: Holding[], after: Holding[]): AccountDiff {
+  const old = new Map(before.map(h => [h.ticker.toUpperCase(), h]));
+  const now = new Map(after.map(h => [h.ticker.toUpperCase(), h]));
+  let added = 0, changed = 0;
+  for (const [t, h] of now) {
+    const prev = old.get(t);
+    if (!prev) added++;
+    else if (!sameLot(prev, h)) changed++;
+  }
+  return { added, soldOut: [...old.keys()].filter(t => !now.has(t)).length, changed };
+}
+
+function describeDiff({ added, soldOut, changed }: AccountDiff): string {
+  const parts = [
+    added && `${added} new`,
+    soldOut && `${soldOut} sold out`,
+    changed && `${changed} changed`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(', ') : 'no changes';
+}
+
+export function describeImport(imports: { account: string; diff: AccountDiff }[]): string {
+  if (imports.length === 1) return `${imports[0].account} import: ${describeDiff(imports[0].diff)}`;
+  return `Import: ${imports.map(i => `${i.account} ${describeDiff(i.diff)}`).join('; ')}`;
 }
