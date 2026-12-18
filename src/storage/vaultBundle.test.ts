@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadActivity } from './activityStorage';
-import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle } from './vaultBundle';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -88,5 +88,44 @@ describe('activity log in the bundle', () => {
     // Entries hold text only; the undo snapshot lives in memory, so a remount after restore has none.
     expect(Object.keys(loadActivity()[0]).sort()).toEqual(['at', 'text']);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('comparableForm', () => {
+  const ser = (p: object) => serializeBundle({ schema: 1, items: { 'pg:me:portfolio': JSON.stringify(p) } });
+  const base = { userId: 'me', holdings: [{ account: 'Z1', ticker: 'AAPL', shares: 1 }], quotes: {}, dryPowder: null, updatedAt: 1 };
+
+  it('ignores updatedAt and cached quotes', () => {
+    const later = { ...base, updatedAt: 2, quotes: { AAPL: { price: 5 } } };
+    expect(comparableForm(ser(later))).toBe(comparableForm(ser(base)));
+  });
+
+  it('still differs when holdings change', () => {
+    const edited = { ...base, holdings: [{ account: 'Z1', ticker: 'AAPL', shares: 2 }] };
+    expect(comparableForm(ser(edited))).not.toBe(comparableForm(ser(base)));
+  });
+});
+
+describe('comparableForm keeps every real edit visible', () => {
+  const mk = (items: Record<string, string>) => serializeBundle({ schema: 1, items });
+  const portfolio = (extra: object = {}) => JSON.stringify({ userId: 'me', holdings: [], quotes: {}, dryPowder: null, updatedAt: 1, ...extra });
+
+  it('differs when dry powder changes', () => {
+    expect(comparableForm(mk({ 'pg:me:portfolio': portfolio({ dryPowder: { Z1: 5 } }) })))
+      .not.toBe(comparableForm(mk({ 'pg:me:portfolio': portfolio() })));
+  });
+
+  it('differs when another synced key changes', () => {
+    const p = portfolio();
+    for (const key of ['pg:me:activity', 'pg:me:buckets', 'pg:me:watchlist', 'pg:me:thesis'] as const) {
+      expect(comparableForm(mk({ 'pg:me:portfolio': p, [key]: '[1]' })))
+        .not.toBe(comparableForm(mk({ 'pg:me:portfolio': p })));
+    }
+  });
+
+  it('copes with a bundle that has no portfolio, or unparseable text', () => {
+    const noPortfolio = mk({ 'pg:me:buckets': '{}' });
+    expect(comparableForm(noPortfolio)).toBe(noPortfolio);
+    expect(comparableForm('not json')).toBe('not json');
   });
 });

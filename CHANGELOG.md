@@ -15,6 +15,11 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-18
+
+### Fixed
+- Reloading after a CSV import no longer shows the "This browser and your cloud vault hold different data" prompt when nothing was edited. Page loads and quote refreshes no longer change the saved timestamp, and unlock ignores it.
+
 ## [2.1.0] - 2026-12-18
 
 ### Added
@@ -123,6 +128,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[2.1.1]: docs/iterations/v2.1.1.md
 [2.1.0]: docs/iterations/v2.1.0.md
 [2.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v2.0.0
 [1.2.0]: docs/iterations/v1.2.0.md

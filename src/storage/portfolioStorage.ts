@@ -34,8 +34,10 @@ export function loadHoldings(): Holding[] {
   return migrateHoldings(loadRaw()?.holdings ?? []);
 }
 
+/** Stamps `updatedAt` only when the holdings really changed (so a reload alone never counts as an edit). */
 export function saveHoldings(holdings: Holding[]): void {
   const existing = loadRaw();
+  if (existing && JSON.stringify(existing.holdings) === JSON.stringify(holdings)) return;
   saveRaw({
     userId:    USER_ID,
     holdings,
@@ -60,6 +62,7 @@ export function clearAccount(account: string): Holding[] {
   return remaining;
 }
 
+// Quotes and dry powder are not holdings edits, so they keep `updatedAt` (it means "holdings changed").
 // ── Quotes ────────────────────────────────────────────────────────────────────
 
 export function loadQuotes(): Record<string, Quote> {
@@ -73,7 +76,7 @@ export function saveQuotes(quotes: Record<string, Quote>): void {
     holdings:  existing?.holdings ?? [],
     quotes,
     dryPowder: existing?.dryPowder ?? null,
-    updatedAt: Date.now(),
+    updatedAt: existing?.updatedAt ?? Date.now(),
   });
 }
 
@@ -90,7 +93,7 @@ export function saveDryPowder(amount: Record<string, number> | null): void {
     holdings:  existing?.holdings ?? [],
     quotes:    existing?.quotes ?? {},
     dryPowder: amount,
-    updatedAt: Date.now(),
+    updatedAt: existing?.updatedAt ?? Date.now(),
   });
 }
 
