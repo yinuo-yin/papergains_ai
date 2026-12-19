@@ -15,6 +15,14 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- Rename an account from its tab (hover, then the pencil). Empty, over-40-character and duplicate names are refused. All holdings and the selected tab follow the new name, and the investment profile answers for that account move with it. Demo-only accounts have no Rename.
+- Renames show in Recent changes ("Renamed X to Y") and can be undone as the last change; undo refuses if the account was changed since.
+- Importing a file that uses an account's old name pre-fills the renamed account, so it updates instead of creating a duplicate. This uses a new synced key, `pg:me:account-aliases` (names only; backup `schema` stays 1).
+
+### Fixed
+- The "can't be undone" message in Recent changes now disappears when the log changes.
+
 ## [2.1.1] - 2026-12-18
 
 ### Fixed

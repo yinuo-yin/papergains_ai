@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import {
   diffAccount, describeImport,
-  MAX_ACTIVITY, appendActivity, describeTrade, describeEdit, describeRemoval, describeAccountRemoval,
+  MAX_ACTIVITY, appendActivity, describeTrade, describeEdit, describeRemoval, describeAccountRemoval, describeRename,
 } from './activity';
 
 describe('activity text', () => {
@@ -16,6 +16,7 @@ describe('activity text', () => {
     expect(describeRemoval('ko', 'Taxable')).toBe('Removed KO from Taxable');
     expect(describeRemoval('ko', null)).toBe('Removed KO from all accounts');
     expect(describeAccountRemoval('Roth IRA', 1)).toBe('Removed account Roth IRA (1 holding)');
+    expect(describeRename('Individual - TOD', 'Taxable')).toBe('Renamed Individual - TOD to Taxable');
     expect(describeAccountRemoval('Taxable', 5)).toBe('Removed account Taxable (5 holdings)');
   });
 });

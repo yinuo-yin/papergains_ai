@@ -9,11 +9,12 @@ interface Props {
 }
 
 export function RecentChanges({ entries, undoText, onUndo }: Props) {
-  const [blocked, setBlocked] = useState<string | null>(null);
+  // Tied to the log it was shown for, so any later log change (a new entry or an undo) hides it.
+  const [blocked, setBlocked] = useState<{ message: string; log: ActivityEntry[] } | null>(null);
 
   function undo() {
     const result = onUndo();
-    setBlocked(result.ok ? null : result.message);
+    setBlocked(result.ok ? null : { message: result.message, log: entries });
   }
 
   return (
@@ -30,12 +31,12 @@ export function RecentChanges({ entries, undoText, onUndo }: Props) {
           </button>
         )}
       </div>
-      {blocked && (
-        <p style={{ margin: 0, padding: '10px 16px', fontSize: '0.78rem', color: 'var(--loss)' }}>{blocked}</p>
+      {blocked?.log === entries && (
+        <p style={{ margin: 0, padding: '10px 16px', fontSize: '0.78rem', color: 'var(--loss)' }}>{blocked.message}</p>
       )}
       {entries.length === 0 ? (
         <p style={{ margin: 0, padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-dim)' }}>
-          Trades, edits, removals and imports show up here.
+          Trades, edits, removals, renames and imports show up here.
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: '260px', overflowY: 'auto' }}>

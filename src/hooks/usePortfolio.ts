@@ -14,14 +14,18 @@ import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
 import { applyTrade, upsertHolding } from '../engine/trade';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
 import {
-  appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval,
+  appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename,
   type ActivityEntry,
 } from '../engine/activity';
 import { loadActivity, saveActivity, clearActivity } from '../storage/activityStorage';
+import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
+import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
 
 const newId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-export type UndoResult = { ok: true } | { ok: false; message: string };
+/** `renamed` is set when the undo reversed a rename, so other per-account data can follow. */
+export type UndoResult = { ok: true; renamed?: { from: string; to: string } } | { ok: false; message: string };
+export type RenameResult = { ok: true } | { ok: false; message: string };
 
 export const UNDO_BLOCKED = "These holdings changed since, so this can't be undone.";
 
@@ -29,6 +33,7 @@ interface LastChange {
   at: number;
   text: string;
   snapshot: ChangeSnapshot;
+  rename?: { from: string; to: string; aliasesBefore: AccountAliases };
 }
 
 export type AccountFilter = 'all' | string;
@@ -51,6 +56,7 @@ export interface UsePortfolioReturn {
   editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
   clearAccount: (account: string) => void;
+  renameAccount: (from: string, to: string) => RenameResult;
   clearAllData: () => void;
   activity: ActivityEntry[];
   undoText: string | null;
@@ -184,14 +190,14 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [holdings, quotes, hasMarketData, refreshQuotes]);
 
   // Demo holdings are made-up, so changes to them are not logged (text null).
-  const recordChange = useCallback((text: string | null, update: (prev: Holding[]) => Holding[]) => {
+  const recordChange = useCallback((text: string | null, update: (prev: Holding[]) => Holding[], rename?: LastChange['rename']) => {
     const { prev, next } = commit(update);
     if (!text || next === prev) return;
     const at = Date.now();
     const log = appendActivity(loadActivity(), { at, text });
     saveActivity(log);
     setActivity(log);
-    setLastChange({ at, text, snapshot: snapshotChange(prev, next) });
+    setLastChange({ at, text, snapshot: snapshotChange(prev, next), rename });
   }, [commit]);
 
   const addHolding = useCallback((h: Holding) => {
@@ -253,6 +259,20 @@ export function usePortfolio(): UsePortfolioReturn {
     setSelectedAccountRaw(prev => (prev === account ? 'all' : prev));
   }, [recordChange]);
 
+  const renameAccount = useCallback((from: string, to: string): RenameResult => {
+    const name = to.trim();
+    const message = checkAccountName(name, from, [...new Set(holdingsRef.current.map(h => h.account))]);
+    if (message) return { ok: false, message };
+    if (name === from) return { ok: true };
+    const rows = holdingsRef.current.filter(h => h.account === from);
+    if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: "Demo accounts can't be renamed." };
+    const aliasesBefore = loadAccountAliases();
+    saveAccountAliases(addAlias(aliasesBefore, from, name));
+    recordChange(describeRename(from, name), prev => prev.map(h => (h.account === from ? { ...h, account: name } : h)), { from, to: name, aliasesBefore });
+    setSelectedAccountRaw(prev => (prev === from ? name : prev));
+    return { ok: true };
+  }, [recordChange]);
+
   const undoLastChange = useCallback((): UndoResult => {
     if (!lastChange) return { ok: false, message: 'Nothing to undo.' };
     if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: UNDO_BLOCKED };
@@ -261,7 +281,11 @@ export function usePortfolio(): UsePortfolioReturn {
     saveActivity(log);
     setActivity(log);
     setLastChange(null);
-    return { ok: true };
+    const { rename } = lastChange;
+    if (!rename) return { ok: true };
+    saveAccountAliases(rename.aliasesBefore);
+    setSelectedAccountRaw(prev => (prev === rename.to ? rename.from : prev));
+    return { ok: true, renamed: { from: rename.to, to: rename.from } };
   }, [commit, lastChange]);
 
   const loadDemo = useCallback(() => {
@@ -279,6 +303,7 @@ export function usePortfolio(): UsePortfolioReturn {
   const clearAllData = useCallback(() => {
     clearAll();
     clearActivity();
+    clearAccountAliases();
     window.location.reload();
   }, []);
 
@@ -287,7 +312,7 @@ export function usePortfolio(): UsePortfolioReturn {
     selectedAccount, setSelectedAccount,
     addHolding, replaceAccount, importAccounts, deleteHolding, deleteHoldingsByTicker,
     addSharesToHolding, updateHoldingByTickerAccount, editHolding, updateHolding,
-    clearAccount, clearAllData, activity, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
+    clearAccount, renameAccount, clearAllData, activity, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,
     finnhubKey, hasMarketData, setFinnhubKey,

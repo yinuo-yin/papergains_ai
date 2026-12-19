@@ -28,6 +28,10 @@ export function describeAccountRemoval(account: string, count: number): string {
   return `Removed account ${account} (${count} ${count === 1 ? 'holding' : 'holdings'})`;
 }
 
+export function describeRename(from: string, to: string): string {
+  return `Renamed ${from} to ${to}`;
+}
+
 /** Newest first, oldest dropped past the cap. */
 export function appendActivity(log: ActivityEntry[], entry: ActivityEntry): ActivityEntry[] {
   return [entry, ...log].slice(0, MAX_ACTIVITY);
