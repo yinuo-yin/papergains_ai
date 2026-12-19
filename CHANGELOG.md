@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-19
+
 ### Added
 - Rename an account from its tab (hover, then the pencil). Empty, over-40-character and duplicate names are refused. All holdings and the selected tab follow the new name, and the investment profile answers for that account move with it. Demo-only accounts have no Rename.
 - Renames show in Recent changes ("Renamed X to Y") and can be undone as the last change; undo refuses if the account was changed since.
@@ -136,6 +138,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[2.2.0]: docs/iterations/v2.2.0.md
 [2.1.1]: docs/iterations/v2.1.1.md
 [2.1.0]: docs/iterations/v2.1.0.md
 [2.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v2.0.0
