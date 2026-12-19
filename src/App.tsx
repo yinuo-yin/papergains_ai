@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadUsername, saveUsername } from './storage/userStorage';
 import { exportHoldingsToCsv } from './utils/exportCsv';
-import { usePortfolio } from './hooks/usePortfolio';
+import { usePortfolio, type UndoResult } from './hooks/usePortfolio';
 import { useProfile } from './hooks/useProfile';
 import { buildSnapshot } from './engine/calc';
 import { Sidebar, type SidebarTab } from './components/layout/Sidebar';
@@ -19,7 +19,7 @@ import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
 import { WatchlistZone } from './components/watchlist/WatchlistZone';
 import { useWatchlist } from './hooks/useWatchlist';
-import { demoOnlyTickers } from './data/seed';
+import { demoOnlyTickers, isDemoHolding } from './data/seed';
 import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
 import { useEarnings } from './hooks/useEarnings';
@@ -38,6 +38,7 @@ export default function App() {
     replaceAccount,
     importAccounts,
     clearAccount,
+    renameAccount,
     clearAllData,
     hasDemo,
     loadDemo,
@@ -59,8 +60,26 @@ export default function App() {
     setFinnhubKey,
   } = usePortfolio();
 
-  const { profile, updateGlobal, updateAccount } = useProfile();
+  const { profile, updateGlobal, updateAccount, renameAccount: renameProfileAccount } = useProfile();
   const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
+
+  const renamableAccounts = useMemo(
+    () => accounts.filter(a => holdings.some(h => h.account === a && !isDemoHolding(h))),
+    [accounts, holdings],
+  );
+
+  function handleRename(from: string, to: string): string | null {
+    const result = renameAccount(from, to);
+    if (!result.ok) return result.message;
+    renameProfileAccount(from, to.trim());
+    return null;
+  }
+
+  function handleUndo(): UndoResult {
+    const result = undoLastChange();
+    if (result.ok && result.renamed) renameProfileAccount(result.renamed.from, result.renamed.to);
+    return result;
+  }
 
   function handleClearDemo() {
     demoOnlyTickers(holdings).forEach(t => setBucket(t, null));
@@ -171,6 +190,8 @@ export default function App() {
             allValue={displayAllSnapshot.totalValue}
             accountValues={accountValues}
             onClearAccount={clearAccount}
+            renamableAccounts={renamableAccounts}
+            onRenameAccount={handleRename}
             onClearAll={() => setConfirmClearAll(true)}
             onAddAccount={() => setShowImport(true)}
             onEditProfile={() => setShowProfile(true)}
@@ -260,7 +281,7 @@ export default function App() {
                   />
                 </div>
 
-                <RecentChanges entries={activity} undoText={undoText} onUndo={undoLastChange} />
+                <RecentChanges entries={activity} undoText={undoText} onUndo={handleUndo} />
 
                 {/* Decision board */}
                 <WatchlistZone

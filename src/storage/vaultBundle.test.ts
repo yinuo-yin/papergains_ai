@@ -50,8 +50,36 @@ describe('vault bundle', () => {
     expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:portfolio': JSON.stringify({ holdings: [] }) } })).toBe(true);
     const b = { schema: 1 as const, items: { 'pg:me:portfolio': portfolio } };
     expect(bundleIsEmpty(b)).toBe(false);
-    expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:activity': '{}' } })).toBe(true);
+    expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:activity': '{}', 'pg:me:account-aliases': '{}' } })).toBe(true);
     expect(summarizeBundle(b)).toEqual({ holdings: 2, accounts: 2, updatedAt: 1700000000000 });
+  });
+});
+
+describe('account aliases in the bundle', () => {
+  const aliases = JSON.stringify({ v: 1, aliases: { Old: 'Taxable' } });
+
+  it('syncs, is replaced on restore and is removed on forget', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:account-aliases': aliases });
+    const b = collectBundle(s);
+    expect(b.items['pg:me:account-aliases']).toBe(aliases);
+    const other = memStorage({ 'pg:me:account-aliases': 'stale' });
+    applyBundle(b, other);
+    expect(other.map.get('pg:me:account-aliases')).toBe(aliases);
+    applyBundle({ schema: 1, items: { 'pg:me:portfolio': portfolio } }, other);
+    expect(other.map.has('pg:me:account-aliases')).toBe(false);
+    clearLocalData(s);
+    expect(s.map.has('pg:me:account-aliases')).toBe(false);
+  });
+
+  it('opens a v2.1.x bundle that has no alias key', () => {
+    const b = parseBundle(JSON.stringify({ schema: 1, items: { 'pg:me:portfolio': portfolio } }));
+    expect(b.items['pg:me:account-aliases']).toBeUndefined();
+  });
+
+  it('a changed alias counts as a real difference between devices', () => {
+    const mk = (items: Record<string, string>) => serializeBundle({ schema: 1, items });
+    expect(comparableForm(mk({ 'pg:me:portfolio': portfolio, 'pg:me:account-aliases': aliases })))
+      .not.toBe(comparableForm(mk({ 'pg:me:portfolio': portfolio })));
   });
 });
 

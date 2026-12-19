@@ -52,6 +52,30 @@ describe('undo snapshot', () => {
   });
 });
 
+describe('undo of a rename', () => {
+  const rename = (rows: Holding[]) => rows.map(r => ({ ...r, account: 'Taxable' }));
+
+  it('moves every row back to the old account', () => {
+    const next = rename(start);
+    const snap = snapshotChange(start, next);
+    expect(canUndo(next, snap)).toBe(true);
+    expect(undoChange(next, snap)).toEqual(expect.arrayContaining(start));
+    expect(undoChange(next, snap)).toHaveLength(start.length);
+  });
+
+  it('refuses after the renamed account was edited', () => {
+    const next = rename(start);
+    const snap = snapshotChange(start, next);
+    expect(canUndo(upsertHolding(next, 'AAA', 'Taxable', { shares: 99 }, 'x'), snap)).toBe(false);
+  });
+
+  it('refuses when a holding was added under the old name', () => {
+    const next = rename(start);
+    const snap = snapshotChange(start, next);
+    expect(canUndo([...next, row('late', 'AAA', 1)], snap)).toBe(false);
+  });
+});
+
 describe('upsertHolding', () => {
   it('patches an existing row and creates a missing one', () => {
     expect(upsertHolding(start, 'aaa', 'Test', { shares: 2 }, 'x')[1].shares).toBe(2);

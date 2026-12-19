@@ -3,6 +3,8 @@ import type { Holding } from '../../types';
 import { parseFidelityCSV, type FidelityParseResult } from '../../parsers/fidelity';
 import { isPaperGainsCSV, parsePaperGainsCSV } from '../../parsers/papergains';
 import { saveDryPowder } from '../../storage/portfolioStorage';
+import { loadAccountAliases } from '../../storage/accountAliasStorage';
+import { resolveAlias } from '../../engine/accountNames';
 import { BrokerLinks } from './BrokerLinks';
 
 interface Props {
@@ -97,10 +99,11 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
         setError('No positions found. Make sure this is a Fidelity positions export or a papergains backup CSV.');
         return;
       }
+      const aliases = loadAccountAliases();
       setIsBackup(backup);
       setParseResult(result);
       setSelected(new Set(result.accounts.map(a => a.accountNumber)));
-      setNames(Object.fromEntries(result.accounts.map(a => [a.accountNumber, a.suggestedName])));
+      setNames(Object.fromEntries(result.accounts.map(a => [a.accountNumber, resolveAlias(a.suggestedName, aliases, existingAccounts)])));
       setStep('select');
     };
     reader.readAsText(file);
