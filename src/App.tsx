@@ -66,7 +66,10 @@ export default function App() {
   const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
   const heldTickers = useMemo(() => new Set(holdings.map(h => h.ticker.toUpperCase())), [holdings]);
   const [openedAt] = useState(Date.now);
-  const holdingsQuotesSettled = !quotesLoading && (quotesError !== null || tickersNeedingQuotes(holdings, quotes, openedAt).length === 0);
+  // Settled = a quote load has finished (even one that fetched nothing, as when signed out), or none is needed.
+  const [quotesTried, setQuotesTried] = useState(false);
+  if (quotesLoading && !quotesTried) setQuotesTried(true);
+  const holdingsQuotesSettled = !quotesLoading && (quotesTried || tickersNeedingQuotes(holdings, quotes, openedAt).length === 0);
   const watch = useWatchData(watchItems, heldTickers, finnhubKey, hasMarketData, holdingsQuotesSettled);
 
   const renamableAccounts = useMemo(
