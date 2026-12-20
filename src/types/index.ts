@@ -236,3 +236,14 @@ export interface TickerEarnings {
   analyst: AnalystTrend[];        // newest → oldest
   analystFetchedAt: number | null;
 }
+
+/** Cached market data for a watched ticker. Never stored in the portfolio. */
+export interface WatchData {
+  ticker: string;
+  name?: string;
+  price: number;
+  changePct: number;
+  low52?: number;
+  high52?: number;
+  fetchedAt: number;   // unix ms; freshness is judged on this, not on the quote's own timestamp
+}

@@ -40,7 +40,7 @@ describe('vault bundle', () => {
   });
 
   it('clearLocalData removes all app keys', () => {
-    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:earnings-v2': '{}', 'pg:draft:manual-entry': '{}', 'x': '1' });
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:earnings-v2': '{}', 'pg:me:watch-data': '{}', 'pg:draft:manual-entry': '{}', 'x': '1' });
     clearLocalData(s);
     expect([...s.map.keys()]).toEqual(['x']);
   });

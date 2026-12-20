@@ -15,6 +15,12 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- Watched tickers now show price, today's change, company name and a 52-week bar with plain words ("near its yearly low") in the Add Watch column, marked "Watching". They load on open when missing or older than 15 minutes (once per ticker per session) and with Refresh. A watched ticker you also hold shows "Held" and is not fetched.
+- Watching is capped at 15 tickers, with a message at the cap.
+- Watch prices load only after holdings quotes, in batches of 5, at most 20 calls a minute. A busy answer (429) stops loading with "try again in a minute". Signed out, demo tickers load and others show "Sign in for live prices".
+- Watch data is cache only, in its own key `pg:me:watch-data`: not synced, not in the portfolio, cleared by Forget and Clear all data.
+
 ## [2.2.0] - 2026-12-19
 
 ### Added

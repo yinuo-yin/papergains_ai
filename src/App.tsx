@@ -19,6 +19,8 @@ import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
 import { WatchlistZone } from './components/watchlist/WatchlistZone';
 import { useWatchlist } from './hooks/useWatchlist';
+import { useWatchData } from './hooks/useWatchData';
+import { tickersNeedingQuotes } from './engine/quotes';
 import { demoOnlyTickers, isDemoHolding } from './data/seed';
 import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
@@ -62,6 +64,10 @@ export default function App() {
 
   const { profile, updateGlobal, updateAccount, renameAccount: renameProfileAccount } = useProfile();
   const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
+  const heldTickers = useMemo(() => new Set(holdings.map(h => h.ticker.toUpperCase())), [holdings]);
+  const [openedAt] = useState(Date.now);
+  const holdingsQuotesSettled = !quotesLoading && (quotesError !== null || tickersNeedingQuotes(holdings, quotes, openedAt).length === 0);
+  const watch = useWatchData(watchItems, heldTickers, finnhubKey, hasMarketData, holdingsQuotesSettled);
 
   const renamableAccounts = useMemo(
     () => accounts.filter(a => holdings.some(h => h.account === a && !isDemoHolding(h))),
@@ -224,7 +230,7 @@ export default function App() {
             quotesError={quotesError}
             quotesAsOf={quotesAsOf}
             hasApiKey={hasMarketData}
-            onRefresh={refreshQuotes}
+            onRefresh={() => { void refreshQuotes().then(watch.refresh); }}
             onOpenApiKey={() => setShowApiKey(true)}
           />
 
@@ -287,6 +293,7 @@ export default function App() {
                 <WatchlistZone
                   positions={displaySnapshot.positions}
                   watchItems={watchItems}
+                  watch={watch}
                   buckets={buckets}
                   onSetBucket={setBucket}
                   onAddWatchItem={addWatchItem}
