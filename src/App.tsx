@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { loadUsername, saveUsername } from './storage/userStorage';
 import { exportHoldingsToCsv } from './utils/exportCsv';
-import { usePortfolio } from './hooks/usePortfolio';
+import { usePortfolio, type UndoResult } from './hooks/usePortfolio';
 import { useProfile } from './hooks/useProfile';
 import { buildSnapshot } from './engine/calc';
 import { Sidebar, type SidebarTab } from './components/layout/Sidebar';
@@ -12,15 +12,21 @@ import { EmptyState } from './components/import/EmptyState';
 import { ImportModal } from './components/import/ImportModal';
 import { ManualEntryModal } from './components/import/ManualEntryModal';
 import { PositionEditModal } from './components/holdings/PositionEditModal';
+import { TradeModal } from './components/holdings/TradeModal';
+import { RecentChanges } from './components/holdings/RecentChanges';
 import { ChatModal } from './components/chat/ChatModal';
 import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
 import { WatchlistZone } from './components/watchlist/WatchlistZone';
 import { useWatchlist } from './hooks/useWatchlist';
-import { demoOnlyTickers } from './data/seed';
+import { useWatchData } from './hooks/useWatchData';
+import { tickersNeedingQuotes } from './engine/quotes';
+import { demoOnlyTickers, isDemoHolding } from './data/seed';
 import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
-import { useEarnings } from './hooks/useEarnings';
+import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
+import { useWatchSignals } from './hooks/useWatchSignals';
+import { WatchSignals } from './components/signals/WatchSignals';
 import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
 
@@ -34,7 +40,9 @@ export default function App() {
     selectedAccount,
     setSelectedAccount,
     replaceAccount,
+    importAccounts,
     clearAccount,
+    renameAccount,
     clearAllData,
     hasDemo,
     loadDemo,
@@ -42,6 +50,10 @@ export default function App() {
     deleteHoldingsByTicker,
     addSharesToHolding,
     updateHoldingByTickerAccount,
+    editHolding,
+    activity,
+    undoText,
+    undoLastChange,
     dryPowder,
     refreshQuotes,
     quotesLoading,
@@ -52,8 +64,33 @@ export default function App() {
     setFinnhubKey,
   } = usePortfolio();
 
-  const { profile, updateGlobal, updateAccount } = useProfile();
+  const { profile, updateGlobal, updateAccount, renameAccount: renameProfileAccount } = useProfile();
   const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
+  const heldTickers = useMemo(() => new Set(holdings.map(h => h.ticker.toUpperCase())), [holdings]);
+  const [openedAt] = useState(Date.now);
+  // Settled = a quote load has finished (even one that fetched nothing, as when signed out), or none is needed.
+  const [quotesTried, setQuotesTried] = useState(false);
+  if (quotesLoading && !quotesTried) setQuotesTried(true);
+  const holdingsQuotesSettled = !quotesLoading && (quotesTried || tickersNeedingQuotes(holdings, quotes, openedAt).length === 0);
+  const watch = useWatchData(watchItems, heldTickers, finnhubKey, hasMarketData, holdingsQuotesSettled);
+
+  const renamableAccounts = useMemo(
+    () => accounts.filter(a => holdings.some(h => h.account === a && !isDemoHolding(h))),
+    [accounts, holdings],
+  );
+
+  function handleRename(from: string, to: string): string | null {
+    const result = renameAccount(from, to);
+    if (!result.ok) return result.message;
+    renameProfileAccount(from, to.trim());
+    return null;
+  }
+
+  function handleUndo(): UndoResult {
+    const result = undoLastChange();
+    if (result.ok && result.renamed) renameProfileAccount(result.renamed.from, result.renamed.to);
+    return result;
+  }
 
   function handleClearDemo() {
     demoOnlyTickers(holdings).forEach(t => setBucket(t, null));
@@ -64,6 +101,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<SidebarTab>('portfolio');
   const [showImport, setShowImport]     = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
+  const [showTrade, setShowTrade] = useState(false);
   const [editPosition, setEditPosition] = useState<{ ticker: string | null; account: string | null } | null>(null);
   const [showChat, setShowChat]       = useState(false);
   const [showProfile, setShowProfile] = useState(false);
@@ -100,6 +138,25 @@ export default function App() {
     if (activeTab === 'earnings' && hasMarketData) void refreshEarnings(false, true);
   }, [activeTab, hasMarketData, refreshEarnings]);
 
+  // Watched tickers' earnings load after holdings earnings and watch prices, on the watch limiter.
+  const watchEarningsTickers = useMemo(
+    () => watch.tickers.filter(t => !watch.signInTickers.includes(t)),
+    [watch.tickers, watch.signInTickers],
+  );
+  const watchEarnings = useWatchEarnings(watchEarningsTickers, finnhubKey);
+  const refreshWatchEarnings = watchEarnings.refresh;
+  useEffect(() => {
+    if (activeTab === 'earnings' && hasMarketData && holdingsQuotesSettled && !earnings.loading && !watch.progress) {
+      void refreshWatchEarnings(false, true);
+    }
+  }, [activeTab, hasMarketData, holdingsQuotesSettled, earnings.loading, watch.progress, refreshWatchEarnings]);
+
+  const watchNames = useMemo(
+    () => Object.fromEntries(Object.values(watch.data).map(d => [d.ticker, d.name])),
+    [watch.data],
+  );
+  const watchSignals = useWatchSignals(watch.tickers, watch.data, watchEarnings.entries, signalConfig, activeTab === 'analytics');
+
   // Days until next report, per ticker, for the holdings-table badge
   const earningsDays = useMemo(() => {
     const today = localISODate();
@@ -130,7 +187,7 @@ export default function App() {
         {showImport && (
           <ImportModal
             onClose={() => setShowImport(false)}
-            replaceAccount={replaceAccount}
+            importAccounts={importAccounts}
             existingAccounts={[]}
             onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
           />
@@ -163,6 +220,8 @@ export default function App() {
             allValue={displayAllSnapshot.totalValue}
             accountValues={accountValues}
             onClearAccount={clearAccount}
+            renamableAccounts={renamableAccounts}
+            onRenameAccount={handleRename}
             onClearAll={() => setConfirmClearAll(true)}
             onAddAccount={() => setShowImport(true)}
             onEditProfile={() => setShowProfile(true)}
@@ -195,7 +254,7 @@ export default function App() {
             quotesError={quotesError}
             quotesAsOf={quotesAsOf}
             hasApiKey={hasMarketData}
-            onRefresh={refreshQuotes}
+            onRefresh={() => { void refreshQuotes().then(watch.refresh); }}
             onOpenApiKey={() => setShowApiKey(true)}
           />
 
@@ -217,6 +276,13 @@ export default function App() {
                         title="Download all holdings as CSV"
                       >
                         ⬇ Export
+                      </button>
+                      <button
+                        onClick={() => setShowTrade(true)}
+                        style={{ fontSize: '0.72rem', color: 'var(--accent)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: 'pointer' }}
+                        title="Record a buy or sell"
+                      >
+                        Record buy/sell
                       </button>
                       <button
                         onClick={() => setEditPosition({ ticker: null, account: null })}
@@ -245,10 +311,13 @@ export default function App() {
                   />
                 </div>
 
+                <RecentChanges entries={activity} undoText={undoText} onUndo={handleUndo} />
+
                 {/* Decision board */}
                 <WatchlistZone
                   positions={displaySnapshot.positions}
                   watchItems={watchItems}
+                  watch={watch}
                   buckets={buckets}
                   onSetBucket={setBucket}
                   onAddWatchItem={addWatchItem}
@@ -269,6 +338,15 @@ export default function App() {
                 error={earnings.error}
                 lastUpdated={earnings.lastUpdated}
                 hasApiKey={hasMarketData}
+                watch={{
+                  tickers: watchEarningsTickers,
+                  entries: watchEarnings.entries,
+                  names: watchNames,
+                  loading: watchEarnings.loading,
+                  progress: watchEarnings.progress,
+                  error: watchEarnings.error,
+                  onRetry: () => { void watchEarnings.retryFailed(); },
+                }}
                 onRefresh={force => { void earnings.refresh(force); }}
                 onRetry={() => { void earnings.retryFailed(); }}
               />
@@ -296,6 +374,8 @@ export default function App() {
                     pos.accounts.forEach(a => updateHoldingByTickerAccount(ticker, a.account, { assetType: type }));
                   }}
                 />
+
+                <WatchSignals tickers={watch.tickers} data={watch.data} signals={watchSignals} config={signalConfig} />
 
                 {/* Concentration */}
                 <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
@@ -331,7 +411,7 @@ export default function App() {
       {showImport && (
         <ImportModal
           onClose={() => setShowImport(false)}
-          replaceAccount={replaceAccount}
+          importAccounts={importAccounts}
           existingAccounts={accounts}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />
@@ -345,6 +425,15 @@ export default function App() {
         />
       )}
 
+      {showTrade && (
+        <TradeModal
+          accounts={accounts}
+          holdings={holdings}
+          onTrade={addSharesToHolding}
+          onClose={() => setShowTrade(false)}
+        />
+      )}
+
       {editPosition !== null && (
         <PositionEditModal
           initialTicker={editPosition.ticker}
@@ -352,7 +441,7 @@ export default function App() {
           accounts={accounts}
           holdings={holdings}
           onAddShares={addSharesToHolding}
-          onDirectEdit={(ticker, account, patch) => updateHoldingByTickerAccount(ticker, account, patch)}
+          onDirectEdit={editHolding}
           onClose={() => setEditPosition(null)}
         />
       )}

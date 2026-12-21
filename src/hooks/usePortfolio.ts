@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Holding, Quote, PortfolioSnapshot } from '../types';
 import {
   loadHoldings, saveHoldings, loadQuotes, saveQuotes,
-  replaceAccountHoldings, clearAccount as storeClearAccount,
   loadDryPowder, clearAll,
 } from '../storage/portfolioStorage';
 import { loadFinnhubKey, saveFinnhubKey } from '../storage/apiKeyStorage';
@@ -12,6 +11,32 @@ import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
+import { applyTrade, upsertHolding } from '../engine/trade';
+import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
+import {
+  appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename,
+  type ActivityEntry,
+} from '../engine/activity';
+import { loadActivity, saveActivity, clearActivity } from '../storage/activityStorage';
+import { clearWatchItems } from '../storage/watchlistStorage';
+import { clearWatchData } from '../storage/watchDataStorage';
+import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
+import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
+
+const newId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+/** `renamed` is set when the undo reversed a rename, so other per-account data can follow. */
+export type UndoResult = { ok: true; renamed?: { from: string; to: string } } | { ok: false; message: string };
+export type RenameResult = { ok: true } | { ok: false; message: string };
+
+export const UNDO_BLOCKED = "These holdings changed since, so this can't be undone.";
+
+interface LastChange {
+  at: number;
+  text: string;
+  snapshot: ChangeSnapshot;
+  rename?: { from: string; to: string; aliasesBefore: AccountAliases };
+}
 
 export type AccountFilter = 'all' | string;
 
@@ -25,13 +50,19 @@ export interface UsePortfolioReturn {
   setSelectedAccount: (a: AccountFilter) => void;
   addHolding: (h: Holding) => void;
   replaceAccount: (account: string, holdings: Holding[]) => void;
+  importAccounts: (imports: { account: string; holdings: Holding[] }[]) => void;
   deleteHolding: (id: string) => void;
   deleteHoldingsByTicker: (ticker: string, account: string | null) => void;
   addSharesToHolding: (ticker: string, account: string, deltaShares: number, pricePerShare: number) => void;
   updateHoldingByTickerAccount: (ticker: string, account: string, patch: Partial<Holding>) => void;
+  editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
   clearAccount: (account: string) => void;
+  renameAccount: (from: string, to: string) => RenameResult;
   clearAllData: () => void;
+  activity: ActivityEntry[];
+  undoText: string | null;
+  undoLastChange: () => UndoResult;
   hasDemo: boolean;
   loadDemo: () => void;
   clearDemo: () => void;
@@ -48,6 +79,9 @@ export interface UsePortfolioReturn {
 
 export function usePortfolio(): UsePortfolioReturn {
   const [holdings, setHoldings]   = useState<Holding[]>(() => loadHoldings());
+  const [activity, setActivity] = useState<ActivityEntry[]>(() => loadActivity());
+  // Not saved: a restore or reload starts without undo, so it can never roll back across one.
+  const [lastChange, setLastChange] = useState<LastChange | null>(null);
   const [quotes, setQuotes]       = useState<Record<string, Quote>>(() => loadQuotes());
   const [selectedAccount, setSelectedAccountRaw] = useState<AccountFilter>('all');
   const [dryPowder]               = useState<Record<string, number> | null>(() => loadDryPowder());
@@ -59,6 +93,16 @@ export function usePortfolio(): UsePortfolioReturn {
   useEffect(() => {
     saveHoldings(holdings);
   }, [holdings]);
+
+  // Always the newest list, so two updates in one tick both build on each other.
+  const holdingsRef = useRef(holdings);
+  const commit = useCallback((update: (prev: Holding[]) => Holding[]): { prev: Holding[]; next: Holding[] } => {
+    const prev = holdingsRef.current;
+    const next = update(prev);
+    holdingsRef.current = next;
+    setHoldings(next);
+    return { prev, next };
+  }, []);
 
   const accounts = useMemo(
     () => [...new Set(holdings.map(h => h.account))].sort(),
@@ -118,7 +162,7 @@ export function usePortfolio(): UsePortfolioReturn {
 
       // Batch-update names for holdings that now have one
       if (Object.keys(fetchedNames).length > 0) {
-        setHoldings(prev => prev.map(h => {
+        commit(prev => prev.map(h => {
           const name = fetchedNames[h.ticker.toUpperCase()];
           return name && !h.name ? { ...h, name } : h;
         }));
@@ -134,7 +178,7 @@ export function usePortfolio(): UsePortfolioReturn {
       quotesInFlight.current = false;
       setQuotesLoading(false);
     }
-  }, [finnhubKey, hasMarketData, holdings]);
+  }, [commit, finnhubKey, hasMarketData, holdings]);
 
   // Load missing or stale quotes without a Refresh click (app open, demo, import). Each ticker is
   // tried once per session so a failing ticker cannot cause a retry loop.
@@ -147,108 +191,104 @@ export function usePortfolio(): UsePortfolioReturn {
     void refreshQuotes();
   }, [holdings, quotes, hasMarketData, refreshQuotes]);
 
+  // Demo holdings are made-up, so changes to them are not logged (text null).
+  const recordChange = useCallback((text: string | null, update: (prev: Holding[]) => Holding[], rename?: LastChange['rename']) => {
+    const { prev, next } = commit(update);
+    if (!text || next === prev) return;
+    const at = Date.now();
+    const log = appendActivity(loadActivity(), { at, text });
+    saveActivity(log);
+    setActivity(log);
+    setLastChange({ at, text, snapshot: snapshotChange(prev, next), rename });
+  }, [commit]);
+
   const addHolding = useCallback((h: Holding) => {
-    setHoldings(prev => [...prev, h]);
-  }, []);
+    commit(prev => [...prev, h]);
+  }, [commit]);
 
   const replaceAccount = useCallback((account: string, incoming: Holding[]) => {
-    setHoldings(replaceAccountHoldings(account, incoming));
-  }, []);
+    commit(prev => [...prev.filter(h => h.account !== account), ...incoming]);
+  }, [commit]);
+
+  const importAccounts = useCallback((imports: { account: string; holdings: Holding[] }[]) => {
+    const diffs = imports.map(({ account, holdings: incoming }) => ({
+      account,
+      diff: diffAccount(holdingsRef.current.filter(h => h.account === account && !isDemoHolding(h)), incoming),
+    }));
+    const accounts = new Set(imports.map(i => i.account));
+    recordChange(describeImport(diffs), prev => [
+      ...prev.filter(h => !accounts.has(h.account)),
+      ...imports.flatMap(i => i.holdings),
+    ]);
+  }, [recordChange]);
 
   const deleteHolding = useCallback((id: string) => {
-    setHoldings(prev => prev.filter(h => h.id !== id));
-  }, []);
+    commit(prev => prev.filter(h => h.id !== id));
+  }, [commit]);
 
   const deleteHoldingsByTicker = useCallback((ticker: string, account: string | null) => {
     const t = ticker.toUpperCase();
-    setHoldings(prev => prev.filter(h =>
-      !(h.ticker.toUpperCase() === t && (account === null || h.account === account)),
-    ));
-  }, []);
+    const matches = (h: Holding) => h.ticker.toUpperCase() === t && (account === null || h.account === account);
+    const text = holdingsRef.current.some(h => matches(h) && !isDemoHolding(h)) ? describeRemoval(t, account) : null;
+    recordChange(text, prev => prev.filter(h => !matches(h)));
+  }, [recordChange]);
 
   const addSharesToHolding = useCallback((ticker: string, account: string, deltaShares: number, pricePerShare: number) => {
     const t = ticker.toUpperCase();
-    setHoldings(prev => {
-      let next = [...prev];
-      const idx = next.findIndex(h => h.ticker.toUpperCase() === t && h.account === account);
-
-      if (idx === -1) {
-        if (deltaShares <= 0) return prev;
-        const isCash = ['CASH', 'SPAXX', 'FCASH', 'CORE'].includes(t);
-        next = [...next, {
-          id: `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          ticker: t,
-          shares: deltaShares,
-          costBasis: pricePerShare || undefined,
-          lastPrice: isCash ? 1 : (pricePerShare || 0),
-          account,
-          assetType: isCash ? ('cash' as const) : ('stock' as const),
-        }];
-      } else {
-        const h = next[idx];
-        const newShares = h.shares + deltaShares;
-        if (newShares <= 0) {
-          next = next.filter((_, i) => i !== idx);
-        } else {
-          const newCostBasis = deltaShares > 0
-            ? ((h.costBasis ?? 0) * h.shares + pricePerShare * deltaShares) / newShares
-            : h.costBasis;
-          next = next.map((item, i) => i !== idx ? item : {
-            ...item,
-            shares: newShares,
-            costBasis: newCostBasis,
-            lastPrice: pricePerShare || item.lastPrice,
-          });
-        }
-      }
-
-      // Auto-adjust cash in the same account when price is known.
-      // Buy (deltaShares > 0) → cash decreases; sell → cash increases.
-      if (pricePerShare > 0 && deltaShares !== 0 && !['CASH', 'SPAXX', 'FCASH', 'CORE'].includes(t)) {
-        const cashChange = -(deltaShares * pricePerShare);
-        const cashIdx = next.findIndex(h => h.assetType === 'cash' && h.account === account);
-        if (cashIdx !== -1) {
-          const newCashShares = next[cashIdx].shares + cashChange;
-          if (newCashShares >= 0) {
-            next = next.map((h, i) => i !== cashIdx ? h : { ...h, shares: newCashShares });
-          }
-          // If adjustment would make cash negative, skip it — no overdraft
-        }
-      }
-
-      return next;
-    });
-  }, []);
+    const touchesDemo = holdingsRef.current.some(h => h.ticker.toUpperCase() === t && h.account === account && isDemoHolding(h));
+    const text = touchesDemo ? null : describeTrade(t, deltaShares, pricePerShare, account);
+    recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId()));
+  }, [recordChange]);
 
   const updateHoldingByTickerAccount = useCallback((ticker: string, account: string, patch: Partial<Holding>) => {
+    commit(prev => upsertHolding(prev, ticker, account, patch, newId()));
+  }, [commit]);
+
+  const editHolding = useCallback((ticker: string, account: string, patch: Partial<Holding>) => {
     const t = ticker.toUpperCase();
-    setHoldings(prev => {
-      const idx = prev.findIndex(h => h.ticker.toUpperCase() === t && h.account === account);
-      if (idx === -1) {
-        // No existing holding — create one from the patch fields
-        const isCash = ['CASH', 'SPAXX', 'FCASH', 'CORE'].includes(t);
-        return [...prev, {
-          id: `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          ticker: t,
-          account,
-          shares: patch.shares ?? 0,
-          costBasis: patch.costBasis,
-          lastPrice: isCash ? 1 : (patch.lastPrice ?? patch.costBasis ?? 0),
-          assetType: isCash ? 'cash' as const : 'stock' as const,
-        }];
-      }
-      return prev.map((h, i) => i === idx ? { ...h, ...patch } : h);
-    });
-  }, []);
+    const existing = holdingsRef.current.find(h => h.ticker.toUpperCase() === t && h.account === account);
+    const text = existing && isDemoHolding(existing) ? null : describeEdit(t, account, patch.shares ?? existing?.shares ?? 0);
+    recordChange(text, prev => upsertHolding(prev, t, account, patch, newId()));
+  }, [recordChange]);
 
   const updateHolding = useCallback((id: string, patch: Partial<Holding>) => {
-    setHoldings(prev => prev.map(h => (h.id === id ? { ...h, ...patch } : h)));
-  }, []);
+    commit(prev => prev.map(h => (h.id === id ? { ...h, ...patch } : h)));
+  }, [commit]);
 
   const clearAccount = useCallback((account: string) => {
-    setHoldings(storeClearAccount(account));
+    const real = holdingsRef.current.filter(h => h.account === account && !isDemoHolding(h));
+    recordChange(real.length > 0 ? describeAccountRemoval(account, real.length) : null, prev => prev.filter(h => h.account !== account));
     setSelectedAccountRaw(prev => (prev === account ? 'all' : prev));
-  }, []);
+  }, [recordChange]);
+
+  const renameAccount = useCallback((from: string, to: string): RenameResult => {
+    const name = to.trim();
+    const message = checkAccountName(name, from, [...new Set(holdingsRef.current.map(h => h.account))]);
+    if (message) return { ok: false, message };
+    if (name === from) return { ok: true };
+    const rows = holdingsRef.current.filter(h => h.account === from);
+    if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: "Demo accounts can't be renamed." };
+    const aliasesBefore = loadAccountAliases();
+    saveAccountAliases(addAlias(aliasesBefore, from, name));
+    recordChange(describeRename(from, name), prev => prev.map(h => (h.account === from ? { ...h, account: name } : h)), { from, to: name, aliasesBefore });
+    setSelectedAccountRaw(prev => (prev === from ? name : prev));
+    return { ok: true };
+  }, [recordChange]);
+
+  const undoLastChange = useCallback((): UndoResult => {
+    if (!lastChange) return { ok: false, message: 'Nothing to undo.' };
+    if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: UNDO_BLOCKED };
+    commit(prev => undoChange(prev, lastChange.snapshot));
+    const log = loadActivity().filter(e => e.at !== lastChange.at || e.text !== lastChange.text);
+    saveActivity(log);
+    setActivity(log);
+    setLastChange(null);
+    const { rename } = lastChange;
+    if (!rename) return { ok: true };
+    saveAccountAliases(rename.aliasesBefore);
+    setSelectedAccountRaw(prev => (prev === rename.to ? rename.from : prev));
+    return { ok: true, renamed: { from: rename.to, to: rename.from } };
+  }, [commit, lastChange]);
 
   const loadDemo = useCallback(() => {
     const accountNames = new Set(SEED_HOLDINGS.map(h => h.account));
@@ -256,23 +296,27 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [replaceAccount]);
 
   const clearDemo = useCallback(() => {
-    setHoldings(prev => prev.filter(h => !isDemoHolding(h)));
+    commit(prev => prev.filter(h => !isDemoHolding(h)));
     setSelectedAccountRaw('all');
-  }, []);
+  }, [commit]);
 
   const hasDemo = useMemo(() => holdings.some(isDemoHolding), [holdings]);
 
   const clearAllData = useCallback(() => {
     clearAll();
+    clearActivity();
+    clearAccountAliases();
+    clearWatchItems();
+    clearWatchData();
     window.location.reload();
   }, []);
 
   return {
     holdings, quotes, snapshot, allSnapshot, accounts,
     selectedAccount, setSelectedAccount,
-    addHolding, replaceAccount, deleteHolding, deleteHoldingsByTicker,
-    addSharesToHolding, updateHoldingByTickerAccount, updateHolding,
-    clearAccount, clearAllData, hasDemo, loadDemo, clearDemo,
+    addHolding, replaceAccount, importAccounts, deleteHolding, deleteHoldingsByTicker,
+    addSharesToHolding, updateHoldingByTickerAccount, editHolding, updateHolding,
+    clearAccount, renameAccount, clearAllData, activity, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,
     finnhubKey, hasMarketData, setFinnhubKey,

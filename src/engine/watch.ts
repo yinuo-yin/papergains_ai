@@ -1,0 +1,44 @@
+import type { PositionSignal, PricePoint, SignalConfig, WatchData, WatchItem } from '../types';
+import { computeSignal } from './signals';
+import { QUOTE_MAX_AGE_MS } from './quotes';
+
+export const WATCH_CAP = 15;
+export const WATCH_BATCH_SIZE = 5;
+
+export const canAddWatch = (items: WatchItem[]): boolean => items.length < WATCH_CAP;
+
+/** Unique watched tickers you do not hold. A held ticker shows as "Held" and is never fetched. */
+export function watchingTickers(items: WatchItem[], held: Set<string>): string[] {
+  return [...new Set(items.map(w => w.ticker.toUpperCase()))].filter(t => !held.has(t));
+}
+
+/** Tickers with no cached data, or data older than the quote max age. */
+export function watchNeedingData(tickers: string[], data: Record<string, WatchData>, now: number): string[] {
+  return tickers.filter(t => !data[t] || now - data[t].fetchedAt > QUOTE_MAX_AGE_MS);
+}
+
+export function inBatches<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/** Where the price sits between the 52-week low (0) and high (1), or null without a usable range. */
+export function rangePosition({ price, low52, high52 }: WatchData): number | null {
+  if (low52 == null || high52 == null || high52 <= low52) return null;
+  return Math.min(1, Math.max(0, (price - low52) / (high52 - low52)));
+}
+
+export function rangeWords(position: number): string {
+  if (position <= 0.15) return 'near its yearly low';
+  if (position >= 0.85) return 'near its yearly high';
+  return 'mid-range for the year';
+}
+
+/** The usual signal for a watched stock. No bucket or thesis (those are for holdings); the 52-week high backs up thin history. */
+export function watchSignal(d: WatchData, history: PricePoint[], daysToEarnings: number | null, cfg: SignalConfig): PositionSignal {
+  return computeSignal({
+    ticker: d.ticker, assetType: 'stock', bucket: null, thesisIntact: true,
+    currentPrice: d.price, history, daysToEarnings, fallbackHigh: d.high52,
+  }, cfg);
+}

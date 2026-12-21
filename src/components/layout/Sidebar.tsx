@@ -25,6 +25,9 @@ interface Props {
   allValue: number;
   accountValues: Record<string, number>;
   onClearAccount: (name: string) => void;
+  renamableAccounts: string[];
+  /** Returns a message when the new name is refused, otherwise null. */
+  onRenameAccount: (from: string, to: string) => string | null;
   onClearAll: () => void;
   onAddAccount: () => void;
   onEditProfile: () => void;
@@ -37,8 +40,9 @@ function fmt(n: number): string {
   return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 }
 
-export function Sidebar({ username, onUsernameChange, accounts, selected, onSelect, allValue, accountValues, onClearAccount, onClearAll, onAddAccount, onEditProfile, onExport, activeTab, onTabChange }: Props) {
+export function Sidebar({ username, onUsernameChange, accounts, selected, onSelect, allValue, accountValues, onClearAccount, renamableAccounts, onRenameAccount, onClearAll, onAddAccount, onEditProfile, onExport, activeTab, onTabChange }: Props) {
   const [pendingClear, setPendingClear] = useState<string | null>(null);
+  const [renaming, setRenaming]         = useState<string | null>(null);
   const [editingName, setEditingName]   = useState(false);
   const [nameInput, setNameInput]       = useState(username);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -164,13 +168,25 @@ export function Sidebar({ username, onUsernameChange, accounts, selected, onSele
         onClear={null} pendingClear={null} onCancelClear={() => {}} onConfirmClear={() => {}}
       />
 
-      {accounts.map(acct => (
+      {accounts.map(acct => renaming === acct ? (
+        <RenameBox
+          key={acct}
+          current={acct}
+          onCancel={() => setRenaming(null)}
+          onSave={name => {
+            const message = onRenameAccount(acct, name);
+            if (!message) setRenaming(null);
+            return message;
+          }}
+        />
+      ) : (
         <SidebarItem
           key={acct}
           label={acct}
           value={accountValues[acct] ?? 0}
           active={selected === acct}
           onClick={() => { if (pendingClear !== acct) onSelect(acct); }}
+          onRename={renamableAccounts.includes(acct) ? () => setRenaming(acct) : null}
           onClear={() => setPendingClear(acct)}
           pendingClear={pendingClear}
           onCancelClear={() => setPendingClear(null)}
@@ -217,13 +233,14 @@ interface ItemProps {
   value: number;
   active: boolean;
   onClick: () => void;
+  onRename?: (() => void) | null;
   onClear: (() => void) | null;
   pendingClear: string | null;
   onCancelClear: () => void;
   onConfirmClear: () => void;
 }
 
-function SidebarItem({ label, value, active, onClick, onClear, pendingClear, onCancelClear, onConfirmClear }: ItemProps) {
+function SidebarItem({ label, value, active, onClick, onRename, onClear, pendingClear, onCancelClear, onConfirmClear }: ItemProps) {
   const [hovered, setHovered] = useState(false);
   const isConfirming = pendingClear === label;
 
@@ -263,6 +280,19 @@ function SidebarItem({ label, value, active, onClick, onClear, pendingClear, onC
         <span style={{ fontSize: '0.8rem', fontWeight: active ? 500 : 400, color: active ? S.textBright : S.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
           {label}
         </span>
+        {onRename && hovered && (
+          <span
+            onClick={e => { e.stopPropagation(); onRename(); }}
+            title={`Rename ${label}`}
+            aria-label={`Rename ${label}`}
+            role="button"
+            style={{ fontSize: '0.7rem', color: S.textDim, lineHeight: 1, padding: '2px', cursor: 'pointer', flexShrink: 0 }}
+            onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = S.textBright)}
+            onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = S.textDim)}
+          >
+            ✎
+          </span>
+        )}
         {onClear && hovered && (
           <span
             onClick={e => { e.stopPropagation(); onClear(); }}
@@ -279,5 +309,43 @@ function SidebarItem({ label, value, active, onClick, onClear, pendingClear, onC
         {fmt(value)}
       </span>
     </button>
+  );
+}
+
+// ── RenameBox ─────────────────────────────────────────────────────────────────
+
+interface RenameBoxProps {
+  current: string;
+  onCancel: () => void;
+  onSave: (name: string) => string | null;
+}
+
+function RenameBox({ current, onCancel, onSave }: RenameBoxProps) {
+  const [name, setName]   = useState(current);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <form
+      onSubmit={e => { e.preventDefault(); setError(onSave(name)); }}
+      style={{ padding: '8px 10px', borderRadius: '6px', background: 'rgba(255,255,255,0.06)', border: `1px solid ${S.accent}` }}
+    >
+      <input
+        value={name}
+        autoFocus
+        aria-label="New account name"
+        onChange={e => setName(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Escape') onCancel(); }}
+        style={{ width: '100%', boxSizing: 'border-box', background: 'transparent', border: 'none', borderBottom: `1px solid ${S.textDim}`, color: S.textBright, fontSize: '0.8rem', outline: 'none', padding: '2px 0' }}
+      />
+      {error && <div style={{ fontSize: '0.68rem', color: S.dangerText, marginTop: '4px', lineHeight: 1.3 }}>{error}</div>}
+      <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }}>
+        <button type="submit" style={{ flex: 1, fontSize: '0.68rem', padding: '4px 0', background: 'rgba(45,212,191,0.15)', border: '1px solid rgba(45,212,191,0.3)', borderRadius: '4px', color: S.accent, cursor: 'pointer' }}>
+          Rename
+        </button>
+        <button type="button" onClick={onCancel} style={{ flex: 1, fontSize: '0.68rem', padding: '4px 0', background: 'transparent', border: '1px solid rgba(232,228,218,0.15)', borderRadius: '4px', color: 'rgba(232,228,218,0.5)', cursor: 'pointer' }}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

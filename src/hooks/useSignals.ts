@@ -16,7 +16,7 @@ import { tickersToAutoLoad, failedAmong } from '../engine/fetchGate';
 
 // ── Fetch price history via Vercel proxy ──────────────────────────────────────
 
-async function fetchHistory(ticker: string): Promise<{ date: string; adjClose: number }[] | null> {
+export async function fetchHistory(ticker: string): Promise<{ date: string; adjClose: number }[] | null> {
   try {
     const res = await fetch(`/api/history?ticker=${encodeURIComponent(ticker)}`, { headers: await authHeaders() });
     if (!res.ok) return null;

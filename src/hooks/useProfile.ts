@@ -34,5 +34,15 @@ export function useProfile() {
     });
   }, []);
 
-  return { profile, updateGlobal, updateAccount };
+  const renameAccount = useCallback((from: string, to: string) => {
+    setProfile(prev => {
+      if (!prev.accounts[from]) return prev;
+      const { [from]: answers, ...rest } = prev.accounts;
+      const next: UserProfile = { ...prev, accounts: { ...rest, [to]: answers } };
+      saveProfile(next);
+      return next;
+    });
+  }, []);
+
+  return { profile, updateGlobal, updateAccount, renameAccount };
 }

@@ -3,11 +3,13 @@ import type { Holding } from '../../types';
 import { parseFidelityCSV, type FidelityParseResult } from '../../parsers/fidelity';
 import { isPaperGainsCSV, parsePaperGainsCSV } from '../../parsers/papergains';
 import { saveDryPowder } from '../../storage/portfolioStorage';
+import { loadAccountAliases } from '../../storage/accountAliasStorage';
+import { resolveAlias } from '../../engine/accountNames';
 import { BrokerLinks } from './BrokerLinks';
 
 interface Props {
   onClose: () => void;
-  replaceAccount: (account: string, holdings: Holding[]) => void;
+  importAccounts: (imports: { account: string; holdings: Holding[] }[]) => void;
   existingAccounts: string[];
   onManualEntry?: () => void;
 }
@@ -57,7 +59,7 @@ const BTN_GHOST: React.CSSProperties = {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function ImportModal({ onClose, replaceAccount, existingAccounts, onManualEntry }: Props) {
+export function ImportModal({ onClose, importAccounts, existingAccounts, onManualEntry }: Props) {
   const [step, setStep]                 = useState<Step>('upload');
   const [isDragging, setIsDragging]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
@@ -97,10 +99,11 @@ export function ImportModal({ onClose, replaceAccount, existingAccounts, onManua
         setError('No positions found. Make sure this is a Fidelity positions export or a papergains backup CSV.');
         return;
       }
+      const aliases = loadAccountAliases();
       setIsBackup(backup);
       setParseResult(result);
       setSelected(new Set(result.accounts.map(a => a.accountNumber)));
-      setNames(Object.fromEntries(result.accounts.map(a => [a.accountNumber, a.suggestedName])));
+      setNames(Object.fromEntries(result.accounts.map(a => [a.accountNumber, resolveAlias(a.suggestedName, aliases, existingAccounts)])));
       setStep('select');
     };
     reader.readAsText(file);
@@ -160,8 +163,7 @@ export function ImportModal({ onClose, replaceAccount, existingAccounts, onManua
 
   function doImport() {
     if (!parseResult) return;
-    let totalPositions = 0;
-    let totalAccounts  = 0;
+    const imports: { account: string; holdings: Holding[] }[] = [];
     for (const acct of parseResult.accounts) {
       if (!selected.has(acct.accountNumber)) continue;
       const chosenName = names[acct.accountNumber]?.trim() || acct.suggestedName;
@@ -191,12 +193,11 @@ export function ImportModal({ onClose, replaceAccount, existingAccounts, onManua
       }
 
       const namedHoldings = holdings.map(h => ({ ...h, account: chosenName }));
-      replaceAccount(chosenName, namedHoldings);
-      totalPositions += namedHoldings.length;
-      totalAccounts++;
+      imports.push({ account: chosenName, holdings: namedHoldings });
     }
+    importAccounts(imports);
     saveDryPowder(null);
-    setSummary({ positions: totalPositions, accounts: totalAccounts });
+    setSummary({ positions: imports.reduce((n, i) => n + i.holdings.length, 0), accounts: imports.length });
     setStep('done');
   }
 

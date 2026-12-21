@@ -12,6 +12,8 @@ export const BUNDLE_SCHEMA = 1;
 /** Keys that are backed up and synced. */
 export const VAULT_KEYS = [
   'pg:me:portfolio',       // holdings (incl. account names), cached quotes, dry powder
+  'pg:me:activity',        // "Recent changes" log (tickers and share counts, so vault only)
+  'pg:me:account-aliases', // old account name to new name, for re-imports (names only)
   'pg:me:profile',         // investment profile answers
   'pg:me:watchlist',       // buy candidates
   'pg:me:buckets',         // bucket assignments
@@ -27,6 +29,7 @@ export const CACHE_KEYS = [
   'pg:me:signals',
   'pg:me:earnings',
   'pg:me:earnings-v2',
+  'pg:me:watch-data',      // prices for watched tickers
   'pg:draft:manual-entry', // half-typed Quick entry holding
 ] as const;
 
@@ -51,6 +54,27 @@ export function serializeBundle(b: VaultBundle): string {
   const items: Record<string, string> = {};
   for (const k of VAULT_KEYS) if (b.items[k] != null) items[k] = b.items[k]!;
   return JSON.stringify({ schema: b.schema, items });
+}
+
+/**
+ * Serialized bundle minus data that changes without the member editing anything:
+ * the portfolio's `updatedAt` stamp and its cached quotes. Used to decide whether
+ * this browser and the cloud really differ (and whether autosave has anything to upload).
+ */
+export function comparableForm(serialized: string): string {
+  try {
+    const b = JSON.parse(serialized) as VaultBundle;
+    const p = b.items?.['pg:me:portfolio'];
+    if (p) {
+      const rest = JSON.parse(p) as Record<string, unknown>;
+      delete rest.updatedAt;
+      delete rest.quotes;
+      b.items['pg:me:portfolio'] = JSON.stringify(rest);
+    }
+    return JSON.stringify(b);
+  } catch {
+    return serialized;
+  }
 }
 
 export function parseBundle(json: string): VaultBundle {
@@ -84,7 +108,7 @@ export function clearLocalData(storage: KV = localStorage): void {
 /** True when the bundle has no holdings worth protecting. */
 export function bundleIsEmpty(b: VaultBundle): boolean {
   const p = b.items['pg:me:portfolio'];
-  if (!p) return Object.keys(b.items).length === 0;
+  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity' || k === 'pg:me:account-aliases');
   try {
     const parsed = JSON.parse(p) as { holdings?: unknown[] };
     return !parsed.holdings || parsed.holdings.length === 0;

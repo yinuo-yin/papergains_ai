@@ -18,6 +18,51 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Added
 - `/api/chat`: the server side of the investment buddy. Members only (closed when sign-in is not configured), answers from Gemini with a key that never reaches the browser, with limits on question, turns and answer length, and plain error codes. No chat text is stored or logged.
 
+## [2.3.0] - 2026-12-21
+
+### Added
+- Watched tickers now show price, today's change, company name and a 52-week bar with plain words ("near its yearly low") in the Add Watch column, marked "Watching". They load on open when missing or older than 15 minutes (once per ticker per session) and with Refresh. A watched ticker you also hold shows "Held" and is not fetched.
+- Watching is capped at 15 tickers, with a message at the cap.
+- Watch prices load only after holdings quotes, in batches of 5, at most 20 calls a minute. A busy answer (429) stops loading with "try again in a minute". Signed out, demo tickers load and others show "Sign in for live prices".
+- Watch data is cache only, in its own key `pg:me:watch-data`: not synced, not in the portfolio, cleared by Forget and Clear all data.
+- A separate "Watching" section in Earnings (next report, last results, consensus) and in Analytics (signal badge and earnings warning, same plain-language notes), marked "not part of your portfolio". Watched tickers never count in totals, signal counts, alerts or the copy-prompt, and held tickers are never fetched twice.
+- Watched earnings load after holdings earnings and watch prices, on the same 20-calls-a-minute watch limiter; a 429 stops them with "try again in a minute".
+
+### Changed
+- Clear all data now also removes the watchlist and its cached prices (it used to leave them in the browser).
+- Signed out, once one non-demo watched ticker needs sign-in the rest are skipped without a call; demo tickers still load.
+
+## [2.2.0] - 2026-12-19
+
+### Added
+- Rename an account from its tab (hover, then the pencil). Empty, over-40-character and duplicate names are refused. All holdings and the selected tab follow the new name, and the investment profile answers for that account move with it. Demo-only accounts have no Rename.
+- Renames show in Recent changes ("Renamed X to Y") and can be undone as the last change; undo refuses if the account was changed since.
+- Importing a file that uses an account's old name pre-fills the renamed account, so it updates instead of creating a duplicate. This uses a new synced key, `pg:me:account-aliases` (names only; backup `schema` stays 1).
+
+### Fixed
+- The "can't be undone" message in Recent changes now disappears when the log changes.
+
+## [2.1.1] - 2026-12-18
+
+### Fixed
+- Reloading after a CSV import no longer shows the "This browser and your cloud vault hold different data" prompt when nothing was edited. Page loads and quote refreshes no longer change the saved timestamp, and unlock ignores it.
+
+## [2.1.0] - 2026-12-18
+
+### Added
+- "Record buy/sell": a short step (Buy or Sell, ticker, account, shares, optional price) that shows in plain words how cash in the account changes, then updates shares, average cost and cash like before. Selling more than you hold is refused with a clear message.
+- "Recent changes" list under Holdings (newest first, date and one line) for trades, edits and removals of a holding, a ticker or a whole account. Demo holdings are not logged. History is kept per device (not merged across devices), up to 200 entries.
+- New vault key `pg:me:activity` is part of backups and sync; backup `schema` stays 1, so older backups and older app versions still open.
+- CSV imports are logged with a summary such as "Fidelity import: 2 new, 1 sold out, 3 changed" (price moves alone do not count as changed).
+- "Undo last change" in Recent changes undoes the newest trade, edit, removal or import. It works only while the affected holdings still match what that change left; otherwise it says "These holdings changed since, so this can't be undone" and does nothing. Undoing removes that line from the list. Undo is not kept after a reload or a restore.
+
+### Changed
+- The buy/sell math moved into `src/engine/trade.ts` with identical behavior; the cash tests now run against the real code.
+- Holdings updates now build on the latest list, so two updates in one moment (such as an import of several accounts) no longer overwrite each other.
+
+### Fixed
+- A backup or cloud copy that holds only a Recent changes log (no holdings) counts as empty on first sign-in, so it no longer triggers the "which copy to keep" prompt.
+
 ## [2.0.0] - 2026-12-17
 
 > **Breaking/notable:** market data on the live site now needs an invited member's sign-in (the demo's own tickers stay open to everyone). The vault envelope stays `version: 1`, so old backups and cloud vaults still open.
@@ -110,6 +155,10 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[2.3.0]: docs/iterations/v2.3.0.md
+[2.2.0]: docs/iterations/v2.2.0.md
+[2.1.1]: docs/iterations/v2.1.1.md
+[2.1.0]: docs/iterations/v2.1.0.md
 [2.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v2.0.0
 [1.2.0]: docs/iterations/v1.2.0.md
 [1.1.0]: docs/iterations/v1.1.0.md

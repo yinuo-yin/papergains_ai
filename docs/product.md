@@ -50,13 +50,17 @@ Themes, not promises. Poppy picks iterations from **Now** first, and proposes mo
 columns as Rose's reviews and the owner's feedback come in.
 
 ### Now: make it easy to get started and stay current
-- **Built-in investment buddy (v3.0.0, top priority; owner's launch choice):** a chat panel inside
-  the app that knows your portfolio and answers decision questions, for invited members only.
-  Starts on the Gemini free tier with the key kept on the server; the provider can be swapped later.
-  Plan and privacy proposal: [iterations/v3.0.0.md](iterations/v3.0.0.md).
+- **Built-in investment buddy (v3.0.0, in progress, started 2026-12-21):** a chat
+  panel inside the app that knows your portfolio and answers decision questions, for invited members
+  only. Details and the privacy choice for the AI provider are in [ideas.md](ideas.md).
+- **Rename accounts (v2.2.0, approved 2026-12-19):** rename from the account tab, logged and
+  undoable; re-imports under the old name land in the renamed account.
+  Plan: [iterations/v2.2.0.md](iterations/v2.2.0.md).
+- **Watching vs holding (v2.3.0, released 2026-12-21):** tickers on the watchlist get a daily price and
+  analysis, clearly marked as watching, apart from what you own. M1 price and 52-week position,
+  M2 earnings and signals. Plan: [iterations/v2.3.0.md](iterations/v2.3.0.md).
 - **A batch of small UI polish** in one small iteration, rather than one release each.
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
-- Easier buy/sell updates: record a trade in one short step, with clear history of changes.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
 ### Next: understand the companies you own
@@ -81,6 +85,10 @@ moved to the top of Now, and the Finnhub-setup item was dropped because members 
 - **Quality**: tests pass on every release, and Rose finds no High issues at launch.
 
 ## Already done
+
+**v2.1.0 and v2.1.1**
+- Record a buy or sell in one step, a "Recent changes" history (trades, edits, removals, CSV
+  imports) with undo of the last change, and a fix for false "different data" prompts after a reload.
 
 **v2.0.0**
 - Sync: sign in with Google, encrypted data follows you across devices (passkey, passphrase or
