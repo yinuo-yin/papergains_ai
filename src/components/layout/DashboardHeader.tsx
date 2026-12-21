@@ -115,14 +115,14 @@ export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onTogg
             {quotesLoading ? 'Refreshing…' : hasApiKey ? 'Refresh' : 'Add quotes key'}
           </button>
 
-          {/* Chat with Claude */}
+          {/* Chat with the buddy */}
           <button
             onClick={onOpenChat}
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 500, padding: '6px 14px', borderRadius: '20px', border: '1px solid var(--accent)', background: 'var(--accent)', color: '#fff', cursor: 'pointer', letterSpacing: '-0.01em', transition: 'opacity 0.15s' }}
             onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.85')}
             onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}
           >
-            Chat with Claude →
+            Chat with the buddy →
           </button>
         </div>
       </div>

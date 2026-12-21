@@ -40,9 +40,16 @@ describe('vault bundle', () => {
   });
 
   it('clearLocalData removes all app keys', () => {
-    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:earnings-v2': '{}', 'pg:me:watch-data': '{}', 'pg:draft:manual-entry': '{}', 'x': '1' });
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:earnings-v2': '{}', 'pg:me:watch-data': '{}', 'pg:draft:manual-entry': '{}', 'pg:buddy-ack': '1', 'x': '1' });
     clearLocalData(s);
     expect([...s.map.keys()]).toEqual(['x']);
+  });
+
+  it('keeps the buddy notice acknowledgement on this device only', () => {
+    const s = memStorage({ 'pg:buddy-ack': '1', 'pg:me:portfolio': portfolio });
+    expect(collectBundle(s).items).not.toHaveProperty('pg:buddy-ack');
+    applyBundle({ schema: 1, items: {} }, s);
+    expect(s.map.get('pg:buddy-ack')).toBe('1');
   });
 
   it('empty and summary', () => {

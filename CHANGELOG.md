@@ -18,6 +18,11 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Added
 - `/api/chat`: the server side of the investment buddy. Members only (closed when sign-in is not configured), answers from Gemini with a key that never reaches the browser, with limits on question, turns and answer length, and plain error codes. No chat text is stored or logged.
 - De-identified buddy context (`src/engine/buddyContext.ts`): tickers, weights, sector mix, gain/loss percentages, decision-board labels, watched tickers and public earnings facts only. No dollar amounts, share counts, cost basis, account names, cash or activity log. The investor profile is included only when asked.
+- The buddy chat panel ("Chat with the buddy"): suggested questions, answers as plain text with Stop and Retry, a "What the buddy sees" preview of the exact text sent, and an opt-in checkbox (off by default) to also share profile text. A one-time "I understand" notice is kept on this device only, tied to a notice version, and cleared by Forget. A short privacy note stays under the input. The chat lives in memory only.
+- Signed-out, demo and non-member visitors see the panel locked with a sign-in or invitation message, and never call `/api/chat`.
+
+### Changed
+- The copy-prompt fallback is now "Copy prompt for your own AI" and no longer opens claude.ai for you; the old "Chat with Claude" redirect is gone.
 
 ## [2.3.0] - 2026-12-21
 
