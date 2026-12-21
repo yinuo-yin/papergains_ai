@@ -50,4 +50,24 @@ describe('chat limiter', () => {
     advance(24 * 60 * MIN);
     expect(ask('a').ok).toBe(true);
   });
+
+  it('does not count refused requests, so waiting out the window restores the full allowance', () => {
+    const { ask, begin, advance } = setup();
+    const first = begin('a');
+    for (let i = 0; i < 10; i++) expect(begin('a').ok).toBe(false); // busy refusals
+    if (first.ok) first.done();
+    for (let i = 1; i < CHAT_LIMITS.perHour; i++) ask('a');
+    for (let i = 0; i < 10; i++) expect(ask('a').ok).toBe(false); // hourly refusals
+    advance(60 * MIN);
+    for (let i = 0; i < CHAT_LIMITS.perHour; i++) expect(ask('a').ok).toBe(true);
+  });
+
+  it('keeps limiting correctly after more than 500 members have asked (the oldest are forgotten)', () => {
+    const { ask } = setup();
+    for (let i = 0; i < 600; i++) ask(`m${i}`);
+    for (let i = 0; i < CHAT_LIMITS.perHour; i++) ask('m599');
+    expect(ask('m599').ok).toBe(false); // recent members keep their counts
+    for (let i = 0; i < CHAT_LIMITS.perHour; i++) ask('m0');
+    expect(ask('m0').ok).toBe(false);
+  });
 });
