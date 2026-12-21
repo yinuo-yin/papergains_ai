@@ -3,6 +3,7 @@ import { useVaultController } from '../../vault/VaultContext';
 import { buildBuddyContext, buddyPreview, type BuddyContextInput } from '../../engine/buddyContext';
 import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
 import { useBuddy } from '../../hooks/useBuddy';
+import { BuddyAnswer } from './BuddyAnswer';
 
 const LINK_BTN: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: '0.78rem', textDecoration: 'underline' };
 const SMALL: React.CSSProperties = { fontSize: '0.72rem', color: 'var(--text-dim)', lineHeight: 1.5, margin: 0 };
@@ -69,7 +70,7 @@ function Chat({ input }: { input: Omit<BuddyContextInput, 'includeProfile'> }) {
       {(turns.length > 0 || pending !== null || error) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px', maxHeight: '280px', overflowY: 'auto' }}>
           {turns.map((t, i) => (
-            <div key={i} style={{ whiteSpace: 'pre-wrap', fontSize: '0.82rem', lineHeight: 1.5, padding: '8px 12px', borderRadius: '8px', alignSelf: t.role === 'user' ? 'flex-end' : 'flex-start', background: t.role === 'user' ? 'var(--accent-dim)' : 'var(--bg-elevated)', color: 'var(--text-bright)' }}>{t.content}</div>
+            <div key={i} style={{ whiteSpace: t.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '0.82rem', lineHeight: 1.5, padding: '8px 12px', borderRadius: '8px', alignSelf: t.role === 'user' ? 'flex-end' : 'flex-start', background: t.role === 'user' ? 'var(--accent-dim)' : 'var(--bg-elevated)', color: 'var(--text-bright)' }}>{t.role === 'user' ? t.content : <BuddyAnswer text={t.content} />}</div>
           ))}
           {pending !== null && (
             <>
