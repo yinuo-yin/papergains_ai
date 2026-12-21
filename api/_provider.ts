@@ -19,42 +19,55 @@ export interface ChatProvider {
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_GEMINI_FALLBACK = 'gemini-3.5-flash-lite';
 export const MAX_OUTPUT_TOKENS = 1024;
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 type GeminiResponse = { candidates?: { content?: { parts?: { text?: string }[] } }[] };
 
-export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL): ChatProvider {
+/** Google answers 5xx (often "model overloaded") or hangs on busy free-tier models; those get one try on the fallback. */
+const RETRYABLE = new Set(['upstream-500', 'upstream-502', 'upstream-503', 'upstream-504', 'timeout']);
+
+export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL, fallback = DEFAULT_GEMINI_FALLBACK): ChatProvider {
   return {
     async send(messages) {
       const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
-      const body = {
+      const body = JSON.stringify({
         ...(system && { systemInstruction: { parts: [{ text: system }] } }),
         contents: messages.filter(m => m.role !== 'system').map(m => ({
           role: m.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: m.content }],
         })),
         generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
-      };
-      let res: Response;
+      });
       try {
-        res = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(25_000),
-        });
+        return await callGemini(apiKey, model, body);
       } catch (e) {
-        throw new ProviderError('buddy-unavailable', (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network');
+        if (!fallback || fallback === model || !(e instanceof ProviderError) || !RETRYABLE.has(e.reason ?? '')) throw e;
+        return callGemini(apiKey, fallback, body);
       }
-      if (res.status === 429) throw new ProviderError('rate-limited');
-      if (!res.ok) throw new ProviderError('buddy-unavailable', `upstream-${res.status}`);
-      const data = await res.json().catch(() => null) as GeminiResponse | null;
-      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('').trim();
-      if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer'); // blocked or empty answer
-      return text;
     },
   };
+}
+
+async function callGemini(apiKey: string, model: string, body: string): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+      body,
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch (e) {
+    throw new ProviderError('buddy-unavailable', (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network');
+  }
+  if (res.status === 429) throw new ProviderError('rate-limited');
+  if (!res.ok) throw new ProviderError('buddy-unavailable', `upstream-${res.status}`);
+  const data = await res.json().catch(() => null) as GeminiResponse | null;
+  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('').trim();
+  if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer'); // blocked or empty answer
+  return text;
 }
 
 /** For tests: records what it was sent and replies with `reply`, or throws `error`. */

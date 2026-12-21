@@ -63,7 +63,7 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
  *
  * The investment buddy. Members only (a signed-in member's Firebase ID token as `Authorization: Bearer`),
  * and closed when FIREBASE_PROJECT_ID is unset, so the key is never reachable without a member check.
- * Uses GEMINI_API_KEY (server-side only) and optional GEMINI_MODEL. Stores and logs nothing: no message text,
+ * Uses GEMINI_API_KEY (server-side only) and optional GEMINI_MODEL / GEMINI_FALLBACK_MODEL. Stores and logs nothing: no message text,
  * answers or key are written anywhere, and the provider's error body never reaches the browser.
  *
  * The server prepends the buddy rules itself; `context` is only the portfolio summary. Each member gets
@@ -75,5 +75,5 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
  */
 export default makeHandler(() => {
   const key = process.env.GEMINI_API_KEY;
-  return key ? geminiProvider(key, process.env.GEMINI_MODEL || undefined) : null;
+  return key ? geminiProvider(key, process.env.GEMINI_MODEL || undefined, process.env.GEMINI_FALLBACK_MODEL || undefined) : null;
 });

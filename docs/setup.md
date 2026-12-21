@@ -37,6 +37,7 @@ by design. See [.env.example](../.env.example).
 | `FINNHUB_API_KEY` | for keyless data | Production + Preview, **server-only** | Free key from [finnhub.io](https://finnhub.io/dashboard). No `VITE_` prefix, never mark public. Unset: each user pastes their own key |
 | `GEMINI_API_KEY` | for the investment buddy | Production + Preview, **server-only** | Free key from [Google AI Studio](https://aistudio.google.com/apikey). No `VITE_` prefix, never mark public. Unset: the buddy says it is unavailable. Needs `FIREBASE_PROJECT_ID` too: with that unset the buddy stays closed to everyone |
 | `GEMINI_MODEL` | optional | Production + Preview, **server-only** | Defaults to `gemini-3.8-flash`. Set it if Google retires or renames the model |
+| `GEMINI_FALLBACK_MODEL` | optional | Production + Preview, **server-only** | Defaults to `gemini-3.5-flash-lite`. Tried once when the main model is busy (Google 5xx) or takes over 12 seconds |
 
 ## Firebase setup (click by click)
 

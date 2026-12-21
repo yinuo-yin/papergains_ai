@@ -32,7 +32,7 @@ describe('geminiProvider', () => {
   });
 
   it('maps 429 to rate-limited, and other failures, throws and empty answers to buddy-unavailable', async () => {
-    const send = () => geminiProvider('k').send([{ role: 'user', content: 'q' }]);
+    const send = () => geminiProvider('k', undefined, '').send([{ role: 'user', content: 'q' }]); // no fallback here
     fetchMock.mockResolvedValueOnce(new Response('{"error":"quota for key k"}', { status: 429 }));
     expect(await codeOf(send())).toBe('rate-limited');
     fetchMock.mockResolvedValueOnce(new Response('oops', { status: 500 }));
@@ -47,7 +47,7 @@ describe('geminiProvider', () => {
 
   it('gives a short fixed reason for each failure, never upstream text', async () => {
     const reasonOf = (p: Promise<unknown>) => p.then(() => null, e => (e as ProviderError).reason);
-    const send = () => geminiProvider('k').send([{ role: 'user', content: 'q' }]);
+    const send = () => geminiProvider('k', undefined, '').send([{ role: 'user', content: 'q' }]); // no fallback here
     fetchMock.mockResolvedValueOnce(new Response('{"error":"model not found for key k"}', { status: 404 }));
     expect(await reasonOf(send())).toBe('upstream-404');
     fetchMock.mockRejectedValueOnce(new Error('network down'));
@@ -56,5 +56,17 @@ describe('geminiProvider', () => {
     expect(await reasonOf(send())).toBe('timeout');
     fetchMock.mockResolvedValueOnce(new Response('{"candidates":[]}'));
     expect(await reasonOf(send())).toBe('empty-answer');
+  });
+
+  it('tries the fallback model once when the main model is busy, but not on 4xx', async () => {
+    const send = () => geminiProvider('k', 'main-m', 'lite-m').send([{ role: 'user', content: 'q' }]);
+    fetchMock.mockResolvedValueOnce(new Response('busy', { status: 503 }));
+    fetchMock.mockResolvedValueOnce(new Response('{"candidates":[{"content":{"parts":[{"text":"hi"}]}}]}'));
+    expect(await send()).toBe('hi');
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('lite-m');
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 403 }));
+    await send().catch(() => null);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
