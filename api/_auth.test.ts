@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { webcrypto } from 'node:crypto';
-import { authorize, isMember, resetAuthCaches, verifyIdToken, TokenError } from './_auth';
+import { authorize, authorizeMember, isMember, resetAuthCaches, verifyIdToken, TokenError } from './_auth';
 
 const PROJECT = 'demo-project';
 const NOW = 1_800_000_000_000;
@@ -180,7 +180,7 @@ describe('authorize', () => {
 
     resetAuthCaches();
     fetchMock.mockImplementation(async (url: string) => (url.includes('securetoken') ? jwksResponse() : status(200)));
-    expect(await authorize(req(`Bearer ${token}`), 'TSLA')).toEqual({ ok: true, shared: false });
+    expect(await authorize(req(`Bearer ${token}`), 'TSLA')).toMatchObject({ ok: true, shared: false, uid: expect.any(String) });
   });
 
   it('does not let a bearer token or letter case widen the demo allowance', async () => {
@@ -188,5 +188,31 @@ describe('authorize', () => {
     expect(await authorize(req(), 'AAPLX')).toMatchObject({ ok: false, status: 401 });
     expect(await authorize(req('Bearer '), 'TSLA')).toMatchObject({ ok: false, status: 401 });
     expect(await authorize(req(), 'vti')).toEqual({ ok: true, shared: true });
+  });
+});
+
+describe('authorizeMember', () => {
+  const req = (authorization?: string) => ({ headers: authorization ? { authorization } : {} }) as never;
+
+  it('is closed, not open, when FIREBASE_PROJECT_ID is unset', async () => {
+    vi.stubEnv('FIREBASE_PROJECT_ID', '');
+    expect(await authorizeMember(req('Bearer anything'))).toEqual({ ok: false, status: 403, error: 'members-only' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('has no demo exception: no token is a 401', async () => {
+    expect(await authorizeMember(req())).toEqual({ ok: false, status: 401, error: 'sign-in-required' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('answers 401 for a bad token, 403 for a non-member and ok for a member', async () => {
+    const token = await sign(key.privateKey, { ...goodClaims(), iat: Date.now() / 1000 - 60, exp: Date.now() / 1000 + 3000 });
+    fetchMock.mockImplementation(async (url: string) => (url.includes('securetoken') ? jwksResponse() : status(403)));
+    expect(await authorizeMember(req('Bearer garbage'))).toMatchObject({ ok: false, status: 401 });
+    expect(await authorizeMember(req(`Bearer ${token}`))).toMatchObject({ ok: false, status: 403, error: 'members-only' });
+
+    resetAuthCaches();
+    fetchMock.mockImplementation(async (url: string) => (url.includes('securetoken') ? jwksResponse() : status(200)));
+    expect(await authorizeMember(req(`Bearer ${token}`))).toMatchObject({ ok: true, shared: false, uid: expect.any(String) });
   });
 });

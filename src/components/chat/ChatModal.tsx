@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PortfolioSnapshot, ProfileAnswers, UserProfile, WatchItem, HoldingBucket, TickerEarnings } from '../../types';
 import { buildPrompt } from '../../engine/prompt';
 import { ProfileSection } from '../profile/ProfileSection';
+import { BuddyPanel } from './BuddyPanel';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -113,7 +114,6 @@ export function ChatModal({ snapshot, profile, accounts, dryPowder, watchItems, 
   function handleSend() {
     navigator.clipboard.writeText(prompt).then(() => {
       setCopied(true);
-      window.open('https://claude.ai', '_blank');
       setTimeout(() => setCopied(false), 3000);
     });
   }
@@ -130,11 +130,15 @@ export function ChatModal({ snapshot, profile, accounts, dryPowder, watchItems, 
 
         <div style={{ padding: '28px 28px 0' }}>
           <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '28px' }}>
-            Chat with Claude
+            Chat with the buddy
           </h2>
           <p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-dim)' }}>
-            Copies a structured prompt to your clipboard, then opens claude.ai — paste and send.
+            Members can ask the built-in buddy. Everyone can copy a prompt for their own AI below.
           </p>
+          <div style={{ marginBottom: '20px' }}>
+            <BuddyPanel input={{ snapshot, profile, accounts, watchItems, buckets, earnings }} />
+          </div>
+          <p style={{ ...SECTION_TITLE, marginBottom: '4px' }}>Or use your own AI (free)</p>
           {dryPowder !== null && Object.keys(dryPowder).length > 0 && (
             <div style={{ marginBottom: '4px', padding: '7px 12px', background: 'var(--accent-dim)', border: '1px solid rgba(13,128,104,0.2)', borderRadius: '6px', fontSize: '0.73rem', color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>
               Dry powder: {Object.entries(dryPowder).map(([acct, amt]) => `${acct} $${amt.toLocaleString()}`).join(' · ')} — included in prompt
@@ -257,7 +261,7 @@ export function ChatModal({ snapshot, profile, accounts, dryPowder, watchItems, 
         {/* ── Footer ──────────────────────────────────────────────────────── */}
         <div style={{ padding: '16px 28px 24px' }}>
           <p style={{ margin: '0 0 16px', fontSize: '0.72rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
-            ⚠ Sends your holdings and profile to your own Claude session — nothing is stored beyond your browser.
+            ⚠ The copied prompt includes your full holdings and profile. Paste it only into an AI you trust.
           </p>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <button onClick={onClose} style={BTN_GHOST}>Cancel</button>
@@ -266,7 +270,7 @@ export function ChatModal({ snapshot, profile, accounts, dryPowder, watchItems, 
               disabled={!activeQuestion.trim()}
               style={{ ...BTN_PRIMARY, opacity: activeQuestion.trim() ? 1 : 0.45, cursor: activeQuestion.trim() ? 'pointer' : 'not-allowed', minWidth: '180px' }}
             >
-              {copied ? '✓ Copied! Paste in Claude' : 'Copy & Open Claude →'}
+              {copied ? '✓ Copied! Paste in your AI' : 'Copy prompt for your own AI →'}
             </button>
           </div>
         </div>

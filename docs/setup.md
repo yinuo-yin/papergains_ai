@@ -35,6 +35,9 @@ by design. See [.env.example](../.env.example).
 | `FIREBASE_PROJECT_ID` | for members-only market data | Production + Preview, **server-only** | Same value as `VITE_FIREBASE_PROJECT_ID`. Unset means `/api/*` stays open to anyone |
 | `FIREBASE_OWNER_UID` | optional | Production + Preview, **server-only** | Saves a Firestore call for the owner, who has no `members` doc |
 | `FINNHUB_API_KEY` | for keyless data | Production + Preview, **server-only** | Free key from [finnhub.io](https://finnhub.io/dashboard). No `VITE_` prefix, never mark public. Unset: each user pastes their own key |
+| `GEMINI_API_KEY` | for the investment buddy | Production + Preview, **server-only** | Free key from [Google AI Studio](https://aistudio.google.com/apikey). No `VITE_` prefix, never mark public. Unset: the buddy says it is unavailable. Needs `FIREBASE_PROJECT_ID` too: with that unset the buddy stays closed to everyone |
+| `GEMINI_MODEL` | optional | Production + Preview, **server-only** | Defaults to `gemini-3.8-flash`. Set it if Google retires or renames the model |
+| `GEMINI_FALLBACK_MODELS` | optional | Production + Preview, **server-only** | Comma-separated, tried in order when a model is busy (Google 5xx), takes over 9 seconds, or doesn't exist. Defaults to `gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite` |
 
 ## Firebase setup (click by click)
 
@@ -79,6 +82,15 @@ Signed in as the owner, open **Backup & sync → Invites**.
   data. Their ciphertext stays until they delete it. A removed member cannot reuse their old code.
 
 Members join by signing in with Google and entering the code once.
+
+## Investment buddy (Gemini key)
+
+The buddy (`/api/chat`) needs `GEMINI_API_KEY` and a member check, so set `FIREBASE_PROJECT_ID` as well.
+
+1. In [Google AI Studio](https://aistudio.google.com/apikey) create the key **in a project that has no billing account**. A key in a project without billing can never be charged: when the free quota runs out Google refuses requests and the buddy shows "resting".
+2. Add it in Vercel as `GEMINI_API_KEY` for Production and Preview (server-only, no `VITE_` prefix), optionally `GEMINI_MODEL`, then redeploy.
+3. Per member the server allows 20 questions an hour, 60 a day and one at a time. These counts live in each server instance's memory, so they are best-effort; Google's own free quota is the hard limit.
+4. Free-tier chats may be kept and read by Google, which the in-app notice tells members. Check that Google's free tier is offered in your region and fits your use.
 
 ## Running tests
 

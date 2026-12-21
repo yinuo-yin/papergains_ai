@@ -33,6 +33,11 @@ export const CACHE_KEYS = [
   'pg:draft:manual-entry', // half-typed Quick entry holding
 ] as const;
 
+/** Device-only keys: never synced or backed up, cleared when this browser's data is forgotten. */
+export const DEVICE_KEYS = [
+  'pg:buddy-ack',          // version of the buddy privacy notice accepted on this device
+] as const;
+
 export interface VaultBundle {
   schema: typeof BUNDLE_SCHEMA;
   items: Partial<Record<(typeof VAULT_KEYS)[number], string>>;
@@ -102,7 +107,7 @@ export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
 
 /** Remove every saved key from this browser (used on sign-out "forget"). */
 export function clearLocalData(storage: KV = localStorage): void {
-  for (const k of [...VAULT_KEYS, ...CACHE_KEYS]) storage.removeItem(k);
+  for (const k of [...VAULT_KEYS, ...CACHE_KEYS, ...DEVICE_KEYS]) storage.removeItem(k);
 }
 
 /** True when the bundle has no holdings worth protecting. */

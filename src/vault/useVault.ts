@@ -12,6 +12,7 @@ import {
   unlockWithPasskey, newPasskeySalt, withPasskeys, type UnlockedVault, type VaultEnvelope, type PasskeyEntry,
 } from '../crypto/vault';
 import { createPasskey, readPasskey } from './passkey';
+import { BUDDY_ACK_KEY } from '../engine/buddyChat';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
@@ -377,6 +378,7 @@ export function useVault(cloudConfigured: boolean) {
 
   const forgetThisDevice = useCallback(async () => {
     if (user.current) await forgetDevice(user.current.uid);
+    localStorage.removeItem(BUDDY_ACK_KEY);
     setDeviceRemembered(false);
   }, []);
 

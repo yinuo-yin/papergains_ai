@@ -106,21 +106,35 @@ export type Access =
   | { ok: true; shared: boolean }
   | { ok: false; status: 401 | 403 | 502; error: string };
 
-/** Decide whether this request may fetch data for `symbol`. */
-export async function authorize(req: VercelRequest, symbol: string): Promise<Access> {
-  const projectId = process.env.FIREBASE_PROJECT_ID;
-  if (!projectId) return { ok: true, shared: true };
-  if (DEMO_TICKERS.has(symbol.toUpperCase())) return { ok: true, shared: true };
+/** A verified member, with the uid the token proved. */
+export type MemberAccess = { ok: true; shared: false; uid: string } | Extract<Access, { ok: false }>;
 
+/** Check the Bearer token and membership. The caller has already decided that auth is on (projectId is set). */
+async function authorizeMemberAt(req: VercelRequest, projectId: string): Promise<MemberAccess> {
   const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
   if (!token) return { ok: false, status: 401, error: 'sign-in-required' };
   try {
     const uid = await verifyIdToken(token, projectId);
     return await isMember(uid, token, projectId)
-      ? { ok: true, shared: false }
+      ? { ok: true, shared: false, uid }
       : { ok: false, status: 403, error: 'members-only' };
   } catch (e) {
     if (e instanceof TokenError) return { ok: false, status: 401, error: 'sign-in-required' };
     return { ok: false, status: 502, error: 'Could not check membership' };
   }
+}
+
+/** Decide whether this request may fetch data for `symbol`. */
+export async function authorize(req: VercelRequest, symbol: string): Promise<Access> {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  if (!projectId) return { ok: true, shared: true };
+  if (DEMO_TICKERS.has(symbol.toUpperCase())) return { ok: true, shared: true };
+  return authorizeMemberAt(req, projectId);
+}
+
+/** Members only, no demo exception, and closed (not open) when FIREBASE_PROJECT_ID is unset: for routes that spend a paid or limited key. */
+export async function authorizeMember(req: VercelRequest): Promise<MemberAccess> {
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  if (!projectId) return { ok: false, status: 403, error: 'members-only' };
+  return authorizeMemberAt(req, projectId);
 }
