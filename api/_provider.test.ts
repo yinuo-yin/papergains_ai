@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { DEFAULT_GEMINI_MODEL, ProviderError, geminiProvider } from './_provider';
+import { CUT_SHORT_NOTE, DEFAULT_GEMINI_MODEL, ProviderError, geminiProvider } from './_provider';
 
 const fetchMock = vi.fn();
 beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal('fetch', fetchMock); });
@@ -75,5 +75,12 @@ describe('geminiProvider', () => {
     expect(e?.reason).toBe('tried-503-503-503');
     expect(fetchMock).toHaveBeenCalledTimes(3);
     fetchMock.mockReset();
+  });
+
+  it('skips thought parts and marks an answer that hit the token limit', async () => {
+    const send = () => geminiProvider('k', undefined, []).send([{ role: 'user', content: 'q' }]);
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ candidates: [{ finishReason: 'MAX_TOKENS',
+      content: { parts: [{ text: 'thinking...', thought: true }, { text: '1. Overlap' }] } }] })));
+    expect(await send()).toBe('1. Overlap' + CUT_SHORT_NOTE);
   });
 });

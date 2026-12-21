@@ -20,10 +20,15 @@ export interface ChatProvider {
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 export const DEFAULT_GEMINI_FALLBACKS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-export const MAX_OUTPUT_TOKENS = 1024;
+/**
+ * Gemini 3.x Flash models "think" before answering, and those hidden thinking tokens count against this
+ * budget. At 1024 the thinking used most of it and answers stopped mid-sentence, so leave plenty of room.
+ */
+export const MAX_OUTPUT_TOKENS = 8192;
+export const CUT_SHORT_NOTE = '\n\n*(The answer was cut short. Ask the buddy to continue.)*';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-type GeminiResponse = { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+type GeminiResponse = { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
 
 /**
  * Free-tier Gemini models often answer 503 ("high demand") or hang for long spells, so a busy, slow or
@@ -75,9 +80,10 @@ async function callGemini(apiKey: string, model: string, body: string): Promise<
   if (res.status === 429) throw new ProviderError('rate-limited');
   if (!res.ok) throw new ProviderError('buddy-unavailable', `upstream-${res.status}`);
   const data = await res.json().catch(() => null) as GeminiResponse | null;
-  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('').trim();
+  const candidate = data?.candidates?.[0];
+  const text = candidate?.content?.parts?.filter(p => !p.thought).map(p => p.text ?? '').join('').trim();
   if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer'); // blocked or empty answer
-  return text;
+  return candidate?.finishReason === 'MAX_TOKENS' ? text + CUT_SHORT_NOTE : text;
 }
 
 /** For tests: records what it was sent and replies with `reply`, or throws `error`. */

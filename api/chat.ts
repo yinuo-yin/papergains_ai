@@ -4,7 +4,7 @@ import { BUDDY_RULES } from './_buddyRules.js';
 import { makeChatLimiter } from './_chatLimits.js';
 import { geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
 
-export const LIMITS = { question: 1000, context: 8000, turnText: 4000, turns: 10, answer: 4000 };
+export const LIMITS = { question: 1000, context: 8000, turnText: 6000, turns: 10, answer: 6000 };
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 type ChatRequest = { context: string; turns: Turn[] };
@@ -48,7 +48,7 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...parsed.turns];
     try {
       const answer = await provider.send(messages);
-      return res.json({ answer: answer.slice(0, LIMITS.answer) });
+      return res.json({ answer: answer.length > LIMITS.answer ? answer.slice(0, LIMITS.answer - 1) + '…' : answer });
     } catch (e) {
       if (e instanceof ProviderError && e.code === 'rate-limited') return res.status(429).json({ error: 'rate-limited' });
       return res.status(503).json({ error: 'buddy-unavailable', reason: e instanceof ProviderError ? e.reason : undefined });
