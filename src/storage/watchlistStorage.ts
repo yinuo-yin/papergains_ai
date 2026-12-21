@@ -13,6 +13,10 @@ export function saveWatchItems(items: WatchItem[]): void {
   localStorage.setItem(WATCH_KEY, JSON.stringify(items));
 }
 
+export function clearWatchItems(): void {
+  localStorage.removeItem(WATCH_KEY);
+}
+
 // ── Bucket assignments (existing holdings → bucket) ───────────────────────────
 // Keyed by ticker (uppercase). A ticker in multiple accounts shares one bucket.
 

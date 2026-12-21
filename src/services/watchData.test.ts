@@ -4,10 +4,10 @@ import { RateLimiter } from './rateLimiter';
 vi.mock('./marketData', async () => {
   class NoKeyError extends Error {}
   class SignInRequiredError extends NoKeyError {}
-  return { finnhubFetch: vi.fn(), NoKeyError, SignInRequiredError };
+  return { finnhubFetch: vi.fn(), needsSignIn: vi.fn(() => false), NoKeyError, SignInRequiredError };
 });
 
-import { finnhubFetch, SignInRequiredError } from './marketData';
+import { finnhubFetch, needsSignIn, SignInRequiredError } from './marketData';
 import { fetchWatchData } from './watchData';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -23,7 +23,7 @@ function fakeLimiter(max = 20) {
 }
 
 describe('fetchWatchData', () => {
-  beforeEach(() => { vi.mocked(finnhubFetch).mockReset(); });
+  beforeEach(() => { vi.mocked(finnhubFetch).mockReset(); vi.mocked(needsSignIn).mockReturnValue(false); });
 
   it('loads quote, 52-week range and name for each ticker', async () => {
     vi.mocked(finnhubFetch).mockImplementation(async e => answer(e));
@@ -73,6 +73,15 @@ describe('fetchWatchData', () => {
     expect(r.signInTickers).toEqual(['ZZZ']);
     expect(Object.keys(r.data)).toEqual(['KO']);
     expect(r.failed).toEqual([]);
+  });
+
+  it('makes no call for non-demo tickers once signed out is known, but still loads demo ones', async () => {
+    vi.mocked(needsSignIn).mockReturnValue(true);
+    vi.mocked(finnhubFetch).mockImplementation(async e => answer(e));
+    const r = await fetchWatchData(['ZZZ', 'KO', 'YYY'], {}, null, undefined, fakeLimiter().limiter);
+    expect(r.signInTickers).toEqual(['ZZZ', 'YYY']);
+    expect(Object.keys(r.data)).toEqual(['KO']);
+    expect(vi.mocked(finnhubFetch).mock.calls.every(c => c[1].symbol === 'KO')).toBe(true);
   });
 
   it('reports a ticker with no quote as failed', async () => {

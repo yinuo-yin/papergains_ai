@@ -53,5 +53,5 @@ export function useWatchData(
 
   const refresh = useCallback(() => (hasMarketData ? load(tickers) : Promise.resolve()), [hasMarketData, load, tickers]);
 
-  return { data: data as Record<string, WatchData>, signInTickers, progress, error, refresh };
+  return { tickers, data: data as Record<string, WatchData>, signInTickers, progress, error, refresh };
 }

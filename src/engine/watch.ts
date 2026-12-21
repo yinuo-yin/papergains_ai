@@ -1,4 +1,5 @@
-import type { WatchData, WatchItem } from '../types';
+import type { PositionSignal, PricePoint, SignalConfig, WatchData, WatchItem } from '../types';
+import { computeSignal } from './signals';
 import { QUOTE_MAX_AGE_MS } from './quotes';
 
 export const WATCH_CAP = 15;
@@ -32,4 +33,12 @@ export function rangeWords(position: number): string {
   if (position <= 0.15) return 'near its yearly low';
   if (position >= 0.85) return 'near its yearly high';
   return 'mid-range for the year';
+}
+
+/** The usual signal for a watched stock. No bucket or thesis (those are for holdings); the 52-week high backs up thin history. */
+export function watchSignal(d: WatchData, history: PricePoint[], daysToEarnings: number | null, cfg: SignalConfig): PositionSignal {
+  return computeSignal({
+    ticker: d.ticker, assetType: 'stock', bucket: null, thesisIntact: true,
+    currentPrice: d.price, history, daysToEarnings, fallbackHigh: d.high52,
+  }, cfg);
 }

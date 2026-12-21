@@ -1,11 +1,13 @@
 import type { WatchData } from '../types';
-import { finnhubFetch, NoKeyError, SignInRequiredError } from './marketData';
+import { finnhubFetch, needsSignIn, NoKeyError, SignInRequiredError } from './marketData';
 import { RateLimiter } from './rateLimiter';
 import { WATCH_BATCH_SIZE, inBatches } from '../engine/watch';
+import { DEMO_TICKERS } from '../data/seed';
 
 /** Watch-only budget: 20 calls a minute, well under the site key's 60 shared by all members. */
 export const WATCH_CALLS_PER_MINUTE = 20;
-const sharedLimiter = new RateLimiter(WATCH_CALLS_PER_MINUTE, 60_000);
+/** Shared by price and earnings loading for watched tickers, so M1 and M2 together stay at 20 a minute. */
+export const watchLimiter = new RateLimiter(WATCH_CALLS_PER_MINUTE, 60_000);
 
 export class RateLimitedError extends Error {
   constructor() { super('Finnhub is busy, try again in a minute.'); }
@@ -45,25 +47,28 @@ async function fetchTicker(
 
 /**
  * Load watch data in batches of 5 tickers, one batch after the other. A 429 or a missing key stops
- * everything; a sign-in refusal only marks that ticker, so demo tickers still load signed out.
+ * everything; a sign-in refusal marks that ticker, and later non-demo tickers are skipped without a
+ * call, so demo tickers still load signed out.
  */
 export async function fetchWatchData(
   tickers: string[],
   known: Record<string, WatchData>,
   token: string | null,
   onBatch: (done: number) => void = () => undefined,
-  limiter: RateLimiter = sharedLimiter,
+  limiter: RateLimiter = watchLimiter,
 ): Promise<WatchResult> {
   const result: WatchResult = { data: {}, failed: [], signInTickers: [], rateLimited: false };
   let done = 0;
   let stop: unknown = null;
+  let signedOut = needsSignIn();
   for (const batch of inBatches(tickers, WATCH_BATCH_SIZE)) {
     await Promise.all(batch.map(async t => {
+      if (signedOut && !DEMO_TICKERS.has(t)) { result.signInTickers.push(t); return; }
       try {
         const d = await fetchTicker(t, known[t], token, limiter);
         if (d) result.data[t] = d; else result.failed.push(t);
       } catch (err) {
-        if (err instanceof SignInRequiredError) result.signInTickers.push(t);
+        if (err instanceof SignInRequiredError) { signedOut = true; result.signInTickers.push(t); }
         else if (err instanceof RateLimitedError || err instanceof NoKeyError) stop = err;
         else result.failed.push(t);
       }

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WATCH_CAP, canAddWatch, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
+  WATCH_CAP, canAddWatch, watchSignal, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
 } from './watch';
-import type { WatchData, WatchItem } from '../types';
+import { DEFAULT_SIGNAL_CONFIG, type WatchData, type WatchItem } from '../types';
 
 const item = (ticker: string): WatchItem => ({ id: ticker, ticker, addedAt: 0 });
 const wd = (ticker: string, fetchedAt: number, extra: Partial<WatchData> = {}): WatchData =>
@@ -56,5 +56,25 @@ describe('52-week position', () => {
     expect(rangeWords(0.05)).toBe('near its yearly low');
     expect(rangeWords(0.5)).toBe('mid-range for the year');
     expect(rangeWords(0.95)).toBe('near its yearly high');
+  });
+});
+
+describe('watchSignal', () => {
+  it('flags a dip from the high, with no bucket or thesis gates', () => {
+    const s = watchSignal(wd('ZZZ', 0, { price: 60, high52: 100 }), [], null, DEFAULT_SIGNAL_CONFIG);
+    expect(s.drawdown).toBeLessThan(0);
+    expect(s.drawdownState).not.toBe('normal');
+    expect(s.eligibleForDryPowder).toBe(false);
+  });
+
+  it('uses the 52-week high when price history is missing', () => {
+    const s = watchSignal(wd('ZZZ', 0, { price: 80, high52: 100 }), [], null, DEFAULT_SIGNAL_CONFIG);
+    expect(s.referenceHigh).toBe(100);
+    expect(s.referenceQuality).toBe('fallback');
+  });
+
+  it('warns about a high into earnings', () => {
+    const s = watchSignal(wd('ZZZ', 0, { price: 99, high52: 100 }), [], 3, DEFAULT_SIGNAL_CONFIG);
+    expect(s.chase).toBe('high_into_earnings');
   });
 });
