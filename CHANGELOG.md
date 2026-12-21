@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-21
+
 ### Added
 - Watched tickers now show price, today's change, company name and a 52-week bar with plain words ("near its yearly low") in the Add Watch column, marked "Watching". They load on open when missing or older than 15 minutes (once per ticker per session) and with Refresh. A watched ticker you also hold shows "Held" and is not fetched.
 - Watching is capped at 15 tickers, with a message at the cap.
@@ -150,6 +152,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[2.3.0]: docs/iterations/v2.3.0.md
 [2.2.0]: docs/iterations/v2.2.0.md
 [2.1.1]: docs/iterations/v2.1.1.md
 [2.1.0]: docs/iterations/v2.1.0.md

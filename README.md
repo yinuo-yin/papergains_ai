@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 2.2.0** (2026-12-19) · [What's new](CHANGELOG.md#220---2026-12-19)
+**Current version: 2.3.0** (2026-12-21) · [What's new](CHANGELOG.md#230---2026-12-21)
 
 ---
 

@@ -56,7 +56,7 @@ columns as Rose's reviews and the owner's feedback come in.
 - **Rename accounts (v2.2.0, approved 2026-12-19):** rename from the account tab, logged and
   undoable; re-imports under the old name land in the renamed account.
   Plan: [iterations/v2.2.0.md](iterations/v2.2.0.md).
-- **Watching vs holding (v2.3.0, in progress):** tickers on the watchlist get a daily price and
+- **Watching vs holding (v2.3.0, released 2026-12-21):** tickers on the watchlist get a daily price and
   analysis, clearly marked as watching, apart from what you own. M1 price and 52-week position,
   M2 earnings and signals. Plan: [iterations/v2.3.0.md](iterations/v2.3.0.md).
 - **A batch of small UI polish** in one small iteration, rather than one release each.
