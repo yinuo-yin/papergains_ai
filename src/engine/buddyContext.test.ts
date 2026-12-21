@@ -48,6 +48,12 @@ describe('buildBuddyContext', () => {
     expect(BUDDY_RULES).not.toContain('$');
   });
 
+  it('starts with the rules: no fabricated numbers, not financial advice', () => {
+    expect(out.startsWith(BUDDY_RULES)).toBe(true);
+    expect(out).toContain('Never compute or fabricate');
+    expect(out).toContain('not financial advice');
+  });
+
   it('matches snapshot weights, sector mix and flags', () => {
     expect(out).toContain('AAPL (stock): 61.2% of portfolio, +118.6% gain/loss');
     expect(out).toContain('VTI (etf): 38.8% of portfolio');

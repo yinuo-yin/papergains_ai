@@ -66,6 +66,7 @@ export function buildBuddyContext(input: BuddyContextInput): string {
   const profileBody = includeProfile ? profileText(profile, accounts) : '';
 
   return [
+    BUDDY_RULES,
     `--- HOLDINGS (weights as % of portfolio, as of ${snapshot.asOf}) ---\n${holdingLines(snapshot).join('\n')}`,
     section('SECTOR MIX', snapshot.sectorWeights.map(s => `  ${s.sector}: ${pct(s.weightPct)}`)),
     section('CONCENTRATION FLAGS', snapshot.concentrationFlags.map(f => `  ${f}`)),
