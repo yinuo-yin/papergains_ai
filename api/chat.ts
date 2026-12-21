@@ -38,7 +38,7 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
     if (typeof parsed === 'string') return res.status(parsed === 'too-long' ? 413 : 400).json({ error: parsed });
 
     const provider = providerFor();
-    if (!provider) return res.status(503).json({ error: 'buddy-unavailable' });
+    if (!provider) return res.status(503).json({ error: 'buddy-unavailable', reason: 'no-key' });
     const permit = beginChat(access.uid);
     if (!permit.ok) {
       res.setHeader('Retry-After', String(permit.retryAfterS));
@@ -51,7 +51,7 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
       return res.json({ answer: answer.slice(0, LIMITS.answer) });
     } catch (e) {
       if (e instanceof ProviderError && e.code === 'rate-limited') return res.status(429).json({ error: 'rate-limited' });
-      return res.status(503).json({ error: 'buddy-unavailable' });
+      return res.status(503).json({ error: 'buddy-unavailable', reason: e instanceof ProviderError ? e.reason : undefined });
     } finally {
       permit.done();
     }

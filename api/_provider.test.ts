@@ -44,4 +44,17 @@ describe('geminiProvider', () => {
     fetchMock.mockResolvedValueOnce(new Response('{"candidates":[{"finishReason":"SAFETY"}]}'));
     expect(await codeOf(send())).toBe('buddy-unavailable');
   });
+
+  it('gives a short fixed reason for each failure, never upstream text', async () => {
+    const reasonOf = (p: Promise<unknown>) => p.then(() => null, e => (e as ProviderError).reason);
+    const send = () => geminiProvider('k').send([{ role: 'user', content: 'q' }]);
+    fetchMock.mockResolvedValueOnce(new Response('{"error":"model not found for key k"}', { status: 404 }));
+    expect(await reasonOf(send())).toBe('upstream-404');
+    fetchMock.mockRejectedValueOnce(new Error('network down'));
+    expect(await reasonOf(send())).toBe('network');
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error('t'), { name: 'TimeoutError' }));
+    expect(await reasonOf(send())).toBe('timeout');
+    fetchMock.mockResolvedValueOnce(new Response('{"candidates":[]}'));
+    expect(await reasonOf(send())).toBe('empty-answer');
+  });
 });

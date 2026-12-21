@@ -9,7 +9,9 @@ export type ProviderErrorCode = 'rate-limited' | 'buddy-unavailable';
 /** Carries only a short code, never the provider's error body, so nothing upstream can reach the browser. */
 export class ProviderError extends Error {
   code: ProviderErrorCode;
-  constructor(code: ProviderErrorCode) { super(code); this.code = code; }
+  /** Short fixed diagnostic such as 'upstream-404' or 'timeout'; never upstream text. */
+  reason?: string;
+  constructor(code: ProviderErrorCode, reason?: string) { super(code); this.code = code; this.reason = reason; }
 }
 
 export interface ChatProvider {
@@ -42,14 +44,14 @@ export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL): Ch
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(25_000),
         });
-      } catch {
-        throw new ProviderError('buddy-unavailable');
+      } catch (e) {
+        throw new ProviderError('buddy-unavailable', (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network');
       }
       if (res.status === 429) throw new ProviderError('rate-limited');
-      if (!res.ok) throw new ProviderError('buddy-unavailable');
+      if (!res.ok) throw new ProviderError('buddy-unavailable', `upstream-${res.status}`);
       const data = await res.json().catch(() => null) as GeminiResponse | null;
       const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text ?? '').join('').trim();
-      if (!text) throw new ProviderError('buddy-unavailable'); // blocked or empty answer
+      if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer'); // blocked or empty answer
       return text;
     },
   };

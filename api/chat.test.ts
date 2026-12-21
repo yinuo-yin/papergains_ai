@@ -134,7 +134,7 @@ describe('/api/chat handler', () => {
 
   it('answers buddy-unavailable when no key is set, and logs no message text', async () => {
     const logs = [vi.spyOn(console, 'log'), vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
-    expect(await run(makeHandler(() => null), ask('private question'))).toMatchObject({ status: 503, body: { error: 'buddy-unavailable' } });
+    expect(await run(makeHandler(() => null), ask('private question'))).toMatchObject({ status: 503, body: { error: 'buddy-unavailable', reason: 'no-key' } });
     await run(makeHandler(() => ({ send: async () => { throw new Error('private question'); } })), ask('private question'));
     logs.forEach(spy => expect(spy).not.toHaveBeenCalled());
   });

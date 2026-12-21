@@ -5,7 +5,10 @@ import { BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage, type ChatTurn }
 class RequestError extends Error {
   code?: string;
   retryAfterS?: number;
-  constructor(code?: string, retryAfterS?: number) { super(code); this.code = code; this.retryAfterS = retryAfterS; }
+  reason?: string;
+  constructor(code?: string, retryAfterS?: number, reason?: string) {
+    super(code); this.code = code; this.retryAfterS = retryAfterS; this.reason = reason;
+  }
 }
 
 /** One in-memory conversation with the buddy. Nothing is saved; one request at a time, then a short cooldown (longer after a rate limit). */
@@ -42,15 +45,16 @@ export function useBuddy(context: string) {
         body: JSON.stringify(buildChatRequest(context, turns, q)),
         signal: controller.signal,
       });
-      const body = await res.json().catch(() => ({})) as { answer?: string; error?: string; retryAfter?: number };
-      if (!res.ok || typeof body.answer !== 'string') throw new RequestError(body.error, body.retryAfter);
+      const body = await res.json().catch(() => ({})) as { answer?: string; error?: string; retryAfter?: number; reason?: string };
+      if (!res.ok || typeof body.answer !== 'string') throw new RequestError(body.error, body.retryAfter, body.reason);
       const answer = body.answer;
       setTurns(t => [...t, { role: 'user', content: q }, { role: 'assistant', content: answer }]);
     } catch (e) {
       if (controller.signal.aborted) return;
-      const { code, retryAfterS } = e instanceof RequestError ? e : { code: undefined, retryAfterS: undefined };
+      const { code, retryAfterS, reason } = e instanceof RequestError ? e : { code: undefined, retryAfterS: undefined, reason: undefined };
       if (retryAfterS) waitMs = retryAfterS * 1000;
-      setError(buddyErrorMessage(code, retryAfterS));
+      const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
+      setError(buddyErrorMessage(code, retryAfterS) + detail);
       setFailed(q);
     } finally {
       abort.current = null;
