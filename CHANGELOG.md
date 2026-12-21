@@ -24,7 +24,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Docs: README section on the buddy (members only, what is sent and never sent), `GEMINI_API_KEY` and `GEMINI_MODEL` in `docs/setup.md` and `.env.example`, with the tip to create the key in a project without billing.
 
 ### Changed
-- When Gemini's main model is busy (5xx) or slow (over 12 seconds), the buddy tries a lighter fallback model once before showing "buddy unavailable" with a short code such as `upstream-503`.
+- Free-tier Gemini models often answer "high demand" (503). The buddy now walks down a list of free models (busy, slow or missing ones are skipped) before showing "buddy unavailable" with a short code such as `tried-503-503-404`.
 - The buddy's fixed rules are now added by the server, so they cannot be edited out of the request. The "What the buddy sees" preview still shows the rules and the summary.
 - Earnings in the buddy summary read "EPS estimate 2.40" instead of "consensus EPS 2.40".
 - Where sign-in is not configured, the buddy panel says it is not set up on this copy of the app instead of showing a Sign in button that does nothing.

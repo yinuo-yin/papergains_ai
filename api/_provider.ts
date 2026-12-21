@@ -19,16 +19,20 @@ export interface ChatProvider {
 }
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-export const DEFAULT_GEMINI_FALLBACK = 'gemini-3.5-flash-lite';
+export const DEFAULT_GEMINI_FALLBACKS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 export const MAX_OUTPUT_TOKENS = 1024;
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
 type GeminiResponse = { candidates?: { content?: { parts?: { text?: string }[] } }[] };
 
-/** Google answers 5xx (often "model overloaded") or hangs on busy free-tier models; those get one try on the fallback. */
-const RETRYABLE = new Set(['upstream-500', 'upstream-502', 'upstream-503', 'upstream-504', 'timeout']);
+/**
+ * Free-tier Gemini models often answer 503 ("high demand") or hang for long spells, so a busy, slow or
+ * missing model moves on to the next one in the list. Other errors (bad key, 400, 429) stop at once.
+ */
+const TRY_NEXT = /^(upstream-(404|5\d\d)|timeout|network)$/;
 
-export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL, fallback = DEFAULT_GEMINI_FALLBACK): ChatProvider {
+export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL, fallbacks: string[] = DEFAULT_GEMINI_FALLBACKS): ChatProvider {
+  const models = [model, ...fallbacks.filter(m => m && m !== model)];
   return {
     async send(messages) {
       const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
@@ -40,12 +44,18 @@ export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL, fal
         })),
         generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
       });
-      try {
-        return await callGemini(apiKey, model, body);
-      } catch (e) {
-        if (!fallback || fallback === model || !(e instanceof ProviderError) || !RETRYABLE.has(e.reason ?? '')) throw e;
-        return callGemini(apiKey, fallback, body);
+      const seen: string[] = [];
+      for (const m of models) {
+        try {
+          return await callGemini(apiKey, m, body);
+        } catch (e) {
+          const reason = e instanceof ProviderError ? e.reason ?? '' : '';
+          if (!TRY_NEXT.test(reason)) throw e;
+          seen.push(reason.replace('upstream-', ''));
+        }
       }
+      // e.g. "tried-503-503-404": one short status per model, nothing from Google's reply
+      throw new ProviderError('buddy-unavailable', `tried-${seen.join('-')}`.slice(0, 30));
     },
   };
 }
@@ -57,7 +67,7 @@ async function callGemini(apiKey: string, model: string, body: string): Promise<
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
       body,
-      signal: AbortSignal.timeout(12_000),
+      signal: AbortSignal.timeout(9_000),
     });
   } catch (e) {
     throw new ProviderError('buddy-unavailable', (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network');

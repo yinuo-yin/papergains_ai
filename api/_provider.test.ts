@@ -32,7 +32,7 @@ describe('geminiProvider', () => {
   });
 
   it('maps 429 to rate-limited, and other failures, throws and empty answers to buddy-unavailable', async () => {
-    const send = () => geminiProvider('k', undefined, '').send([{ role: 'user', content: 'q' }]); // no fallback here
+    const send = () => geminiProvider('k', undefined, []).send([{ role: 'user', content: 'q' }]); // no fallback here
     fetchMock.mockResolvedValueOnce(new Response('{"error":"quota for key k"}', { status: 429 }));
     expect(await codeOf(send())).toBe('rate-limited');
     fetchMock.mockResolvedValueOnce(new Response('oops', { status: 500 }));
@@ -47,20 +47,21 @@ describe('geminiProvider', () => {
 
   it('gives a short fixed reason for each failure, never upstream text', async () => {
     const reasonOf = (p: Promise<unknown>) => p.then(() => null, e => (e as ProviderError).reason);
-    const send = () => geminiProvider('k', undefined, '').send([{ role: 'user', content: 'q' }]); // no fallback here
+    const send = () => geminiProvider('k', undefined, []).send([{ role: 'user', content: 'q' }]); // no fallback here
     fetchMock.mockResolvedValueOnce(new Response('{"error":"model not found for key k"}', { status: 404 }));
-    expect(await reasonOf(send())).toBe('upstream-404');
+    expect(await reasonOf(send())).toBe('tried-404');
     fetchMock.mockRejectedValueOnce(new Error('network down'));
-    expect(await reasonOf(send())).toBe('network');
+    expect(await reasonOf(send())).toBe('tried-network');
     fetchMock.mockRejectedValueOnce(Object.assign(new Error('t'), { name: 'TimeoutError' }));
-    expect(await reasonOf(send())).toBe('timeout');
+    expect(await reasonOf(send())).toBe('tried-timeout');
     fetchMock.mockResolvedValueOnce(new Response('{"candidates":[]}'));
     expect(await reasonOf(send())).toBe('empty-answer');
   });
 
-  it('tries the fallback model once when the main model is busy, but not on 4xx', async () => {
-    const send = () => geminiProvider('k', 'main-m', 'lite-m').send([{ role: 'user', content: 'q' }]);
+  it('moves down the model list on busy, slow or missing models, but not on 4xx', async () => {
+    const send = () => geminiProvider('k', 'main-m', ['next-m', 'lite-m']).send([{ role: 'user', content: 'q' }]);
     fetchMock.mockResolvedValueOnce(new Response('busy', { status: 503 }));
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 404 }));
     fetchMock.mockResolvedValueOnce(new Response('{"candidates":[{"content":{"parts":[{"text":"hi"}]}}]}'));
     expect(await send()).toBe('hi');
     expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain('lite-m');
@@ -68,5 +69,11 @@ describe('geminiProvider', () => {
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 403 }));
     await send().catch(() => null);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    fetchMock.mockClear();
+    fetchMock.mockResolvedValue(new Response('busy', { status: 503 }));
+    const e = await send().then(() => null, err => err as ProviderError);
+    expect(e?.reason).toBe('tried-503-503-503');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    fetchMock.mockReset();
   });
 });
