@@ -24,7 +24,15 @@ const ERROR_TEXT: Record<string, string> = {
   'bad-request': 'Something went wrong with that question. Please try again.',
 };
 
-export function buddyErrorMessage(code: unknown): string {
+/** Wait after each answer so a double click or Enter cannot send twice. */
+export const BUDDY_COOLDOWN_MS = 2000;
+
+/** `retryAfterS` (from a 429) turns the resting message into "try again in N minutes". */
+export function buddyErrorMessage(code: unknown, retryAfterS?: number): string {
+  if (code === 'rate-limited' && retryAfterS) {
+    const minutes = Math.max(1, Math.ceil(retryAfterS / 60));
+    return `The buddy is resting. Please try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+  }
   return ERROR_TEXT[String(code)] ?? ERROR_TEXT['buddy-unavailable'];
 }
 
@@ -38,12 +46,13 @@ export const ackValue = (version = BUDDY_NOTICE_VERSION) => String(version);
 /** True when the stored acknowledgement matches the current notice version. */
 export const isAcknowledged = (stored: string | null, version = BUDDY_NOTICE_VERSION) => stored === ackValue(version);
 
-export type BuddyAccess = 'member' | 'sign-in' | 'invite' | 'unlock';
+export type BuddyAccess = 'member' | 'sign-in' | 'invite' | 'unlock' | 'off';
 
 /** What the panel can offer for a given vault phase. */
 export function buddyAccess(phaseKind: string): BuddyAccess {
   if (phaseKind === 'synced' || phaseKind === 'setup') return 'member';
   if (phaseKind === 'invite') return 'invite';
-  if (phaseKind === 'signed-out' || phaseKind === 'off' || phaseKind === 'starting') return 'sign-in';
+  if (phaseKind === 'off') return 'off';
+  if (phaseKind === 'signed-out' || phaseKind === 'starting') return 'sign-in';
   return 'unlock';
 }

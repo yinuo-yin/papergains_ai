@@ -106,14 +106,17 @@ export type Access =
   | { ok: true; shared: boolean }
   | { ok: false; status: 401 | 403 | 502; error: string };
 
+/** A verified member, with the uid the token proved. */
+export type MemberAccess = { ok: true; shared: false; uid: string } | Extract<Access, { ok: false }>;
+
 /** Check the Bearer token and membership. The caller has already decided that auth is on (projectId is set). */
-async function authorizeMemberAt(req: VercelRequest, projectId: string): Promise<Access> {
+async function authorizeMemberAt(req: VercelRequest, projectId: string): Promise<MemberAccess> {
   const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
   if (!token) return { ok: false, status: 401, error: 'sign-in-required' };
   try {
     const uid = await verifyIdToken(token, projectId);
     return await isMember(uid, token, projectId)
-      ? { ok: true, shared: false }
+      ? { ok: true, shared: false, uid }
       : { ok: false, status: 403, error: 'members-only' };
   } catch (e) {
     if (e instanceof TokenError) return { ok: false, status: 401, error: 'sign-in-required' };
@@ -130,7 +133,7 @@ export async function authorize(req: VercelRequest, symbol: string): Promise<Acc
 }
 
 /** Members only, no demo exception, and closed (not open) when FIREBASE_PROJECT_ID is unset: for routes that spend a paid or limited key. */
-export async function authorizeMember(req: VercelRequest): Promise<Access> {
+export async function authorizeMember(req: VercelRequest): Promise<MemberAccess> {
   const projectId = process.env.FIREBASE_PROJECT_ID;
   if (!projectId) return { ok: false, status: 403, error: 'members-only' };
   return authorizeMemberAt(req, projectId);

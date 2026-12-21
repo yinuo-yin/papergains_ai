@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { Access } from './_auth';
+import type { MemberAccess } from './_auth';
 import { LIMITS, makeHandler } from './chat';
 import { ProviderError, fakeProvider } from './_provider';
+import { BUDDY_RULES } from './_buddyRules';
+import { CHAT_LIMITS, makeChatLimiter } from './_chatLimits';
 
-const auth = vi.hoisted(() => ({ result: { ok: true, shared: false } as Access }));
+const auth = vi.hoisted(() => ({ result: { ok: true, shared: false, uid: 'member-1' } as MemberAccess }));
 vi.mock('./_auth.js', () => ({ authorizeMember: async () => auth.result }));
 
 const ask = (content = 'Am I too concentrated?') => ({ messages: [{ role: 'user', content }] });
@@ -18,7 +20,7 @@ function run(handler: ReturnType<typeof makeHandler>, body: unknown, method = 'P
   return handler({ method, body, headers: {} } as never, res as never).then(() => out);
 }
 
-beforeEach(() => { auth.result = { ok: true, shared: false }; });
+beforeEach(() => { auth.result = { ok: true, shared: false, uid: 'member-1' }; });
 afterEach(() => vi.restoreAllMocks());
 
 describe('/api/chat handler', () => {
@@ -34,12 +36,45 @@ describe('/api/chat handler', () => {
     expect(fake.calls).toHaveLength(0);
   });
 
-  it('answers a member from the provider, with no-store, and sends context as system text', async () => {
+  it('answers a member from the provider, with no-store, and sends the rules plus context as system text', async () => {
     const fake = fakeProvider('Tech is 40% of your mix.');
     const out = await run(makeHandler(() => fake), { ...ask(), context: 'AAPL 12%' });
     expect(out).toMatchObject({ status: 200, body: { answer: 'Tech is 40% of your mix.' } });
     expect(out.headers['Cache-Control']).toBe('no-store');
-    expect(fake.calls[0]).toEqual([{ role: 'system', content: 'AAPL 12%' }, { role: 'user', content: 'Am I too concentrated?' }]);
+    expect(fake.calls[0]).toEqual([{ role: 'system', content: `${BUDDY_RULES}\n\nAAPL 12%` }, { role: 'user', content: 'Am I too concentrated?' }]);
+  });
+
+  it('adds the rules itself, so a client context without them (or none) still gets them', async () => {
+    const fake = fakeProvider();
+    await run(makeHandler(() => fake), { ...ask(), context: 'just numbers' });
+    await run(makeHandler(() => fake), ask());
+    expect(fake.calls[0][0]).toEqual({ role: 'system', content: expect.stringContaining(BUDDY_RULES) });
+    expect(fake.calls[1][0]).toEqual({ role: 'system', content: BUDDY_RULES });
+  });
+
+  it('refuses over-limit and overlapping requests with 429, retryAfter and no provider call, per member', async () => {
+    const fake = fakeProvider();
+    const handler = makeHandler(() => fake, makeChatLimiter(() => 1_000_000));
+    for (let i = 0; i < CHAT_LIMITS.perHour; i++) expect((await run(handler, ask())).status).toBe(200);
+    const refused = await run(handler, ask());
+    expect(refused).toMatchObject({ status: 429, body: { error: 'rate-limited', retryAfter: 3600 }, headers: { 'Retry-After': '3600' } });
+    expect(fake.calls).toHaveLength(CHAT_LIMITS.perHour);
+    auth.result = { ok: true, shared: false, uid: 'member-2' };
+    expect((await run(handler, ask())).status).toBe(200);
+  });
+
+  it('allows one request at a time, and frees the slot after a provider failure', async () => {
+    let release = () => {};
+    const slow = { send: () => new Promise<string>(r => { release = () => r('ok'); }) };
+    const handler = makeHandler(() => slow, makeChatLimiter(() => 1_000_000));
+    const first = run(handler, ask());
+    const second = await run(handler, ask());
+    expect(second).toMatchObject({ status: 429, body: { error: 'rate-limited' } });
+    release();
+    expect((await first).status).toBe(200);
+    const failing = makeHandler(() => fakeProvider('', new ProviderError('buddy-unavailable')), makeChatLimiter(() => 1_000_000));
+    await run(failing, ask());
+    expect((await run(failing, ask())).status).toBe(503);
   });
 
   it('allows POST only, and sets no-store even on errors', async () => {
@@ -79,7 +114,7 @@ describe('/api/chat handler', () => {
     const messages = Array.from({ length: 30 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }));
     messages.push({ role: 'user', content: 'last' });
     await run(makeHandler(() => fake), { messages });
-    expect(fake.calls[0]).toHaveLength(LIMITS.turns);
+    expect(fake.calls[0]).toHaveLength(LIMITS.turns + 1); // plus the system rules
     expect(fake.calls[0].at(-1)?.content).toBe('last');
   });
 

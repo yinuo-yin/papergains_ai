@@ -20,9 +20,17 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - De-identified buddy context (`src/engine/buddyContext.ts`): tickers, weights, sector mix, gain/loss percentages, decision-board labels, watched tickers and public earnings facts only. No dollar amounts, share counts, cost basis, account names, cash or activity log. The investor profile is included only when asked.
 - The buddy chat panel ("Chat with the buddy"): suggested questions, answers as plain text with Stop and Retry, a "What the buddy sees" preview of the exact text sent, and an opt-in checkbox (off by default) to also share profile text. A one-time "I understand" notice is kept on this device only, tied to a notice version, and cleared by Forget. A short privacy note stays under the input. The chat lives in memory only.
 - Signed-out, demo and non-member visitors see the panel locked with a sign-in or invitation message, and never call `/api/chat`.
+- Per-member limits on `/api/chat`: 20 questions an hour, 60 a day and one at a time, counted per verified member in server memory (best-effort per instance; Gemini's free quota is the hard limit). A refused request makes no Gemini call and answers `rate-limited` (429) with `retryAfter` and a `Retry-After` header; the app says "try again in N minutes". After each answer the chat pauses briefly so a double click cannot send twice.
+- Docs: README section on the buddy (members only, what is sent and never sent), `GEMINI_API_KEY` and `GEMINI_MODEL` in `docs/setup.md` and `.env.example`, with the tip to create the key in a project without billing.
 
 ### Changed
+- The buddy's fixed rules are now added by the server, so they cannot be edited out of the request. The "What the buddy sees" preview still shows the rules and the summary.
+- Earnings in the buddy summary read "EPS estimate 2.40" instead of "consensus EPS 2.40".
+- Where sign-in is not configured, the buddy panel says it is not set up on this copy of the app instead of showing a Sign in button that does nothing.
 - The copy-prompt fallback is now "Copy prompt for your own AI" and no longer opens claude.ai for you; the old "Chat with Claude" redirect is gone.
+
+### Breaking/notable
+- Nothing changes in saved data or backups. `/api/chat` needs `GEMINI_API_KEY` (and `FIREBASE_PROJECT_ID`); without them the buddy is unavailable and everything else works as before.
 
 ## [2.3.0] - 2026-12-21
 

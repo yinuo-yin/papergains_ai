@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildBuddyContext, BUDDY_RULES, type BuddyContextInput } from './buddyContext';
+import { buildBuddyContext, buddyPreview, BUDDY_RULES, type BuddyContextInput } from './buddyContext';
+import { BUDDY_RULES as SERVER_RULES } from '../../api/_buddyRules';
 import { emptyTickerEarnings, parseEpsHistory } from './earnings';
 import type { PortfolioSnapshot, TickerEarnings } from '../types';
 
@@ -48,10 +49,12 @@ describe('buildBuddyContext', () => {
     expect(BUDDY_RULES).not.toContain('$');
   });
 
-  it('starts with the rules: no fabricated numbers, not financial advice', () => {
-    expect(out.startsWith(BUDDY_RULES)).toBe(true);
-    expect(out).toContain('Never compute or fabricate');
-    expect(out).toContain('not financial advice');
+  it('keeps the rules out of the summary (the server adds them) but shows them in the preview', () => {
+    expect(out).not.toContain(BUDDY_RULES);
+    expect(buddyPreview(out)).toBe(`${BUDDY_RULES}\n\n${out}`);
+    expect(SERVER_RULES).toBe(BUDDY_RULES);
+    expect(BUDDY_RULES).toContain('Never compute or fabricate');
+    expect(BUDDY_RULES).toContain('not financial advice');
   });
 
   it('matches snapshot weights, sector mix and flags', () => {
@@ -68,7 +71,7 @@ describe('buildBuddyContext', () => {
   });
 
   it('includes public earnings facts without dollar signs', () => {
-    expect(out).toContain('consensus EPS 2.40, revenue 130.00B');
+    expect(out).toContain('EPS estimate 2.40, revenue 130.00B');
     expect(out).toContain('→ Buy');
   });
 

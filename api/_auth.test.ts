@@ -180,7 +180,7 @@ describe('authorize', () => {
 
     resetAuthCaches();
     fetchMock.mockImplementation(async (url: string) => (url.includes('securetoken') ? jwksResponse() : status(200)));
-    expect(await authorize(req(`Bearer ${token}`), 'TSLA')).toEqual({ ok: true, shared: false });
+    expect(await authorize(req(`Bearer ${token}`), 'TSLA')).toMatchObject({ ok: true, shared: false, uid: expect.any(String) });
   });
 
   it('does not let a bearer token or letter case widen the demo allowance', async () => {
@@ -213,6 +213,6 @@ describe('authorizeMember', () => {
 
     resetAuthCaches();
     fetchMock.mockImplementation(async (url: string) => (url.includes('securetoken') ? jwksResponse() : status(200)));
-    expect(await authorizeMember(req(`Bearer ${token}`))).toEqual({ ok: true, shared: false });
+    expect(await authorizeMember(req(`Bearer ${token}`))).toMatchObject({ ok: true, shared: false, uid: expect.any(String) });
   });
 });

@@ -15,6 +15,9 @@ describe('buddy chat helpers', () => {
       expect(buddyErrorMessage(code)).not.toContain(code);
     }
     expect(buddyErrorMessage('rate-limited')).toMatch(/resting/);
+    expect(buddyErrorMessage('rate-limited', 40 * 60)).toMatch(/in 40 minutes/);
+    expect(buddyErrorMessage('rate-limited', 5)).toMatch(/in 1 minute\./);
+    expect(buddyErrorMessage('members-only', 600)).toBe(buddyErrorMessage('members-only'));
     expect(buddyErrorMessage('???')).toBe(buddyErrorMessage('buddy-unavailable'));
     expect(buddyErrorMessage(undefined)).toBe(buddyErrorMessage('buddy-unavailable'));
   });
@@ -30,7 +33,7 @@ describe('buddy chat helpers', () => {
     expect(buddyAccess('synced')).toBe('member');
     expect(buddyAccess('setup')).toBe('member');
     expect(buddyAccess('signed-out')).toBe('sign-in');
-    expect(buddyAccess('off')).toBe('sign-in');
+    expect(buddyAccess('off')).toBe('off');
     expect(buddyAccess('invite')).toBe('invite');
     expect(buddyAccess('locked')).toBe('unlock');
   });

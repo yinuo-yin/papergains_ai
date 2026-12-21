@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
-import { buildBuddyContext, type BuddyContextInput } from '../../engine/buddyContext';
+import { buildBuddyContext, buddyPreview, type BuddyContextInput } from '../../engine/buddyContext';
 import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
 import { useBuddy } from '../../hooks/useBuddy';
 
@@ -16,6 +16,7 @@ function Locked() {
     'sign-in': 'Sign in to chat with the buddy.',
     invite: 'The buddy is for invited members. Ask the owner for an invitation.',
     unlock: 'Finish unlocking your vault to chat with the buddy.',
+    off: "The buddy isn't set up on this copy of the app (sign-in is not configured).",
     member: '',
   }[access];
   return (
@@ -48,8 +49,8 @@ function Chat({ input }: { input: Omit<BuddyContextInput, 'includeProfile'> }) {
   const [showSees, setShowSees] = useState(false);
   const [draft, setDraft] = useState('');
   const context = buildBuddyContext({ ...input, includeProfile });
-  const { turns, pending, error, failed, ask, stop } = useBuddy(context);
-  const busy = pending !== null;
+  const { turns, pending, error, failed, cooling, ask, stop } = useBuddy(context);
+  const busy = pending !== null || cooling;
 
   function submit(question: string) {
     if (busy || !question.trim()) return;
@@ -65,12 +66,12 @@ function Chat({ input }: { input: Omit<BuddyContextInput, 'includeProfile'> }) {
         ))}
       </div>
 
-      {(turns.length > 0 || busy || error) && (
+      {(turns.length > 0 || pending !== null || error) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px', maxHeight: '280px', overflowY: 'auto' }}>
           {turns.map((t, i) => (
             <div key={i} style={{ whiteSpace: 'pre-wrap', fontSize: '0.82rem', lineHeight: 1.5, padding: '8px 12px', borderRadius: '8px', alignSelf: t.role === 'user' ? 'flex-end' : 'flex-start', background: t.role === 'user' ? 'var(--accent-dim)' : 'var(--bg-elevated)', color: 'var(--text-bright)' }}>{t.content}</div>
           ))}
-          {busy && (
+          {pending !== null && (
             <>
               <div style={{ alignSelf: 'flex-end', fontSize: '0.82rem', padding: '8px 12px', borderRadius: '8px', background: 'var(--accent-dim)' }}>{pending}</div>
               <p style={SMALL}>The buddy is thinking… <button style={LINK_BTN} onClick={stop}>Stop</button></p>
@@ -95,7 +96,7 @@ function Chat({ input }: { input: Omit<BuddyContextInput, 'includeProfile'> }) {
         Also share my investment profile text (what I typed in the profile)
       </label>
       <button style={LINK_BTN} onClick={() => setShowSees(v => !v)}>{showSees ? 'Hide' : 'What the buddy sees'}</button>
-      {showSees && <textarea readOnly value={context} style={{ ...PRE, marginTop: '8px' }} />}
+      {showSees && <textarea readOnly value={buddyPreview(context)} style={{ ...PRE, marginTop: '8px' }} />}
     </div>
   );
 }

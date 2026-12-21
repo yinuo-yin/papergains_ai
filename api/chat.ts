@@ -1,5 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authorizeMember } from './_auth.js';
+import { BUDDY_RULES } from './_buddyRules.js';
+import { makeChatLimiter } from './_chatLimits.js';
 import { geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
 
 export const LIMITS = { question: 1000, context: 8000, turnText: 4000, turns: 10, answer: 4000 };
@@ -23,8 +25,8 @@ function parseChatRequest(body: unknown): ChatRequest | 'bad-request' | 'too-lon
   return { context, turns };
 }
 
-/** Pass a provider to override the Gemini one (tests). */
-export function makeHandler(providerFor: () => ChatProvider | null) {
+/** Pass a provider to override the Gemini one, and a limiter for a fake clock (tests). */
+export function makeHandler(providerFor: () => ChatProvider | null, beginChat = makeChatLimiter()) {
   return async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') return res.status(405).json({ error: 'bad-request' });
@@ -37,13 +39,21 @@ export function makeHandler(providerFor: () => ChatProvider | null) {
 
     const provider = providerFor();
     if (!provider) return res.status(503).json({ error: 'buddy-unavailable' });
-    const messages: ChatMessage[] = [...(parsed.context ? [{ role: 'system' as const, content: parsed.context }] : []), ...parsed.turns];
+    const permit = beginChat(access.uid);
+    if (!permit.ok) {
+      res.setHeader('Retry-After', String(permit.retryAfterS));
+      return res.status(429).json({ error: 'rate-limited', retryAfter: permit.retryAfterS });
+    }
+    const system = [BUDDY_RULES, parsed.context].filter(Boolean).join('\n\n');
+    const messages: ChatMessage[] = [{ role: 'system', content: system }, ...parsed.turns];
     try {
       const answer = await provider.send(messages);
       return res.json({ answer: answer.slice(0, LIMITS.answer) });
     } catch (e) {
       if (e instanceof ProviderError && e.code === 'rate-limited') return res.status(429).json({ error: 'rate-limited' });
       return res.status(503).json({ error: 'buddy-unavailable' });
+    } finally {
+      permit.done();
     }
   };
 }
@@ -55,6 +65,10 @@ export function makeHandler(providerFor: () => ChatProvider | null) {
  * and closed when FIREBASE_PROJECT_ID is unset, so the key is never reachable without a member check.
  * Uses GEMINI_API_KEY (server-side only) and optional GEMINI_MODEL. Stores and logs nothing: no message text,
  * answers or key are written anywhere, and the provider's error body never reaches the browser.
+ *
+ * The server prepends the buddy rules itself; `context` is only the portfolio summary. Each member gets
+ * CHAT_LIMITS and one request at a time (see _chatLimits.ts); a refusal makes no provider call and carries
+ * `retryAfter` (seconds) and a Retry-After header.
  *
  * Errors: { error } with 'sign-in-required' (401), 'members-only' (403), 'rate-limited' (429),
  * 'buddy-unavailable' (503), plus 'bad-request' (400/405) and 'too-long' (413).

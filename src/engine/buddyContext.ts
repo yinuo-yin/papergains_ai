@@ -1,6 +1,7 @@
 import type { PortfolioSnapshot, UserProfile, WatchItem, HoldingBucket, TickerEarnings } from '../types';
 import { RULES, formatProfile, buildEarningsSection } from './prompt';
 
+/** The server adds these to every request itself (api/_buddyRules.ts, kept equal by a test); here they only feed the preview. */
 export const BUDDY_RULES = `${RULES}
 4. You only see percentages and tickers, never dollar amounts or share counts. Do not ask for them, and do not guess them.`;
 
@@ -55,18 +56,17 @@ function section(title: string, lines: string[]): string | null {
 }
 
 /**
- * De-identified summary for the built-in buddy (Gemini free tier). Percentages and tickers only:
+ * De-identified portfolio summary for the built-in buddy (Gemini free tier). Percentages and tickers only:
  * no dollar amounts, share counts, cost basis, account names, cash, or the activity log.
  * Pure function; the investor profile (free text) is included only when `includeProfile` is set.
  */
 export function buildBuddyContext(input: BuddyContextInput): string {
   const { snapshot, profile, accounts, watchItems, buckets, earnings, includeProfile } = input;
   // The earnings builder prints public consensus as "$2.40"; dropping "$" keeps the no-dollar guarantee checkable.
-  const earningsText = buildEarningsSection(snapshot, earnings)?.replace(/\$/g, '') ?? null;
+  const earningsText = buildEarningsSection(snapshot, earnings)?.replace(/\$/g, '').replace('consensus EPS', 'EPS estimate') ?? null;
   const profileBody = includeProfile ? profileText(profile, accounts) : '';
 
   return [
-    BUDDY_RULES,
     `--- HOLDINGS (weights as % of portfolio, as of ${snapshot.asOf}) ---\n${holdingLines(snapshot).join('\n')}`,
     section('SECTOR MIX', snapshot.sectorWeights.map(s => `  ${s.sector}: ${pct(s.weightPct)}`)),
     section('CONCENTRATION FLAGS', snapshot.concentrationFlags.map(f => `  ${f}`)),
@@ -76,3 +76,6 @@ export function buildBuddyContext(input: BuddyContextInput): string {
     profileBody ? `--- MY INVESTMENT PROFILE ---\n${profileBody}` : null,
   ].filter(Boolean).join('\n\n');
 }
+
+/** Everything the model receives besides the conversation: the server's rules, then the summary. */
+export const buddyPreview = (summary: string) => `${BUDDY_RULES}\n\n${summary}`;
