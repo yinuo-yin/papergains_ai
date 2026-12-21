@@ -17,6 +17,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ### Added
 - `/api/chat`: the server side of the investment buddy. Members only (closed when sign-in is not configured), answers from Gemini with a key that never reaches the browser, with limits on question, turns and answer length, and plain error codes. No chat text is stored or logged.
+- De-identified buddy context (`src/engine/buddyContext.ts`): tickers, weights, sector mix, gain/loss percentages, decision-board labels, watched tickers and public earnings facts only. No dollar amounts, share counts, cost basis, account names, cash or activity log. The investor profile is included only when asked.
 
 ## [2.3.0] - 2026-12-21
 
