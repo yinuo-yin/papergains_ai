@@ -40,6 +40,7 @@ export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL): Ch
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(25_000),
         });
       } catch {
         throw new ProviderError('buddy-unavailable');
