@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Position, WatchItem, HoldingBucket } from '../../types';
+import type { useWatchData } from '../../hooks/useWatchData';
+import { WATCH_CAP, canAddWatch, rangePosition, rangeWords } from '../../engine/watch';
 import { TICKER_MIME } from './dragTicker';
 
 // ── Bucket config ─────────────────────────────────────────────────────────────
@@ -27,6 +29,7 @@ const BUCKETS: BucketDef[] = [
 interface Props {
   positions: Position[];      // all current portfolio positions
   watchItems: WatchItem[];
+  watch: ReturnType<typeof useWatchData>;
   buckets: Record<string, HoldingBucket>;
   onSetBucket: (ticker: string, bucket: HoldingBucket | null) => void;
   onAddWatchItem: (ticker: string) => void;
@@ -44,7 +47,7 @@ interface DragState {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onAddWatchItem, onRemoveWatchItem }: Props) {
+export function WatchlistZone({ positions, watchItems, watch, buckets, onSetBucket, onAddWatchItem, onRemoveWatchItem }: Props) {
   const [drag, setDrag]         = useState<DragState | null>(null);
   const [overBucket, setOverBucket] = useState<string | null>(null);
 
@@ -144,6 +147,12 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
         )}
       </div>
 
+      {(watch.progress || watch.error) && (
+        <div style={{ padding: '6px 16px', fontSize: '0.65rem', color: watch.error ? '#F59E0B' : 'var(--text-dim)', borderBottom: '1px solid var(--border-faint)' }}>
+          {watch.error ?? `Loading watch prices: ${watch.progress!.done} of ${watch.progress!.total}`}
+        </div>
+      )}
+
       {/* Columns */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 0 }}>
         {BUCKETS.map((bucket, bi) => {
@@ -195,6 +204,7 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
                         dimColor={bucket.dimColor}
                         borderColor={bucket.borderColor}
                         dashed
+                        detail={<WatchDetail held={holdingTickers.has(w.ticker.toUpperCase())} ticker={w.ticker.toUpperCase()} watch={watch} />}
                         onDragStart={e => handleDragStart(e, { ticker: w.ticker, sourceType: 'watch', sourceBucket: 'add-watch', watchId: w.id })}
                         onDragEnd={handleDragEnd}
                         onRemove={() => handleRemove(bucket.id, w.ticker, w.id)}
@@ -227,6 +237,7 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
               {bucket.id === 'add-watch' && (
                 <AddWatchInput
                   holdingTickers={holdingTickers}
+                  full={!canAddWatch(watchItems)}
                   onAdd={ticker => onAddWatchItem(ticker)}
                   color={bucket.color}
                 />
@@ -241,12 +252,13 @@ export function WatchlistZone({ positions, watchItems, buckets, onSetBucket, onA
 
 // ── WatchCard ─────────────────────────────────────────────────────────────────
 
-function WatchCard({ ticker, color, dimColor, borderColor, dashed, onDragStart, onDragEnd, onRemove }: {
+function WatchCard({ ticker, color, dimColor, borderColor, dashed, detail, onDragStart, onDragEnd, onRemove }: {
   ticker: string;
   color: string;
   dimColor: string;
   borderColor: string;
   dashed: boolean;
+  detail?: React.ReactNode;
   onDragStart: (e: React.DragEvent) => void;
   onDragEnd: () => void;
   onRemove: () => void;
@@ -261,7 +273,7 @@ function WatchCard({ ticker, color, dimColor, borderColor, dashed, onDragStart, 
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
         padding: '4px 8px',
         background: dimColor,
         border: `1px ${dashed ? 'dashed' : 'solid'} ${borderColor}`,
@@ -270,9 +282,12 @@ function WatchCard({ ticker, color, dimColor, borderColor, dashed, onDragStart, 
         userSelect: 'none',
       }}
     >
-      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 500, color }}>
-        {ticker}
-      </span>
+      <div style={{ minWidth: 0 }}>
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', fontWeight: 500, color }}>
+          {ticker}
+        </span>
+        {detail}
+      </div>
       {hovered && (
         <button
           onClick={e => { e.stopPropagation(); onRemove(); }}
@@ -285,10 +300,52 @@ function WatchCard({ ticker, color, dimColor, borderColor, dashed, onDragStart, 
   );
 }
 
+// ── WatchDetail ───────────────────────────────────────────────────────────────
+
+const dim = { fontSize: '0.6rem', color: 'var(--text-dim)' } as const;
+
+function WatchDetail({ ticker, held, watch }: { ticker: string; held: boolean; watch: Props['watch'] }) {
+  const d = watch.data[ticker];
+  const badge = (text: string) => (
+    <span style={{ ...dim, marginLeft: '6px', padding: '0 4px', border: '1px solid var(--border-faint)', borderRadius: '6px' }}>{text}</span>
+  );
+  if (held) return badge('Held');
+  const pos = d ? rangePosition(d) : null;
+  return (
+    <>
+      {badge('Watching')}
+      {d ? (
+        <div style={{ marginTop: '2px' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--text)' }}>
+            ${d.price.toFixed(2)}{' '}
+            <span style={{ color: d.changePct >= 0 ? '#34D399' : '#F87171' }}>
+              {d.changePct >= 0 ? '+' : ''}{d.changePct.toFixed(2)}%
+            </span>
+          </div>
+          {d.name && <div style={{ ...dim, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</div>}
+          {pos !== null && (
+            <div title={`52-week range $${d.low52?.toFixed(2)} to $${d.high52?.toFixed(2)}`}>
+              <div style={{ height: '3px', margin: '3px 0 1px', background: 'var(--border-faint)', borderRadius: '2px', position: 'relative' }}>
+                <div style={{ position: 'absolute', left: `calc(${pos * 100}% - 2px)`, top: '-1px', width: '5px', height: '5px', borderRadius: '50%', background: '#60A5FA' }} />
+              </div>
+              <div style={dim}>{rangeWords(pos)}</div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div style={{ ...dim, marginTop: '2px' }}>
+          {watch.signInTickers.includes(ticker) ? 'Sign in for live prices' : watch.progress ? 'Loading…' : 'No price yet'}
+        </div>
+      )}
+    </>
+  );
+}
+
 // ── AddWatchInput ─────────────────────────────────────────────────────────────
 
-function AddWatchInput({ holdingTickers, onAdd, color }: {
+function AddWatchInput({ holdingTickers, full, onAdd, color }: {
   holdingTickers: Set<string>;
+  full: boolean;
   onAdd: (ticker: string) => void;
   color: string;
 }) {
@@ -298,7 +355,7 @@ function AddWatchInput({ holdingTickers, onAdd, color }: {
 
   function submit() {
     const t = value.trim().toUpperCase();
-    if (!t) return;
+    if (!t || full) return;
     if (holdingTickers.has(t)) { setError(true); setTimeout(() => setError(false), 1500); return; }
     onAdd(t);
     setValue('');
@@ -325,6 +382,7 @@ function AddWatchInput({ holdingTickers, onAdd, color }: {
         }}
         title={error ? 'Already in your portfolio' : 'Type a ticker and press Enter'}
       />
+      {full && <div style={{ fontSize: '0.6rem', color: '#F59E0B', marginTop: '4px' }}>Watching {WATCH_CAP} tickers is the limit. Remove one to add another.</div>}
     </div>
   );
 }

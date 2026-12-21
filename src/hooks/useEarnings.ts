@@ -16,13 +16,23 @@ export function earningsTickers(positions: Position[]): string[] {
   )].sort();
 }
 
+/** Earnings for held stocks. */
 export function useEarnings(positions: Position[], finnhubKey: string | null) {
+  return useEarningsQueue(earningsTickers(positions), finnhubKey, false);
+}
+
+/** Earnings for watched tickers: its own queue on the watch limiter, a 429 stops it. */
+export function useWatchEarnings(tickers: string[], finnhubKey: string | null) {
+  return useEarningsQueue(tickers, finnhubKey, true);
+}
+
+function useEarningsQueue(wanted: string[], finnhubKey: string | null, watch: boolean) {
   const [store, setStore]       = useState<EarningsStore>(() => loadEarnings());
   const [loading, setLoading]   = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError]       = useState<string | null>(null);
 
-  const tickerKey = earningsTickers(positions).join(',');
+  const tickerKey = wanted.join(',');
   const tickers = useMemo(() => (tickerKey ? tickerKey.split(',') : []), [tickerKey]);
   const inFlight = useRef(false);
   const failedTickers = useRef(new Set<string>());
@@ -37,41 +47,41 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
     if (!auto) setError(null);
     setProgress({ done: 0, total: queue.length });
 
-    const working: EarningsStore = { ...loadEarnings() };
     let fatal: string | null = null;
 
     for (let i = 0; i < queue.length && !fatal; i++) {
       const ticker = queue[i];
       const now = Date.now();
       const today = localISODate();
-      const entry: TickerEarnings = { ...(working[ticker] ?? emptyTickerEarnings(ticker)) };
+      const entry: TickerEarnings = { ...(loadEarnings()[ticker] ?? emptyTickerEarnings(ticker)) };
 
       try {
         if (force || calendarIsStale(entry, now)) {
-          const { next, last } = await fetchEarningsCalendar(ticker, finnhubKey, today);
+          const { next, last } = await fetchEarningsCalendar(ticker, finnhubKey, today, watch);
           entry.next = next;
           entry.last = last;
           entry.calendarFetchedAt = Date.now();
         }
         if (force || historyIsStale(entry, now, today)) {
-          entry.history = await fetchEpsHistory(ticker, finnhubKey);
+          entry.history = await fetchEpsHistory(ticker, finnhubKey, watch);
           entry.historyFetchedAt = Date.now();
         }
         if (force || analystIsStale(entry, now)) {
-          entry.analyst = await fetchAnalystTrends(ticker, finnhubKey);
+          entry.analyst = await fetchAnalystTrends(ticker, finnhubKey, watch);
           entry.analystFetchedAt = Date.now();
         }
         failedTickers.current.delete(ticker);
       } catch (err) {
-        if (err instanceof NoKeyError || (err instanceof FinnhubError && err.status === 401)) fatal = err.message;
+        if (err instanceof NoKeyError || (err instanceof FinnhubError && (err.status === 401 || (watch && err.status === 429)))) fatal = err.message;
         else {
           failedTickers.current.add(ticker);
         }
       }
 
-      working[ticker] = entry;
-      saveEarnings(working);
-      setStore({ ...working });
+      // Re-read the store: the held and watch queues write the same key and may overlap.
+      const next = { ...loadEarnings(), [ticker]: entry };
+      saveEarnings(next);
+      setStore(next);
       setProgress({ done: i + 1, total: queue.length });
     }
 
@@ -84,7 +94,7 @@ export function useEarnings(positions: Position[], finnhubKey: string | null) {
     inFlight.current = false;
     setLoading(false);
     setProgress(null);
-  }, [finnhubKey, tickers]);
+  }, [finnhubKey, tickers, watch]);
 
   const retryFailed = useCallback(() => {
     failedTickers.current.clear();

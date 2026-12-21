@@ -77,7 +77,7 @@ function Tooltip({ children, text }: { children: React.ReactNode; text: string }
 
 // ── Signal badge (with tooltip explanation) ───────────────────────────────────
 
-function SignalBadge({ sig, config }: { sig: PositionSignal; config: SignalConfig }) {
+export function SignalBadge({ sig, config }: { sig: PositionSignal; config: SignalConfig }) {
   if (sig.chase === 'high_into_earnings') {
     return (
       <Tooltip text={`Near its 6-month local high AND earnings within ${config.earningsWindowDays} days — two sources of near-term risk. Hard pass on adding to position.`}>

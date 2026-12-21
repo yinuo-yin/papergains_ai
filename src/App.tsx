@@ -19,10 +19,14 @@ import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
 import { WatchlistZone } from './components/watchlist/WatchlistZone';
 import { useWatchlist } from './hooks/useWatchlist';
+import { useWatchData } from './hooks/useWatchData';
+import { tickersNeedingQuotes } from './engine/quotes';
 import { demoOnlyTickers, isDemoHolding } from './data/seed';
 import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
-import { useEarnings } from './hooks/useEarnings';
+import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
+import { useWatchSignals } from './hooks/useWatchSignals';
+import { WatchSignals } from './components/signals/WatchSignals';
 import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
 
@@ -62,6 +66,13 @@ export default function App() {
 
   const { profile, updateGlobal, updateAccount, renameAccount: renameProfileAccount } = useProfile();
   const { watchItems, buckets, addWatchItem, removeWatchItem, setBucket } = useWatchlist();
+  const heldTickers = useMemo(() => new Set(holdings.map(h => h.ticker.toUpperCase())), [holdings]);
+  const [openedAt] = useState(Date.now);
+  // Settled = a quote load has finished (even one that fetched nothing, as when signed out), or none is needed.
+  const [quotesTried, setQuotesTried] = useState(false);
+  if (quotesLoading && !quotesTried) setQuotesTried(true);
+  const holdingsQuotesSettled = !quotesLoading && (quotesTried || tickersNeedingQuotes(holdings, quotes, openedAt).length === 0);
+  const watch = useWatchData(watchItems, heldTickers, finnhubKey, hasMarketData, holdingsQuotesSettled);
 
   const renamableAccounts = useMemo(
     () => accounts.filter(a => holdings.some(h => h.account === a && !isDemoHolding(h))),
@@ -126,6 +137,25 @@ export default function App() {
   useEffect(() => {
     if (activeTab === 'earnings' && hasMarketData) void refreshEarnings(false, true);
   }, [activeTab, hasMarketData, refreshEarnings]);
+
+  // Watched tickers' earnings load after holdings earnings and watch prices, on the watch limiter.
+  const watchEarningsTickers = useMemo(
+    () => watch.tickers.filter(t => !watch.signInTickers.includes(t)),
+    [watch.tickers, watch.signInTickers],
+  );
+  const watchEarnings = useWatchEarnings(watchEarningsTickers, finnhubKey);
+  const refreshWatchEarnings = watchEarnings.refresh;
+  useEffect(() => {
+    if (activeTab === 'earnings' && hasMarketData && holdingsQuotesSettled && !earnings.loading && !watch.progress) {
+      void refreshWatchEarnings(false, true);
+    }
+  }, [activeTab, hasMarketData, holdingsQuotesSettled, earnings.loading, watch.progress, refreshWatchEarnings]);
+
+  const watchNames = useMemo(
+    () => Object.fromEntries(Object.values(watch.data).map(d => [d.ticker, d.name])),
+    [watch.data],
+  );
+  const watchSignals = useWatchSignals(watch.tickers, watch.data, watchEarnings.entries, signalConfig, activeTab === 'analytics');
 
   // Days until next report, per ticker, for the holdings-table badge
   const earningsDays = useMemo(() => {
@@ -224,7 +254,7 @@ export default function App() {
             quotesError={quotesError}
             quotesAsOf={quotesAsOf}
             hasApiKey={hasMarketData}
-            onRefresh={refreshQuotes}
+            onRefresh={() => { void refreshQuotes().then(watch.refresh); }}
             onOpenApiKey={() => setShowApiKey(true)}
           />
 
@@ -287,6 +317,7 @@ export default function App() {
                 <WatchlistZone
                   positions={displaySnapshot.positions}
                   watchItems={watchItems}
+                  watch={watch}
                   buckets={buckets}
                   onSetBucket={setBucket}
                   onAddWatchItem={addWatchItem}
@@ -307,6 +338,15 @@ export default function App() {
                 error={earnings.error}
                 lastUpdated={earnings.lastUpdated}
                 hasApiKey={hasMarketData}
+                watch={{
+                  tickers: watchEarningsTickers,
+                  entries: watchEarnings.entries,
+                  names: watchNames,
+                  loading: watchEarnings.loading,
+                  progress: watchEarnings.progress,
+                  error: watchEarnings.error,
+                  onRetry: () => { void watchEarnings.retryFailed(); },
+                }}
                 onRefresh={force => { void earnings.refresh(force); }}
                 onRetry={() => { void earnings.retryFailed(); }}
               />
@@ -334,6 +374,8 @@ export default function App() {
                     pos.accounts.forEach(a => updateHoldingByTickerAccount(ticker, a.account, { assetType: type }));
                   }}
                 />
+
+                <WatchSignals tickers={watch.tickers} data={watch.data} signals={watchSignals} config={signalConfig} />
 
                 {/* Concentration */}
                 <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>

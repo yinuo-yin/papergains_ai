@@ -15,6 +15,20 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-21
+
+### Added
+- Watched tickers now show price, today's change, company name and a 52-week bar with plain words ("near its yearly low") in the Add Watch column, marked "Watching". They load on open when missing or older than 15 minutes (once per ticker per session) and with Refresh. A watched ticker you also hold shows "Held" and is not fetched.
+- Watching is capped at 15 tickers, with a message at the cap.
+- Watch prices load only after holdings quotes, in batches of 5, at most 20 calls a minute. A busy answer (429) stops loading with "try again in a minute". Signed out, demo tickers load and others show "Sign in for live prices".
+- Watch data is cache only, in its own key `pg:me:watch-data`: not synced, not in the portfolio, cleared by Forget and Clear all data.
+- A separate "Watching" section in Earnings (next report, last results, consensus) and in Analytics (signal badge and earnings warning, same plain-language notes), marked "not part of your portfolio". Watched tickers never count in totals, signal counts, alerts or the copy-prompt, and held tickers are never fetched twice.
+- Watched earnings load after holdings earnings and watch prices, on the same 20-calls-a-minute watch limiter; a 429 stops them with "try again in a minute".
+
+### Changed
+- Clear all data now also removes the watchlist and its cached prices (it used to leave them in the browser).
+- Signed out, once one non-demo watched ticker needs sign-in the rest are skipped without a call; demo tickers still load.
+
 ## [2.2.0] - 2026-12-19
 
 ### Added
@@ -138,6 +152,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[2.3.0]: docs/iterations/v2.3.0.md
 [2.2.0]: docs/iterations/v2.2.0.md
 [2.1.1]: docs/iterations/v2.1.1.md
 [2.1.0]: docs/iterations/v2.1.0.md

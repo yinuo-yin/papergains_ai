@@ -2,6 +2,7 @@ import type { AnalystTrend, EarningsEvent, EpsQuarter } from '../types';
 import { parseCalendar, parseEpsHistory, parseRecommendations } from '../engine/earnings';
 import { RateLimiter } from './rateLimiter';
 import { finnhubFetch } from './marketData';
+import { watchLimiter } from './watchData';
 import type { FinnhubEndpoint } from '../../api/_finnhubRequest';
 
 // Finnhub free tier allows 60 calls/min. Earnings takes at most 45 of them so a quote
@@ -16,11 +17,13 @@ export class FinnhubError extends Error {
   }
 }
 
-async function finnhubGet(endpoint: FinnhubEndpoint, params: Record<string, string>, token: string | null): Promise<unknown> {
+/** `watch` calls use the watch-only limiter and never retry a 429: they stop and say so. */
+async function finnhubGet(endpoint: FinnhubEndpoint, params: Record<string, string>, token: string | null, watch: boolean): Promise<unknown> {
   for (let attempt = 0; attempt < 2; attempt++) {
-    await limiter.acquire();
+    await (watch ? watchLimiter : limiter).acquire();
     const res = await finnhubFetch(endpoint, params, token);
     if (res.ok) return res.json();
+    if (res.status === 429 && watch) throw new FinnhubError(429, 'Finnhub is busy, try again in a minute.');
     if (res.status === 429 && attempt === 0) {
       // Someone else used the quota (e.g. a quote refresh). Wait and retry once.
       await new Promise(r => setTimeout(r, 15000));
@@ -44,21 +47,22 @@ export async function fetchEarningsCalendar(
   ticker: string,
   token: string | null,
   today: string,
+  watch = false,
 ): Promise<{ next: EarningsEvent | null; last: EarningsEvent | null }> {
   const json = await finnhubGet('calendar', {
     from: isoDaysFromToday(today, -10),
     to: isoDaysFromToday(today, 100),
     symbol: ticker,
-  }, token);
+  }, token, watch);
   return parseCalendar(json, ticker, today);
 }
 
 /** Last 4 quarters of EPS actual vs estimate (free tier limit). */
-export async function fetchEpsHistory(ticker: string, token: string | null): Promise<EpsQuarter[]> {
-  return parseEpsHistory(await finnhubGet('earnings', { symbol: ticker }, token));
+export async function fetchEpsHistory(ticker: string, token: string | null, watch = false): Promise<EpsQuarter[]> {
+  return parseEpsHistory(await finnhubGet('earnings', { symbol: ticker }, token, watch));
 }
 
 /** Monthly analyst rating counts, newest first. */
-export async function fetchAnalystTrends(ticker: string, token: string | null): Promise<AnalystTrend[]> {
-  return parseRecommendations(await finnhubGet('recommendation', { symbol: ticker }, token));
+export async function fetchAnalystTrends(ticker: string, token: string | null, watch = false): Promise<AnalystTrend[]> {
+  return parseRecommendations(await finnhubGet('recommendation', { symbol: ticker }, token, watch));
 }

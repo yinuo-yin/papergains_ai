@@ -18,6 +18,8 @@ import {
   type ActivityEntry,
 } from '../engine/activity';
 import { loadActivity, saveActivity, clearActivity } from '../storage/activityStorage';
+import { clearWatchItems } from '../storage/watchlistStorage';
+import { clearWatchData } from '../storage/watchDataStorage';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
 
@@ -304,6 +306,8 @@ export function usePortfolio(): UsePortfolioReturn {
     clearAll();
     clearActivity();
     clearAccountAliases();
+    clearWatchItems();
+    clearWatchData();
     window.location.reload();
   }, []);
 
