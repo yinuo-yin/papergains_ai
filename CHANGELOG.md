@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-21
+
 ### Added
 - `/api/chat`: the server side of the investment buddy. Members only (closed when sign-in is not configured), answers from Gemini with a key that never reaches the browser, with limits on question, turns and answer length, and plain error codes. No chat text is stored or logged.
 - De-identified buddy context (`src/engine/buddyContext.ts`): tickers, weights, sector mix, gain/loss percentages, decision-board labels, watched tickers and public earnings facts only. No dollar amounts, share counts, cost basis, account names, cash or activity log. The investor profile is included only when asked.
@@ -172,6 +174,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[3.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v3.0.0
 [2.3.0]: docs/iterations/v2.3.0.md
 [2.2.0]: docs/iterations/v2.2.0.md
 [2.1.1]: docs/iterations/v2.1.1.md

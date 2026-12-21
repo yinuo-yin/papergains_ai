@@ -50,7 +50,7 @@ Themes, not promises. Poppy picks iterations from **Now** first, and proposes mo
 columns as Rose's reviews and the owner's feedback come in.
 
 ### Now: make it easy to get started and stay current
-- **Built-in investment buddy (v3.0.0, built, awaiting launch):** a chat
+- **Built-in investment buddy (v3.0.0, released 2026-12-21):** a chat
   panel inside the app that knows your portfolio and answers decision questions, for invited members
   only. Details and the privacy choice for the AI provider are in [ideas.md](ideas.md).
 - **Rename accounts (v2.2.0, approved 2026-12-19):** rename from the account tab, logged and
