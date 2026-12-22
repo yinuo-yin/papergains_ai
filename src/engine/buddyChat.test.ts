@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { buildChatRequest, buddyErrorMessage, isAcknowledged, ackValue, buddyAccess, BUDDY_NOTICE_VERSION } from './buddyChat';
+import {
+  buildChatRequest, buddyErrorMessage, isAcknowledged, ackValue, buddyAccess, BUDDY_NOTICE_VERSION,
+  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat,
+} from './buddyChat';
 
 describe('buddy chat helpers', () => {
   it('builds the request with context, history and the trimmed new question', () => {
@@ -36,5 +39,42 @@ describe('buddy chat helpers', () => {
     expect(buddyAccess('off')).toBe('off');
     expect(buddyAccess('invite')).toBe('invite');
     expect(buddyAccess('locked')).toBe('unlock');
+  });
+});
+
+describe('buddy conversation', () => {
+  const asked = askChat({ ...emptyChat(), draft: 'typed', includeProfile: true }, 'hi');
+
+  it('adds the question and answer, keeping the checkbox', () => {
+    expect(asked.draft).toBe('');
+    const done = answerChat(asked, asked.id, 'hello');
+    expect(done.turns).toEqual([{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }]);
+    expect(done.pending).toBeNull();
+    expect(done.includeProfile).toBe(true);
+  });
+
+  it('prefills a ticker-only question over unsent text without sending it', () => {
+    const chat = { ...emptyChat(), draft: 'unsent' };
+    expect(prefillChat(chat, 'VTI')).toEqual({ ...chat, draft: 'What should I know about VTI in my portfolio?' });
+  });
+
+  it('keeps a failed question for Retry', () => {
+    expect(failChat(asked, asked.id, 'resting')).toMatchObject({ error: 'resting', failed: 'hi', pending: null, turns: [] });
+  });
+
+  it('clears everything', () => {
+    const full = { ...answerChat(asked, asked.id, 'hello'), draft: 'unsent' };
+    expect(clearChat(full)).toEqual(emptyChat(full.id + 1));
+  });
+
+  it('ignores a reply that arrives after a clear, even with a new question waiting', () => {
+    const next = askChat(clearChat(asked), 'new');
+    expect(answerChat(next, asked.id, 'old')).toBe(next);
+    expect(failChat(next, asked.id, 'old')).toBe(next);
+  });
+
+  it('ignores a reply to a stopped question', () => {
+    const stopped = stopChat(asked);
+    expect(answerChat(stopped, asked.id, 'late')).toBe(stopped);
   });
 });

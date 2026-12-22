@@ -14,7 +14,10 @@ import { ManualEntryModal } from './components/import/ManualEntryModal';
 import { PositionEditModal } from './components/holdings/PositionEditModal';
 import { TradeModal } from './components/holdings/TradeModal';
 import { RecentChanges } from './components/holdings/RecentChanges';
-import { ChatModal } from './components/chat/ChatModal';
+import { ChatPanel } from './components/chat/ChatPanel';
+import { useBuddy } from './hooks/useBuddy';
+import { useMediaQuery } from './hooks/useMediaQuery';
+import { useVaultController } from './vault/VaultContext';
 import { ProfileModal } from './components/profile/ProfileModal';
 import { ApiKeyModal } from './components/quotes/ApiKeyModal';
 import { WatchlistZone } from './components/watchlist/WatchlistZone';
@@ -103,7 +106,11 @@ export default function App() {
   const [showManualEntry, setShowManualEntry] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
   const [editPosition, setEditPosition] = useState<{ ticker: string | null; account: string | null } | null>(null);
-  const [showChat, setShowChat]       = useState(false);
+  // The button that opened the buddy panel (focus returns to it); null while closed.
+  const [chatOpener, setChatOpener] = useState<HTMLElement | null>(null);
+  const { chatSession } = useVaultController();
+  const buddy = useBuddy(chatSession);
+  const wide = useMediaQuery('(min-width: 1024px)');
   const [showProfile, setShowProfile] = useState(false);
   const [showApiKey, setShowApiKey]   = useState(false);
   const [excludeCash, setExcludeCash] = useState(false);
@@ -208,6 +215,7 @@ export default function App() {
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        <div inert={chatOpener !== null && !wide} style={{ display: 'flex', alignItems: 'flex-start', flex: 1, minWidth: 0 }}>
 
         {/* Sidebar */}
         <div style={{ position: 'sticky', top: 0, height: '100vh', flexShrink: 0, overflowY: 'auto' }}>
@@ -249,7 +257,7 @@ export default function App() {
             selectedAccount={selectedAccount}
             excludeCash={excludeCash}
             onToggleCash={() => setExcludeCash(v => !v)}
-            onOpenChat={() => setShowChat(true)}
+            onOpenChat={setChatOpener}
             quotesLoading={quotesLoading}
             quotesError={quotesError}
             quotesAsOf={quotesAsOf}
@@ -306,6 +314,7 @@ export default function App() {
                     onEditPosition={(ticker, account) => setEditPosition({ ticker, account })}
                     buckets={buckets}
                     onSetBucket={setBucket}
+                    onAsk={(ticker, button) => { buddy.prefill(ticker); setChatOpener(button); }}
                     earningsDays={earningsDays}
                     earningsWindowDays={signalConfig.earningsWindowDays}
                   />
@@ -406,6 +415,24 @@ export default function App() {
 
           </div>
         </div>
+        </div>
+
+        {chatOpener && (
+          <ChatPanel
+            buddy={buddy}
+            wide={wide}
+            opener={chatOpener}
+            onClose={() => setChatOpener(null)}
+            snapshot={displaySnapshot}
+            profile={profile}
+            accounts={accounts}
+            dryPowder={dryPowder}
+            watchItems={watchItems}
+            buckets={buckets}
+            earnings={earnings.entries}
+            onEditProfile={() => setShowProfile(true)}
+          />
+        )}
       </div>
 
       {showImport && (
@@ -461,21 +488,6 @@ export default function App() {
           onUpdateGlobal={updateGlobal}
           onUpdateAccount={updateAccount}
           onClose={() => setShowProfile(false)}
-        />
-      )}
-
-      {showChat && (
-        <ChatModal
-          snapshot={displaySnapshot}
-          profile={profile}
-          accounts={accounts}
-          dryPowder={dryPowder}
-          watchItems={watchItems}
-          buckets={buckets}
-          earnings={earnings.entries}
-          onUpdateGlobal={updateGlobal}
-          onUpdateAccount={updateAccount}
-          onClose={() => setShowChat(false)}
         />
       )}
 

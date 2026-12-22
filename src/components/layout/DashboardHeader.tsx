@@ -9,7 +9,7 @@ interface Props {
   selectedAccount: AccountFilter;
   excludeCash: boolean;
   onToggleCash: () => void;
-  onOpenChat: () => void;
+  onOpenChat: (opener: HTMLElement) => void;
   // Quote refresh
   quotesLoading: boolean;
   quotesError: string | null;
@@ -82,11 +82,11 @@ export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onTogg
     <header style={{ borderBottom: '1px solid var(--border)' }} className="px-8 py-6">
 
       {/* Title row + controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <p style={{ fontFamily: 'var(--font-display)', fontSize: '0.75rem', color: 'var(--text-dim)', letterSpacing: '0.05em', margin: 0 }}>
           {title}
         </p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
 
           <HeaderSyncStatus />
 
@@ -117,7 +117,7 @@ export function DashboardHeader({ snapshot, selectedAccount, excludeCash, onTogg
 
           {/* Chat with the buddy */}
           <button
-            onClick={onOpenChat}
+            onClick={e => onOpenChat(e.currentTarget)}
             style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 500, padding: '6px 14px', borderRadius: '20px', border: '1px solid var(--accent)', background: 'var(--accent)', color: '#fff', cursor: 'pointer', letterSpacing: '-0.01em', transition: 'opacity 0.15s' }}
             onMouseEnter={e => ((e.currentTarget as HTMLElement).style.opacity = '0.85')}
             onMouseLeave={e => ((e.currentTarget as HTMLElement).style.opacity = '1')}

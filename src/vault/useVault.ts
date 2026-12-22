@@ -84,6 +84,9 @@ export function useVault(cloudConfigured: boolean) {
   const busy = useRef(0);                  // save lock: autosave skips while held; others wait their turn
   const lockTail = useRef<Promise<void>>(Promise.resolve());
   const user = useRef<CloudUser | null>(null);
+  // Changes whenever the buddy chat must be emptied.
+  const [chatSession, setChatSession] = useState(0);
+  const endChatSession = useCallback(() => setChatSession(n => n + 1), []);
 
   /** Run `fn` alone: after any in-flight save or envelope change has finished. */
   const exclusive = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
@@ -106,7 +109,8 @@ export function useVault(cloudConfigured: boolean) {
     lockedDoc.current = null;
     setPasskeys([]);
     setSync({ saving: false, lastSavedAt: null, error: null });
-  }, []);
+    endChatSession();
+  }, [endChatSession]);
 
   /** Apply the decrypted cloud data to this session (shared by every way of unlocking). */
   const completeUnlock = useCallback(async (v: UnlockedVault, cloudJson: string, u: CloudUser) => {
@@ -380,7 +384,8 @@ export function useVault(cloudConfigured: boolean) {
     if (user.current) await forgetDevice(user.current.uid);
     localStorage.removeItem(BUDDY_ACK_KEY);
     setDeviceRemembered(false);
-  }, []);
+    endChatSession();
+  }, [endChatSession]);
 
   // ── backup file (works with or without cloud) ─────────────────────────────
 
@@ -415,7 +420,7 @@ export function useVault(cloudConfigured: boolean) {
   }, [remount]);
 
   return {
-    phase, sync, dataVersion, passkeys, deviceRemembered, deviceNotice,
+    phase, sync, dataVersion, chatSession, passkeys, deviceRemembered, deviceNotice,
     signIn, signOut, redeemInvite, createCloudVault, unlock, unlockPasskey, choose, addPasskey, removePasskey, forgetThisDevice, lock, deleteCloudVault,
     downloadBackup, openBackup, saveNow,
   };

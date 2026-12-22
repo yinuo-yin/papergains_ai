@@ -15,6 +15,17 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-22
+
+### Added
+- "Ask" on each stock and ETF holding opens the buddy with an editable question naming only that ticker. Nothing is sent until you press Send.
+- On screens below 1024px, "Ask" and the buddy panel's controls are at least 44px to tap.
+
+### Changed
+- The buddy opens as a panel beside your holdings (full screen below 1024px) instead of a pop-up window. The chat, unsent text and profile checkbox stay when you close it, until you press "New chat", reload, lock, sign out or forget the device. "What the buddy sees" and "Edit investment profile" sit under the question box.
+- The panel has two clear tabs, "Buddy" and "Use your own AI", a bolder title and a visible "New chat" button.
+- The investment profile is no longer edited inside the panel. "Edit profile" opens the same window as the sidebar's "Investment profile" button.
+
 ## [3.0.0] - 2026-12-21
 
 ### Added
@@ -174,6 +185,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[3.1.0]: docs/iterations/v3.1.0.md
 [3.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v3.0.0
 [2.3.0]: docs/iterations/v2.3.0.md
 [2.2.0]: docs/iterations/v2.2.0.md
