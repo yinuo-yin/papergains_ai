@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import type { PortfolioSnapshot, ProfileAnswers, UserProfile, WatchItem, HoldingBucket, TickerEarnings } from '../../types';
+import type { PortfolioSnapshot, UserProfile, WatchItem, HoldingBucket, TickerEarnings } from '../../types';
 import { buildPrompt } from '../../engine/prompt';
-import { ProfileSection } from '../profile/ProfileSection';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -13,8 +12,7 @@ export interface OwnAiPromptProps {
   watchItems: WatchItem[];
   buckets: Record<string, HoldingBucket>;
   earnings?: Record<string, TickerEarnings>;
-  onUpdateGlobal: (patch: Partial<ProfileAnswers>) => void;
-  onUpdateAccount: (account: string, patch: Partial<ProfileAnswers>) => void;
+  onEditProfile: () => void;
 }
 
 const INTENTS = [
@@ -64,16 +62,13 @@ const BTN_PRIMARY: React.CSSProperties = {
   letterSpacing: '-0.01em',
 };
 
-const EMPTY_PROFILE: ProfileAnswers = { goal: '', style: '', rules: '', other: '', updatedAt: 0 };
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 /** Copy a full prompt to paste into your own AI. */
-export function OwnAiPrompt({ snapshot, profile, accounts, dryPowder, watchItems, buckets, earnings = {}, onUpdateGlobal, onUpdateAccount }: OwnAiPromptProps) {
+export function OwnAiPrompt({ snapshot, profile, accounts, dryPowder, watchItems, buckets, earnings = {}, onEditProfile }: OwnAiPromptProps) {
   const [selectedIntent, setSelectedIntent] = useState<string>(INTENTS[0].id);
   const [customQuestion, setCustomQuestion] = useState('');
   const [showPreview, setShowPreview] = useState(false);
-  const [profileExpanded, setProfileExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const activeQuestion = selectedIntent === 'custom'
@@ -147,48 +142,13 @@ export function OwnAiPrompt({ snapshot, profile, accounts, dryPowder, watchItems
         )}
       </section>
 
-      {/* ── Profile (collapsible) ────────────────────────────────────────── */}
-      <section style={{ borderBottom: '1px solid var(--border-faint)' }}>
-        <button
-          onClick={() => setProfileExpanded(v => !v)}
-          style={{ width: '100%', padding: '12px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-        >
-          <div>
-            <span style={{ ...SECTION_TITLE, margin: 0, display: 'block' }}>Investment profile</span>
-            {!profileExpanded && (
-              <span style={{ fontSize: '0.73rem', color: 'var(--text-dim)' }}>
-                Included in every prompt · click to edit
-              </span>
-            )}
-          </div>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--text-dim)', flexShrink: 0, marginLeft: '12px' }}>
-            {profileExpanded ? '▲' : '▼'}
-          </span>
-        </button>
-
-        {profileExpanded && (
-          <div style={{ paddingBottom: '12px' }}>
-            <p style={{ margin: '0 0 16px', fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-              Included verbatim in every prompt. Saved automatically.
-            </p>
-            <ProfileSection
-              title="Global (cross-account)"
-              answers={profile.global ?? EMPTY_PROFILE}
-              showStyle
-              onChange={onUpdateGlobal}
-              onBlur={onUpdateGlobal}
-            />
-            {accounts.map(acct => (
-              <ProfileSection
-                key={acct}
-                title={acct}
-                answers={profile.accounts[acct] ?? EMPTY_PROFILE}
-                onChange={patch => onUpdateAccount(acct, patch)}
-                onBlur={patch => onUpdateAccount(acct, patch)}
-              />
-            ))}
-          </div>
-        )}
+      {/* ── Profile: edited in the same window as the sidebar button ───── */}
+      <section style={{ padding: '12px 0', borderBottom: '1px solid var(--border-faint)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+        <div>
+          <span style={{ ...SECTION_TITLE, margin: 0, display: 'block' }}>Investment profile</span>
+          <span style={{ fontSize: '0.73rem', color: 'var(--text-dim)' }}>Included in every copied prompt</span>
+        </div>
+        <button onClick={onEditProfile} style={{ flexShrink: 0, minHeight: '36px', padding: '6px 12px', borderRadius: '6px', border: '1px solid var(--accent)', background: 'transparent', color: 'var(--accent)', fontSize: '0.78rem', cursor: 'pointer' }}>Edit profile</button>
       </section>
 
       {/* ── Preview ─────────────────────────────────────────────────────── */}

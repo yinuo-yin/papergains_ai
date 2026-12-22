@@ -430,8 +430,7 @@ export default function App() {
             watchItems={watchItems}
             buckets={buckets}
             earnings={earnings.entries}
-            onUpdateGlobal={updateGlobal}
-            onUpdateAccount={updateAccount}
+            onEditProfile={() => setShowProfile(true)}
           />
         )}
       </div>

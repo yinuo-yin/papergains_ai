@@ -12,13 +12,25 @@ interface Props extends OwnAiPromptProps {
   onClose: () => void;
 }
 
-const HEADER_BTN: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '4px 8px', lineHeight: 1 };
+const CLOSE_BTN: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--text-bright)', cursor: 'pointer', padding: '4px 8px', lineHeight: 1, fontSize: '1.4rem', minWidth: '36px', minHeight: '36px' };
+const NEW_CHAT_BTN: React.CSSProperties = { background: 'var(--bg-elevated)', border: '1px solid var(--accent)', borderRadius: '6px', color: 'var(--accent)', cursor: 'pointer', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 500, minHeight: '36px' };
+
+type View = 'buddy' | 'own';
+const VIEWS: { id: View; label: string }[] = [{ id: 'buddy', label: 'Buddy' }, { id: 'own', label: 'Use your own AI' }];
 
 export function ChatPanel({ buddy, wide, opener, onClose, ...portfolio }: Props) {
   const { chatSession } = useVaultController();
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const [openedWide] = useState(wide);
+  const [view, setView] = useState<View>('buddy');
+  const [viewOpener, setViewOpener] = useState(opener);
+
+  // "Ask" on a holding passes a new opener: show the chat with the prefilled question.
+  if (viewOpener !== opener) {
+    setViewOpener(opener);
+    setView('buddy');
+  }
 
   useEffect(() => {
     const question = openedWide ? panel.current?.querySelector<HTMLElement>('[data-question]') : null;
@@ -58,17 +70,22 @@ export function ChatPanel({ buddy, wide, opener, onClose, ...portfolio }: Props)
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
-        <h2 style={{ flex: 1, margin: 0, fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>Chat with the buddy</h2>
-        <button onClick={buddy.newChat} style={{ ...HEADER_BTN, fontSize: '0.78rem' }}>New chat</button>
-        <button ref={closeButton} onClick={onClose} aria-label="Close chat" style={{ ...HEADER_BTN, fontSize: '1.2rem' }}>×</button>
+        <h2 style={{ flex: 1, margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-bright)', letterSpacing: '-0.01em' }}>Investment buddy</h2>
+        {view === 'buddy' && <button onClick={buddy.newChat} style={NEW_CHAT_BTN}>New chat</button>}
+        <button ref={closeButton} onClick={onClose} aria-label="Close chat" style={CLOSE_BTN}>×</button>
       </div>
-      {/* Keyed so that Forget shows the notice again in an open panel. */}
-      <BuddyPanel
-        key={chatSession}
-        input={{ snapshot, profile, accounts, watchItems, buckets, earnings }}
-        buddy={buddy}
-        ownAi={<OwnAiPrompt {...portfolio} />}
-      />
+      <div role="tablist" aria-label="Chat mode" style={{ display: 'flex', gap: '4px', margin: '10px 16px 0', padding: '3px', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '8px' }}>
+        {VIEWS.map(v => (
+          <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
+            style={{ flex: 1, minHeight: '36px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: view === v.id ? 600 : 400, background: view === v.id ? 'var(--accent)' : 'transparent', color: view === v.id ? '#fff' : 'var(--text)' }}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {view === 'own'
+        ? <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 16px 16px' }}><OwnAiPrompt {...portfolio} /></div>
+        // Keyed so that Forget shows the notice again in an open panel.
+        : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings }} buddy={buddy} onEditProfile={portfolio.onEditProfile} />}
     </aside>
   );
 }

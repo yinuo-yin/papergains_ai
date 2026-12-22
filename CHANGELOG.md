@@ -20,7 +20,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - On screens below 1024px, "Ask" and the buddy panel's controls are at least 44px to tap.
 
 ### Changed
-- The buddy opens as a panel beside your holdings (full screen below 1024px) instead of a pop-up window. The chat, unsent text and profile checkbox stay when you close it, until you press "New chat", reload, lock, sign out or forget the device. "What the buddy sees" and copy-prompt are in a folded section.
+- The buddy opens as a panel beside your holdings (full screen below 1024px) instead of a pop-up window. The chat, unsent text and profile checkbox stay when you close it, until you press "New chat", reload, lock, sign out or forget the device. "What the buddy sees" and "Edit investment profile" sit under the question box.
+- The panel has two clear tabs, "Buddy" and "Use your own AI", a bolder title and a visible "New chat" button.
+- The investment profile is no longer edited inside the panel. "Edit profile" opens the same window as the sidebar's "Investment profile" button.
 
 ## [3.0.0] - 2026-12-21
 

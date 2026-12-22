@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
 import { buildBuddyContext, buddyPreview, type BuddyContextInput } from '../../engine/buddyContext';
 import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
@@ -46,19 +46,9 @@ function Notice({ onAccept }: { onAccept: () => void }) {
   );
 }
 
-/** The folded, secondary part of the panel. */
-function More({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <details style={{ marginBottom: '12px' }}>
-      <summary style={{ ...SMALL, cursor: 'pointer' }}>{label}</summary>
-      <div style={{ marginTop: '10px' }}>{children}</div>
-    </details>
-  );
-}
-
 type ContextInput = Omit<BuddyContextInput, 'includeProfile'>;
 
-function Chat({ input, buddy, ownAi }: { input: ContextInput; buddy: Buddy; ownAi: ReactNode }) {
+function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void }) {
   const [showSees, setShowSees] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const { turns, draft, includeProfile, pending, error, failed } = buddy.chat;
@@ -83,12 +73,6 @@ function Chat({ input, buddy, ownAi }: { input: ContextInput; buddy: Buddy; ownA
   return (
     <>
       <div ref={log} tabIndex={-1} style={{ ...SCROLL, outline: 'none' }}>
-        <More label="What the buddy sees, or use your own AI">
-          <button style={LINK_BTN} onClick={() => setShowSees(v => !v)}>{showSees ? 'Hide' : 'What the buddy sees'}</button>
-          {showSees && <textarea readOnly value={buddyPreview(context)} style={{ ...PRE, marginTop: '8px' }} />}
-          <div style={{ marginTop: '14px' }}>{ownAi}</div>
-        </More>
-
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
           {BUDDY_QUESTIONS.map(s => (
             <button key={s.label} disabled={busy} onClick={() => submit(s.q)} style={{ fontSize: '0.78rem', padding: '6px 14px', borderRadius: '20px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text)', cursor: busy ? 'not-allowed' : 'pointer' }}>{s.label}</button>
@@ -121,26 +105,31 @@ function Chat({ input, buddy, ownAi }: { input: ContextInput; buddy: Buddy; ownA
         <p style={{ ...SMALL, marginTop: '8px' }}>{BUDDY_NOTE}</p>
         <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.78rem', marginTop: '8px' }}>
           <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
-          Also share my investment profile text (what I typed in the profile)
+          Also share my investment profile text
         </label>
+        <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
+          <button style={LINK_BTN} onClick={() => setShowSees(v => !v)} aria-expanded={showSees}>{showSees ? 'Hide what the buddy sees' : 'What the buddy sees'}</button>
+          <button style={LINK_BTN} onClick={onEditProfile}>Edit investment profile</button>
+        </div>
+        {showSees && <textarea readOnly value={buddyPreview(context)} style={{ ...PRE, marginTop: '8px', minHeight: '140px' }} />}
       </div>
     </>
   );
 }
 
 /** The built-in buddy: locked for non-members, a one-time notice, then the chat. */
-export function BuddyPanel({ input, buddy, ownAi }: { input: ContextInput; buddy: Buddy; ownAi: ReactNode }) {
+export function BuddyPanel({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void }) {
   const vault = useVaultController();
   const [acked, setAcked] = useState(() => isAcknowledged(localStorage.getItem(BUDDY_ACK_KEY)));
   const member = buddyAccess(vault.phase.kind) === 'member';
 
-  if (member && acked) return <Chat input={input} buddy={buddy} ownAi={ownAi} />;
+  if (member && acked) return <Chat input={input} buddy={buddy} onEditProfile={onEditProfile} />;
   return (
     <div style={SCROLL}>
       <div style={{ marginBottom: '14px' }}>
         {member ? <Notice onAccept={() => { localStorage.setItem(BUDDY_ACK_KEY, ackValue()); setAcked(true); }} /> : <Locked />}
       </div>
-      <More label="Or use your own AI (free)">{ownAi}</More>
+      <p style={SMALL}>You can also copy a prompt for an AI of your choice from the "Use your own AI" tab above.</p>
     </div>
   );
 }
