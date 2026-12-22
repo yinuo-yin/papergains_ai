@@ -63,6 +63,9 @@ export const clearChat = (chat: Chat) => emptyChat(chat.id + 1);
 
 export const askChat = (chat: Chat, question: string): Chat => ({ ...chat, draft: '', pending: question, error: null, failed: null });
 
+/** Replaces any unsent text with an editable question; only the ticker goes into it. */
+export const prefillChat = (chat: Chat, ticker: string): Chat => ({ ...chat, draft: `What should I know about ${ticker} in my portfolio?` });
+
 export const stopChat = (chat: Chat): Chat => ({ ...chat, pending: null });
 
 /** True when chat `id` was cleared or its question stopped, so a reply to it must be dropped. */

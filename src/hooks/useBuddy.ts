@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authHeaders } from '../services/marketData';
 import {
   BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage,
-  emptyChat, clearChat, askChat, stopChat, answerChat, failChat,
+  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat,
 } from '../engine/buddyChat';
 
 class RequestError extends Error {
@@ -91,9 +91,10 @@ export function useBuddy(session: number) {
   };
 
   const setDraft = (draft: string) => setChat(c => ({ ...c, draft }));
+  const prefill = (ticker: string) => setChat(c => prefillChat(c, ticker));
   const setIncludeProfile = (includeProfile: boolean) => setChat(c => ({ ...c, includeProfile }));
 
-  return { chat, cooling, ask, stop, newChat, setDraft, setIncludeProfile };
+  return { chat, cooling, ask, stop, newChat, setDraft, prefill, setIncludeProfile };
 }
 
 export type Buddy = ReturnType<typeof useBuddy>;

@@ -314,6 +314,7 @@ export default function App() {
                     onEditPosition={(ticker, account) => setEditPosition({ ticker, account })}
                     buckets={buckets}
                     onSetBucket={setBucket}
+                    onAsk={(ticker, button) => { buddy.prefill(ticker); setChatOpener(button); }}
                     earningsDays={earningsDays}
                     earningsWindowDays={signalConfig.earningsWindowDays}
                   />

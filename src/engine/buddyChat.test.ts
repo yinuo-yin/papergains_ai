@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildChatRequest, buddyErrorMessage, isAcknowledged, ackValue, buddyAccess, BUDDY_NOTICE_VERSION,
-  emptyChat, clearChat, askChat, stopChat, answerChat, failChat,
+  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat,
 } from './buddyChat';
 
 describe('buddy chat helpers', () => {
@@ -51,6 +51,11 @@ describe('buddy conversation', () => {
     expect(done.turns).toEqual([{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'hello' }]);
     expect(done.pending).toBeNull();
     expect(done.includeProfile).toBe(true);
+  });
+
+  it('prefills a ticker-only question over unsent text without sending it', () => {
+    const chat = { ...emptyChat(), draft: 'unsent' };
+    expect(prefillChat(chat, 'VTI')).toEqual({ ...chat, draft: 'What should I know about VTI in my portfolio?' });
   });
 
   it('keeps a failed question for Retry', () => {

@@ -45,6 +45,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, ...portfolio }: Props)
   return (
     <aside
       ref={panel}
+      className="buddy-panel"
       role={wide ? undefined : 'dialog'}
       aria-modal={wide ? undefined : true}
       aria-label="Chat with the buddy"

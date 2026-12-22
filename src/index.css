@@ -58,3 +58,17 @@ body {
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Buddy on phones and narrow screens ──────────────────── */
+@media (max-width: 1023px) {
+  .tap-target,
+  .buddy-panel :is(button, summary, label, input:not([type='checkbox'])) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Under 16px, iOS zooms on focus and the sheet then scrolls sideways. */
+  .buddy-panel :is(input, textarea) {
+    font-size: 16px !important;
+  }
+}

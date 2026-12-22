@@ -29,7 +29,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 A chat inside the app that answers questions about your portfolio, such as "Where am I most concentrated?". It is for signed-in, invited members only: signed-out visitors, the demo and non-members never reach it, and a member's questions are limited to 20 an hour and 60 a day, one at a time, so the free quota lasts.
 
-- **It goes to Google.** Questions and the summary below are sent through this site's server (`/api/chat`) to Google's free Gemini service. Google may keep chats, use them to improve its products, and people may read them. You are asked to acknowledge this once per device. The app stores and logs no chat text, and nothing is saved after you close the chat.
+- **It goes to Google.** Questions and the summary below are sent through this site's server (`/api/chat`) to Google's free Gemini service. Google may keep chats, use them to improve its products, and people may read them. You are asked to acknowledge this once per device. The app stores and logs no chat text, and nothing is saved: the chat stays while the app is open, until you press "New chat", reload, lock, sign out or forget the device.
 - **What is sent:** tickers, asset type, each holding's weight and gain/loss as a percentage, sector mix, concentration flags, your Decision Board labels, tickers you watch, public earnings facts, and the questions you type. Your investment profile text is sent only if you tick the box. "What the buddy sees" shows the exact text before you send anything.
 - **Never sent:** dollar amounts, share counts, cost basis, account names or numbers, cash balances, your activity log, or your notes. Please do not type those into your questions either.
 - It is not financial advice, and it only sees percentages.
@@ -44,7 +44,7 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
 5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade. Prices and earnings load by themselves.
 6. In **Backup & sync** (bottom of the sidebar) add a **passkey** for one-tap unlock on this device.
-7. Fill in your **Investment profile** (sidebar → ◈), then open **Chat with the buddy** to ask questions about your portfolio (see below), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
+7. Fill in your **Investment profile** (sidebar → ◈), then open **Chat with the buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
 
 **New device:** sign in with the same Google account, then unlock with your passkey, passphrase or recovery key. Your holdings load. Passkeys work on one web address only, so add one per device and address.
 

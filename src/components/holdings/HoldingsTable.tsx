@@ -11,6 +11,7 @@ interface Props {
   onEditPosition?: (ticker: string, account: string | null) => void;
   buckets?: Record<string, HoldingBucket>;
   onSetBucket?: (ticker: string, bucket: HoldingBucket | null) => void;
+  onAsk?: (ticker: string, button: HTMLElement) => void;
   earningsDays?: Record<string, number>;   // ticker → days until next report
   earningsWindowDays?: number;              // show the badge when within this many days
 }
@@ -115,7 +116,7 @@ function SortIcon({ active, dir }: { active: boolean; dir: SortDir }) {
   return <span style={{ marginLeft: '4px', color: 'var(--accent)' }}>{dir === 'asc' ? '▲' : '▼'}</span>;
 }
 
-export function HoldingsTable({ positions, selectedAccount, onDeletePosition, onEditPosition, buckets, onSetBucket, earningsDays, earningsWindowDays = 14 }: Props) {
+export function HoldingsTable({ positions, selectedAccount, onDeletePosition, onEditPosition, buckets, onSetBucket, onAsk, earningsDays, earningsWindowDays = 14 }: Props) {
   const isConsolidated = selectedAccount === 'all';
   const [sortKey, setSortKey] = useState<SortKey>('marketValue');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
@@ -194,6 +195,7 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, on
               } : undefined}
               currentBucket={buckets?.[pos.ticker.toUpperCase()] ?? null}
               onSetBucket={onSetBucket}
+              onAsk={onAsk}
               earningsInDays={(() => {
                 const d = earningsDays?.[pos.ticker.toUpperCase()];
                 return d != null && d >= 0 && d <= earningsWindowDays ? d : null;
@@ -206,7 +208,7 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, on
   );
 }
 
-function PositionRow({ pos, isConsolidated, confirmDelete, onRequestDelete, onConfirmDelete, onCancelDelete, onEdit, currentBucket, onSetBucket, earningsInDays }: {
+function PositionRow({ pos, isConsolidated, confirmDelete, onRequestDelete, onConfirmDelete, onCancelDelete, onEdit, currentBucket, onSetBucket, onAsk, earningsInDays }: {
   pos: Position;
   isConsolidated: boolean;
   confirmDelete: string | null;
@@ -216,6 +218,7 @@ function PositionRow({ pos, isConsolidated, confirmDelete, onRequestDelete, onCo
   onEdit?: () => void;
   currentBucket: HoldingBucket | null;
   onSetBucket?: (ticker: string, bucket: HoldingBucket | null) => void;
+  onAsk?: (ticker: string, button: HTMLElement) => void;
   earningsInDays: number | null;
 }) {
   const typeLabel: Record<string, string> = { stock: 'STK', etf: 'ETF', cash: 'CASH' };
@@ -270,6 +273,11 @@ function PositionRow({ pos, isConsolidated, confirmDelete, onRequestDelete, onCo
             >
               E {earningsInDays === 0 ? 'today' : `${earningsInDays}d`}
             </span>
+          )}
+          {onAsk && pos.assetType !== 'cash' && (
+            <button className="tap-target" onClick={e => onAsk(pos.ticker, e.currentTarget)} title={`Ask the buddy about ${pos.ticker}`}
+              style={{ background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--accent)', fontSize: '0.68rem', cursor: 'pointer', padding: '1px 8px' }}
+            >Ask</button>
           )}
           {(onEdit || onRequestDelete || onSetBucket) && (
             <div style={{ marginLeft: 'auto', display: 'flex', gap: '4px', opacity: hovered ? 1 : 0, transition: 'opacity 0.1s' }}>

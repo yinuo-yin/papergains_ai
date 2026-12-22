@@ -15,6 +15,10 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- "Ask" on each stock and ETF holding opens the buddy with an editable question naming only that ticker. Nothing is sent until you press Send.
+- On screens below 1024px, "Ask" and the buddy panel's controls are at least 44px to tap.
+
 ### Changed
 - The buddy opens as a panel beside your holdings (full screen below 1024px) instead of a pop-up window. The chat, unsent text and profile checkbox stay when you close it, until you press "New chat", reload, lock, sign out or forget the device. "What the buddy sees" and copy-prompt are in a folded section.
 
