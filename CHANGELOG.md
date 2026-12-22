@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-22
+
 ### Added
 - "Ask" on each stock and ETF holding opens the buddy with an editable question naming only that ticker. Nothing is sent until you press Send.
 - On screens below 1024px, "Ask" and the buddy panel's controls are at least 44px to tap.
@@ -183,6 +185,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[3.1.0]: docs/iterations/v3.1.0.md
 [3.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v3.0.0
 [2.3.0]: docs/iterations/v2.3.0.md
 [2.2.0]: docs/iterations/v2.2.0.md
