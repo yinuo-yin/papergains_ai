@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authHeaders } from '../services/marketData';
-import { BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage, type ChatTurn } from '../engine/buddyChat';
+import {
+  BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage,
+  emptyChat, clearChat, askChat, stopChat, answerChat, failChat,
+} from '../engine/buddyChat';
 
 class RequestError extends Error {
   code?: string;
@@ -11,17 +14,30 @@ class RequestError extends Error {
   }
 }
 
-/** One in-memory conversation with the buddy. Nothing is saved; one request at a time, then a short cooldown (longer after a rate limit). */
-export function useBuddy(context: string) {
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
-  const [pending, setPending] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+/**
+ * The one in-memory conversation with the buddy. Nothing is saved; one request at a time, then a short cooldown (longer after a rate limit).
+ * A new `session` (lock, sign-out, Forget) empties it and drops any reply on its way.
+ */
+export function useBuddy(session: number) {
+  const [chat, setChat] = useState(() => emptyChat());
+  const [seenSession, setSeenSession] = useState(session);
   const [cooling, setCooling] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const coolTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(coolTimer.current), []);
+  if (seenSession !== session) {
+    setSeenSession(session);
+    setChat(clearChat);
+    setCooling(false);
+  }
+
+  const cancel = useCallback(() => {
+    abort.current?.abort();
+    abort.current = null;
+    clearTimeout(coolTimer.current);
+  }, []);
+
+  useEffect(() => cancel, [session, cancel]);
 
   const cooldown = (ms: number) => {
     clearTimeout(coolTimer.current);
@@ -29,14 +45,13 @@ export function useBuddy(context: string) {
     coolTimer.current = setTimeout(() => setCooling(false), ms);
   };
 
-  const ask = useCallback(async (question: string) => {
+  const ask = async (question: string, context: string) => {
     const q = question.trim();
     if (!q || abort.current || cooling) return;
     const controller = new AbortController();
+    const { id, turns } = chat;
     abort.current = controller;
-    setPending(q);
-    setError(null);
-    setFailed(null);
+    setChat(c => askChat(c, q));
     let waitMs = BUDDY_COOLDOWN_MS;
     try {
       const res = await fetch('/api/chat', {
@@ -48,22 +63,37 @@ export function useBuddy(context: string) {
       const body = await res.json().catch(() => ({})) as { answer?: string; error?: string; retryAfter?: number; reason?: string };
       if (!res.ok || typeof body.answer !== 'string') throw new RequestError(body.error, body.retryAfter, body.reason);
       const answer = body.answer;
-      setTurns(t => [...t, { role: 'user', content: q }, { role: 'assistant', content: answer }]);
+      setChat(c => answerChat(c, id, answer));
     } catch (e) {
       if (controller.signal.aborted) return;
       const { code, retryAfterS, reason } = e instanceof RequestError ? e : { code: undefined, retryAfterS: undefined, reason: undefined };
       if (retryAfterS) waitMs = retryAfterS * 1000;
       const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
-      setError(buddyErrorMessage(code, retryAfterS) + detail);
-      setFailed(q);
+      setChat(c => failChat(c, id, buddyErrorMessage(code, retryAfterS) + detail));
     } finally {
-      abort.current = null;
-      setPending(null);
-      cooldown(waitMs);
+      // A cleared chat has already let go of this request.
+      if (abort.current === controller) {
+        abort.current = null;
+        cooldown(waitMs);
+      }
     }
-  }, [context, turns, cooling]);
+  };
 
-  const stop = useCallback(() => abort.current?.abort(), []);
+  const stop = () => {
+    abort.current?.abort();
+    setChat(stopChat);
+  };
 
-  return { turns, pending, error, failed, cooling, ask, stop };
+  const newChat = () => {
+    cancel();
+    setCooling(false);
+    setChat(clearChat);
+  };
+
+  const setDraft = (draft: string) => setChat(c => ({ ...c, draft }));
+  const setIncludeProfile = (includeProfile: boolean) => setChat(c => ({ ...c, includeProfile }));
+
+  return { chat, cooling, ask, stop, newChat, setDraft, setIncludeProfile };
 }
+
+export type Buddy = ReturnType<typeof useBuddy>;
