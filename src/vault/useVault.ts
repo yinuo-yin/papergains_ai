@@ -14,6 +14,7 @@ import {
 import { createPasskey, readPasskey } from './passkey';
 import { BUDDY_ACK_KEY } from '../engine/buddyChat';
 import { SCREENSHOT_ACK_KEY } from '../engine/screenshot';
+import { DRAFT_ACK_KEY } from '../services/profileDraft';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
@@ -385,6 +386,7 @@ export function useVault(cloudConfigured: boolean) {
     if (user.current) await forgetDevice(user.current.uid);
     localStorage.removeItem(BUDDY_ACK_KEY);
     localStorage.removeItem(SCREENSHOT_ACK_KEY);
+    localStorage.removeItem(DRAFT_ACK_KEY);
     setDeviceRemembered(false);
     endChatSession();
   }, [endChatSession]);

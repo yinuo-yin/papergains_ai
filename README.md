@@ -49,6 +49,14 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 - The app stores and logs neither the picture nor the reply. Nothing is saved until you check the rows and press **Save**, and holdings missing from the picture are never deleted.
 - Up to 10 screenshots a day per member.
 
+## Help with your investment profile (members only, opt-in)
+
+**Help me fill this out** in the profile window asks four short questions and drafts the profile boxes from your answers, through `/api/profile-draft`.
+
+- **Only your typed answers go to Anthropic's Claude.** Nothing about your holdings, amounts, accounts or who you are. Answers with a "$" or 6 or more digits in a row are not sent. You agree once per device first.
+- The draft is editable and changes nothing until you press **Save**. The app stores and logs neither the answers nor the reply.
+- Up to 5 drafts a day per member.
+
 ---
 
 ## Getting started (invited member)

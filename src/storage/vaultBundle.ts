@@ -42,6 +42,7 @@ export const DEVICE_KEYS = [
   'pg:screenshot-ack',     // consent to send screenshots to the AI, asked once per device
   'pg:ideas-ack',          // consent to ask the AI for ideas
   'pg:ideas-profile',      // whether that sends the profile text
+  'pg:profile-draft-ack',  // consent to send typed answers to the AI for a profile draft
   'pg:layout',             // open, collapsed and hidden sections
   'pg:profile-reminder',   // how often "Not now" was pressed on the profile reminder
 ] as const;

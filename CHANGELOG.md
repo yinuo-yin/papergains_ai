@@ -16,6 +16,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [Unreleased]
 
 ### Added
+- Members can press "Help me fill this out" in the profile, answer four short questions and get a draft to edit. Only those answers go to the AI, after you agree, and nothing changes until you press Save. Up to 5 drafts a day.
 - The investment profile has tap-to-pick choices that write a sentence you can edit, so you don't have to start from a blank box.
 - A small reminder on Portfolio asks members with a blank profile to fill it in. "Not now" hides it for two weeks, and a second time for good.
 - New members with no holdings yet see three steps: profile, holdings, then the buddy and Ideas.
