@@ -178,6 +178,12 @@ export const zh: Messages = {
   },
 
   standout: {
+    cash: (pct: string) => `你有 ${pct} 是现金`,
+    company: (name: string, pct: string, limit: number) => `${name} 占你投资组合的 ${pct}（达到 ${limit}% 即提示）`,
+    sector: (name: string, pct: string, limit: number) => `${name}行业占你投资组合的 ${pct}（单一行业达到 ${limit}% 即提示）`,
+    topFive: (count: number, pct: string, limit: number) => `${count === 1 ? '你唯一持有的公司' : `你最大的 ${count} 家公司合计`}占 ${pct}（达到 ${limit}% 即提示）`,
+    earnings: (ticker: string, result: string, notable: boolean) => `${ticker} 最新财报：${result}${notable ? '，值得关注' : ''}`,
+    overlap: (ticker: string, accounts: number, pct: string, more: number) => `${ticker} 出现在 ${accounts} 个账户中，合计占 ${pct}${more > 0 ? `（另有 ${more} 个标的也在多个账户中持有）` : ''}`,
     nothing: '目前没有需要特别注意的事项。',
     snapshot: (ticker: string) => `${ticker} 速览`,
     seeIdeas: '查看思路',
@@ -185,6 +191,14 @@ export const zh: Messages = {
   },
 
   health: {
+    meaning: {
+      company: '你的钱有多少押在一家公司上。',
+      noCompanies: '这里没有持有任何个股。',
+      oneCompany: '这里只持有一家公司。',
+      together: (n: number) => `你最大的 ${n} 家公司合计。`,
+      sector: '同一行业的公司往往同涨同跌。',
+      noSector: '这里的公司都没有已知的行业分类。',
+    },
     largestCompany: '最大单一公司', fiveLargest: '前五大公司', largestSector: '最大行业',
     orMore: (pct: number) => `${pct}% 及以上`,
     flaggedAt: (limit: string) => `提醒线：${limit}`,
@@ -604,6 +618,8 @@ export const zh: Messages = {
   },
 
   ideas: {
+    mixTooSmall: (label: string, pct: string) => `所选现金太少，不会改变${label}的占比（目前占投资组合的 ${pct}）。`,
+    mixMoves: (label: string, before: string, after: string) => `把所选现金投到这里，${label}占投资组合的比例会从 ${before} 变为 ${after}。`,
     bestFit: '最适合我的',
     funds: '宽基基金',
     fundsShort: '基金',
@@ -675,6 +691,105 @@ export const zh: Messages = {
     backupOnly: '仅备份文件',
     title: '备份与同步',
     titleWith: (status: string) => `备份与同步：${status}`,
+  },
+
+  verdict: {
+    surpriseNote: '“超预期/不及预期”是相对分析师预期而言的，不能预测股价走势。',
+    notAvailable: '暂无数据',
+    missing: '最近一个季度缺少实际值或预期值，无法比较。',
+    about: '基本符合预期',
+    short: (outcome: 'beat' | 'missed' | 'lostLess' | 'lostMore', amount: string) => ({
+      beat: `超预期 ${amount}`,
+      missed: `不及预期 ${amount}`,
+      lostLess: `亏损比预期少 ${amount}`,
+      lostMore: `亏损比预期多 ${amount}`,
+    })[outcome],
+    gap: (outcome: 'beat' | 'missed' | 'lostLess' | 'lostMore', amount: string | null, percent: string) =>
+      `${{ beat: '每股收益超出预期', missed: '每股收益低于预期', lostLess: '每股亏损小于预期', lostMore: '每股亏损大于预期' }[outcome]}，相差 ${amount ?? '不到 1 美分'}${percent && `（${percent}）`}`,
+    matched: '与预期完全一致',
+    aboutDetail: (gap: string) => `${gap}。基本符合预期，没什么可解读的。`,
+    cents: (n: number) => `${n} 美分`,
+    perShare: (amount: string) => `（每股 ${amount}）`,
+    tinyDetail: (result: string) => `${result}。预期值太小，用百分比会误导人。`,
+    detail: (gap: string, meaning: string) => `${gap}。${meaning}`,
+    big: '值得关注：相差 10% 或以上算很大。',
+    reversal: '值得关注：此前 3 个季度的方向都与这次相反。',
+    thinHistory: '历史数据不足，无法判断这是否常见。',
+    usual: (same: number) => `对这家公司来说很常见：此前 3 个季度中有 ${same} 个方向相同。`,
+    mixed: '过往表现有好有坏，单个季度说明不了什么。',
+  },
+
+  snapshot: {
+    notReported: '该公司未披露此数据。',
+    groups: { growth: '增长', margins: '利润率', valuation: '估值' },
+    labels: {
+      salesGrowth: '营收增长', epsGrowth: '每股收益增长', grossMargin: '毛利率',
+      operatingMargin: '营业利润率', netMargin: '净利率', pe: '市盈率', ps: '市销率',
+    },
+    growth: (what: 'sales' | 'eps', way: 'higher' | 'lower' | 'unchanged') =>
+      `过去一年的${what === 'sales' ? '营业收入' : '每股收益'}与上一年相比：${{ higher: '增加', lower: '减少', unchanged: '持平' }[way]}。`,
+    margin: (kind: 'gross' | 'operating' | 'net', loses: boolean, cents: string) =>
+      `每 1 美元营收，${{ gross: '扣除所售商品的直接成本后', operating: '扣除经营费用后', net: '扣除全部成本、利息和税款后' }[kind]}${loses ? '亏损' : '剩下'}约 ${cents} 美分。`,
+    pe: (times: string) => `股价是过去一年每股收益的 ${times} 倍。`,
+    peLoss: '不适用：该公司过去一年是亏损的。',
+    ps: (times: string) => `公司市值是过去一年营业收入的 ${times} 倍。`,
+  },
+
+  activity: {
+    trade: (buy: boolean, shares: string, ticker: string, price: string | null, account: string) =>
+      `在 ${account} ${buy ? '买入' : '卖出'} ${shares} 股 ${ticker}${price ? `，价格 ${price}` : ''}`,
+    edit: (ticker: string, account: string, shares: string) => `修改了 ${account} 中的 ${ticker}：现为 ${shares} 股`,
+    addition: (ticker: string, account: string, shares: string) => `在 ${account} 添加了 ${ticker}：${shares} 股`,
+    removal: (ticker: string, account: string | null) => `从${account === null ? '全部账户' : ` ${account} `}中删除了 ${ticker}`,
+    accountRemoval: (account: string, count: number) => `删除了账户 ${account}（${count} 项持仓）`,
+    rename: (from: string, to: string) => `账户 ${from} 改名为 ${to}`,
+    added: (n: number) => `新增 ${n} 项`,
+    soldOut: (n: number) => `清仓 ${n} 项`,
+    changed: (n: number) => `变动 ${n} 项`,
+    noChanges: '无变化',
+    listSeparator: '，',
+    importOne: (account: string, what: string) => `导入 ${account}：${what}`,
+    importMany: (accounts: { account: string; what: string }[]) => `导入：${accounts.map(a => `${a.account} ${a.what}`).join('；')}`,
+    trades: (n: number) => `${n} 笔交易`,
+    changes: (n: number) => `${n} 项变动`,
+  },
+
+  picks: {
+    purpose: { label: '这笔钱的用途', options: [
+      { label: '长期增值', text: '我的主要目标是长期增值。' },
+      { label: '养老', text: '我在为养老存钱。' },
+      { label: '大额支出', text: '我在为一笔大额支出存钱。' },
+      { label: '收益', text: '我希望从投资中获得收益。' },
+    ] },
+    horizon: { label: '多久后要用', options: [
+      { label: '3 年内', text: '我预计 3 年内会用到这笔钱。' },
+      { label: '3 到 10 年', text: '我预计 3 到 10 年内会用到这笔钱。' },
+      { label: '10 年以上', text: '我预计 10 年或更久都不会用到这笔钱。' },
+    ] },
+    income: { label: '需要现金收益', options: [
+      { label: '不需要', text: '我目前不需要靠它产生收入。' },
+      { label: '一些', text: '我需要它提供一些收入。' },
+      { label: '主要靠它', text: '我主要靠它获得收入。' },
+    ] },
+    risk: { label: '风险', options: [
+      { label: '保守', text: '我比较谨慎，希望避免大幅下跌。' },
+      { label: '均衡', text: '我希望增长和稳健兼顾。' },
+      { label: '能接受大波动', text: '大幅波动我也能接受。' },
+    ] },
+    experience: { label: '经验', options: [
+      { label: '新手', text: '我是投资新手。' },
+      { label: '有一些', text: '我有一些投资经验。' },
+      { label: '经验丰富', text: '我是经验丰富的投资者。' },
+    ] },
+    avoid: { label: '回避', options: [
+      { label: '烟草', text: '回避烟草公司。' },
+      { label: '武器', text: '回避武器制造商。' },
+    ] },
+    avoidSector: (sector: string) => `回避${sector}类公司。`,
+    limits: { label: '限制', options: [
+      { label: '单一公司不超过 10%', text: '任何一家公司在我的投资组合中不超过 10%。' },
+      { label: '不借钱投资', text: '不借钱投资。' },
+    ] },
   },
 
   vault: {

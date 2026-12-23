@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { getLanguage, t } from '../i18n';
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 
 /** Which AI answers. 'gemini' (free tier) is for the owner's testing; the server refuses it for anyone else. */
@@ -24,7 +24,7 @@ export function buddyErrorMessage(code: unknown, retryAfterS?: number): string {
 
 /** Body for POST /api/chat: the de-identified context plus the conversation so far. */
 export function buildChatRequest(context: string, turns: ChatTurn[], question: string, ai: AiChoice = 'claude') {
-  return { context, messages: [...turns, { role: 'user' as const, content: question.trim() }], ...(ai === 'gemini' && { ai }) };
+  return { language: getLanguage(), context, messages: [...turns, { role: 'user' as const, content: question.trim() }], ...(ai === 'gemini' && { ai }) };
 }
 
 export const ackValue = (version = BUDDY_NOTICE_VERSION) => String(version);

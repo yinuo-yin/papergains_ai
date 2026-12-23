@@ -148,7 +148,7 @@ function AddWatchInput({ holdingTickers, full, onAdd }: {
           onChange={e => { setValue(e.target.value.toUpperCase()); setHeld(false); }}
           style={{ minWidth: 0, minHeight: '34px', padding: '4px 10px', fontSize: '13px' }}
         />
-        <button type="submit" className="btn btn-sm" disabled={full || !value.trim()} style={{ minHeight: '34px' }}>{t().board.watch}</button>
+        <button type="submit" className="btn btn-sm" disabled={full || !value.trim()} style={{ minHeight: '34px', whiteSpace: 'nowrap' }}>{t().board.watch}</button>
       </div>
       {held && <p role="alert" style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--loss)' }}>{t().board.alreadyHeld}</p>}
       {full && <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--warn)' }}>{t().board.full(WATCH_CAP)}</p>}

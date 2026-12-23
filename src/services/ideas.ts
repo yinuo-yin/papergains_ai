@@ -1,7 +1,7 @@
 import { authHeaders } from './marketData';
 import { hasIdeasConsent, loadIdeas, saveIdeas } from '../storage/ideasStorage';
 import type { Idea, IdeaRequest } from '../../api/_ideas';
-import { t } from '../i18n';
+import { getLanguage, t } from '../i18n';
 
 function message(code = 'unavailable', reason?: string): string {
   const messages: Record<string, string> = t().ideas.errors;
@@ -14,7 +14,7 @@ async function request(body: IdeaRequest): Promise<{ ideas: Idea[] } | { error: 
     const res = await fetch('/api/ideas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...body, language: getLanguage() }),
     });
     const reply = await res.json().catch(() => ({})) as { ideas?: Idea[]; error?: string; retryAfter?: number; reason?: string };
     if (res.ok && reply.ideas) return { ideas: reply.ideas };

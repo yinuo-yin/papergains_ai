@@ -4,6 +4,7 @@ import type { IdeaRequest } from '../../api/_ideas';
 import { isDemoHolding } from '../data/seed';
 import { profileText } from './buddyContext';
 import { FUNDS, LIMITS, SECTORS, healthCheck } from './health';
+import { sectorName, t } from '../i18n';
 
 export const THIN_SECTOR = 5; // percent
 export const IDEAS_CASH_POINT = 1; // percent of cash at which "What stands out" mentions ideas
@@ -95,6 +96,7 @@ const pctWhole = (v: number) => `${v.toFixed(0)}%`;
 
 /** Plain words for how the sector's share would move if the chosen cash went into this idea. */
 export function mixLine({ label, before, after }: { label: string; before: number; after: number }): string {
-  if (Math.round(after) === Math.round(before)) return `The chosen cash is too small to change your ${label} share (${pctWhole(before)} of your portfolio).`;
-  return `Putting the chosen cash here would take ${label} from ${pctWhole(before)} to ${pctWhole(after)} of your portfolio.`;
+  const name = label === 'Funds' ? t().ideas.fundsShort : sectorName(label);
+  if (Math.round(after) === Math.round(before)) return t().ideas.mixTooSmall(name, pctWhole(before));
+  return t().ideas.mixMoves(name, pctWhole(before), pctWhole(after));
 }

@@ -10,6 +10,7 @@ describe('buddy chat helpers', () => {
     expect(buildChatRequest('ctx', turns, 'q', 'gemini')).toMatchObject({ ai: 'gemini' });
     expect(buildChatRequest('ctx', turns, 'q')).not.toHaveProperty('ai');
     expect(buildChatRequest('ctx', turns, '  next? ')).toEqual({
+      language: 'en',
       context: 'ctx',
       messages: [...turns, { role: 'user', content: 'next?' }],
     });

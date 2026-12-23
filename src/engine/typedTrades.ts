@@ -31,6 +31,11 @@ const LINE = new RegExp(
   String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})(?:(?: at | ?@ ?)\$?(${NUM}))?(?: (?:in )?(.+))?$`,
   'i',
 );
+// Simple forms only: 买入 or 卖出, shares, ticker and an optional price. No account or date.
+const ZH_LINE = new RegExp(
+  String.raw`^(买入|买了|买|卖出|卖了|卖) ?(${NUM}) ?股? ?(${TICKER})(?: ?(?:价格|单价|每股|以|@)? ?:? ?\$?(${NUM}) ?(?:美元|美金|刀)?)?$`,
+  'i',
+);
 // The date must end there, or "on 12/20th" would glue "th" onto the ticker.
 const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
 
@@ -68,11 +73,12 @@ function parseDay(typed: string, today: string): string | null {
 
 function parseLine(line: string, id: number, context: Context): TradeDraft | null {
   const { accounts, selectedAccount, today = localISODate() } = context;
-  let rest = line.replace(/\s+/g, ' ').replace(/\.$/, '');
+  // NFKC turns the full-width digits and punctuation of a Chinese keyboard into plain ones.
+  let rest = line.normalize('NFKC').replace(/\s+/g, ' ').replace(/[.。]$/, '');
   const on = ON_DATE.exec(rest);
   const date = on ? parseDay(on[1], today) : today;
   if (on) rest = rest.replace(ON_DATE, '');
-  const match = LINE.exec(rest);
+  const match = LINE.exec(rest) ?? ZH_LINE.exec(rest);
   if (!match || !date) return null;
   const [, verb, shares, ticker, price = '', typedAccount] = match;
   const fallback = accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : '';
@@ -80,7 +86,7 @@ function parseLine(line: string, id: number, context: Context): TradeDraft | nul
   if (account === null || toNumber(shares) <= 0) return null;
   return {
     id,
-    side: /^b/i.test(verb) ? 'buy' : 'sell',
+    side: /^[b买]/i.test(verb) ? 'buy' : 'sell',
     ticker: ticker.toUpperCase(),
     shares,
     price,

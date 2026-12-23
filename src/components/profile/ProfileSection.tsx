@@ -1,5 +1,5 @@
 import type { ProfileAnswers } from '../../types';
-import { PICK_GROUPS, type PickGroup } from '../../data/profileChoices';
+import { pickGroups, type PickGroup } from '../../data/profileChoices';
 import { isPicked, togglePick } from '../../engine/picks';
 import { locale, t } from '../../i18n';
 
@@ -19,14 +19,14 @@ export interface ProfileSectionProps {
 
 export function ProfileSection({ title, answers, showStyle = false, picks = false, onChange }: ProfileSectionProps) {
   const updated = fmtDate(answers.updatedAt);
-  const choices = (field: PickGroup['field']) => picks && PICK_GROUPS.filter(g => g.field === field).map(g => (
+  const choices = (field: PickGroup['field']) => picks && pickGroups().filter(g => g.field === field).map(g => (
     <div key={g.label} role="group" aria-label={g.label} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', marginBottom: '6px' }}>
       <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>{g.label}:</span>
       {g.options.map(o => {
-        const on = isPicked(answers[field], o.text);
-        const rivals = g.multi ? [] : g.options.filter(r => r !== o).map(r => r.text);
+        const on = isPicked(answers[field], o.texts);
+        const rivals = g.multi ? [] : g.options.filter(r => r !== o).flatMap(r => r.texts);
         return (
-          <button key={o.label} type="button" aria-pressed={on} onClick={() => onChange({ [field]: togglePick(answers[field], o.text, rivals) })} className="btn btn-sm"
+          <button key={o.label} type="button" aria-pressed={on} onClick={() => onChange({ [field]: togglePick(answers[field], o.texts, rivals) })} className="btn btn-sm"
             style={{ borderRadius: '99px', fontWeight: on ? 600 : 500, ...(on && { borderColor: 'var(--accent)', background: 'var(--accent-dim)', color: 'var(--accent)' }) }}>
             {o.label}
           </button>

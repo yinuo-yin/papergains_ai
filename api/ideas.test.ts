@@ -194,3 +194,22 @@ describe('/api/ideas', () => {
     expect(JSON.stringify(out.body)).not.toContain('secret upstream detail');
   });
 });
+
+describe('/api/ideas in Chinese', () => {
+  it('adds the language to the rules and keeps it out of the data', async () => {
+    fetchMock.mockImplementation(reply(pick('UNH')));
+    await run(handlerForDay(), { ...request, language: 'zh' });
+    await run(handlerForDay(), request);
+    const [chinese, english] = fetchMock.mock.calls.map(call => JSON.parse(call[1].body));
+    expect(chinese.system).toBe(`${english.system}\nAnswer in Simplified Chinese.`);
+    expect(chinese.messages).toEqual(english.messages);
+  });
+
+  it('still drops figures, and keeps index names that carry a number', () => {
+    const candidates = IDEA_LIST.slice(0, 1);
+    const kept = (why: string) => checkIdeas([pick(candidates[0].ticker, why, '需求可能下降。')], candidates).length;
+    expect(kept('跟踪标普 500 指数。')).toBe(1);
+    expect(kept('跟踪纳斯达克100指数。')).toBe(1);
+    for (const why of ['市盈率约２５倍。', '占比百分之二十。', '股价 ￥100。', '增长了 30％。']) expect(kept(why), why).toBe(0);
+  });
+});

@@ -19,11 +19,15 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Phone layout: a bottom bar (Portfolio, Earnings, Analytics, More), with accounts, profile, sync and settings under More.
 - On screens narrower than 1024px, holdings and earnings rows show as cards. Holdings can be sorted, and a tap opens the details and actions.
 - Simplified Chinese screens, including privacy notices and errors. The app starts in Chinese when the browser is set to Chinese; switch in Settings or on the first screen. The choice stays on this device.
+- Earnings verdicts, health check, What stands out, company snapshot, mix lines, profile picks and new Recent changes entries are written in the chosen language. Earlier entries, ideas, chats and profile text stay as written.
+- The buddy, Ideas, profile drafts and the copied "your own AI" prompt ask for Chinese answers when Chinese is chosen. The only new thing sent is the language code.
+- Record buy/sell reads simple Chinese trades, such as 买入 10 股 AAPL 价格 190.
 
 ### Changed
 - On a phone, cash, refresh, customize and sync sit under one Options button. Desktop looks the same.
 - Buttons, links and boxes are easier to tap, windows stay clear of the iPhone keyboard and screen edges, and explanations that needed hovering also open on tap.
 - The invite message no longer says the app works best on a computer.
+- The profile draft privacy check also stops full-width digits, ￥ and ＄, and amounts like 5万 or 3000元.
 
 ## [4.5.0] - 2026-12-23
 

@@ -1,48 +1,45 @@
-// Wording of the profile's tap-to-pick choices, kept in one place so it can be translated.
+// The profile's tap-to-pick choices; their wording is in the dictionaries.
 import { SECTORS } from '../engine/health';
+import { DICTIONARIES, getLanguage, type Language, type Messages } from '../i18n';
 
 export interface PickGroup {
   field: 'goal' | 'style' | 'rules';
   label: string;
   /** False: picking one replaces another from the same group. */
   multi?: boolean;
-  options: { label: string; text: string }[];
+  /** `texts` is the sentence in the chosen language first, then in the other, so earlier picks still show. */
+  options: { label: string; texts: [string, string] }[];
 }
 
-export const PICK_GROUPS: PickGroup[] = [
-  { field: 'goal', label: 'What the money is for', options: [
-    { label: 'Long-term growth', text: 'My main goal is long-term growth.' },
-    { label: 'Retirement', text: 'I am saving for retirement.' },
-    { label: 'Big purchase', text: 'I am saving for a big purchase.' },
-    { label: 'Income', text: 'I want income from my investments.' },
-  ] },
-  { field: 'goal', label: 'Needed in', options: [
-    { label: 'Under 3 years', text: 'I expect to need the money in under 3 years.' },
-    { label: '3 to 10 years', text: 'I expect to need the money in 3 to 10 years.' },
-    { label: '10+ years', text: 'I do not expect to need the money for 10 years or more.' },
-  ] },
-  { field: 'goal', label: 'Income needed', options: [
-    { label: 'None', text: 'I do not need income from it now.' },
-    { label: 'Some', text: 'I need some income from it.' },
-    { label: 'Mainly', text: 'I mainly need income from it.' },
-  ] },
-  { field: 'style', label: 'Risk', options: [
-    { label: 'Cautious', text: 'I am cautious and want to avoid big drops.' },
-    { label: 'Balanced', text: 'I want a balance of growth and stability.' },
-    { label: 'Big swings are fine', text: 'Big swings are fine with me.' },
-  ] },
-  { field: 'style', label: 'Experience', options: [
-    { label: 'New', text: 'I am new to investing.' },
-    { label: 'Some', text: 'I have some investing experience.' },
-    { label: 'Experienced', text: 'I am an experienced investor.' },
-  ] },
-  { field: 'rules', label: 'Avoid', multi: true, options: [
-    ...SECTORS.map(s => ({ label: s, text: `Avoid ${s} companies.` })),
-    { label: 'Tobacco', text: 'Avoid tobacco companies.' },
-    { label: 'Weapons', text: 'Avoid weapons makers.' },
-  ] },
-  { field: 'rules', label: 'Limits', multi: true, options: [
-    { label: 'No company over 10%', text: 'Keep any single company under 10% of my portfolio.' },
-    { label: 'No borrowing to invest', text: 'No borrowing money to invest.' },
-  ] },
-];
+const GROUPS = [
+  { id: 'purpose', field: 'goal' },
+  { id: 'horizon', field: 'goal' },
+  { id: 'income', field: 'goal' },
+  { id: 'risk', field: 'style' },
+  { id: 'experience', field: 'style' },
+  { id: 'avoid', field: 'rules', multi: true },
+  { id: 'limits', field: 'rules', multi: true },
+] as const;
+
+function options(words: Messages, id: typeof GROUPS[number]['id']): { label: string; text: string }[] {
+  if (id !== 'avoid') return words.picks[id].options;
+  const sectors: Record<string, string> = words.sectors;
+  return [
+    ...SECTORS.map(s => ({ label: sectors[s], text: words.picks.avoidSector(sectors[s]) })),
+    ...words.picks.avoid.options,
+  ];
+}
+
+export function pickGroups(): PickGroup[] {
+  const language = getLanguage();
+  const other: Language = language === 'en' ? 'zh' : 'en';
+  return GROUPS.map(g => {
+    const translated = options(DICTIONARIES[other], g.id);
+    return {
+      field: g.field,
+      label: DICTIONARIES[language].picks[g.id].label,
+      multi: 'multi' in g,
+      options: options(DICTIONARIES[language], g.id).map((o, i) => ({ label: o.label, texts: [o.text, translated[i].text] })),
+    };
+  });
+}

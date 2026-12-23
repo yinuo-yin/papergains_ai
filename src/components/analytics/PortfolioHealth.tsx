@@ -25,21 +25,21 @@ export function PortfolioHealth({ positions, allPositions, finnhubKey, hasMarket
         <Check
           title={t().health.largestCompany}
           value={largest ? `${largest.name} · ${pct(largest.pct)}` : t().common.none}
-          meaning={largest ? 'How much of your money depends on one company.' : 'You hold no single companies here.'}
+          meaning={largest ? t().health.meaning.company : t().health.meaning.noCompanies}
           limit={t().health.orMore(LIMITS.company)}
           flagged={largest?.flagged}
         />
         <Check
           title={t().health.fiveLargest}
           value={topFive ? pct(topFive.pct) : t().common.none}
-          meaning={topFive ? (topFive.count === 1 ? 'You hold only one company here.' : `Your ${topFive.count} largest companies together.`) : 'You hold no single companies here.'}
+          meaning={topFive ? (topFive.count === 1 ? t().health.meaning.oneCompany : t().health.meaning.together(topFive.count)) : t().health.meaning.noCompanies}
           limit={t().health.orMore(LIMITS.topFive)}
           flagged={topFive?.flagged}
         />
         <Check
           title={t().health.largestSector}
           value={sector ? (sector.over.length ? sector.over : [sector.largest]).map(s => `${sectorName(s.name)} · ${pct(s.pct)}`).join(', ') : t().common.none}
-          meaning={sector ? 'Companies in one sector tend to rise and fall together.' : 'No company here has a known sector.'}
+          meaning={sector ? t().health.meaning.sector : t().health.meaning.noSector}
           limit={t().health.orMore(LIMITS.sector)}
           flagged={!!sector?.over.length}
         />

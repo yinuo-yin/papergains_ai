@@ -4,7 +4,7 @@ import {
   localISODate, daysBetween, formatEps, formatPct,
   beatRecord, consensusScore, consensusRating, surprisePct,
 } from '../../engine/earnings';
-import { earningsVerdict, SURPRISE_NOTE } from '../../engine/verdict';
+import { earningsVerdict } from '../../engine/verdict';
 import { CompanySnapshot } from './CompanySnapshot';
 import { EpsHistoryChart } from './EpsHistoryChart';
 import { AnalystMix } from './AnalystMix';
@@ -321,7 +321,7 @@ export function TickerDetail({ e }: { e: TickerEarnings }) {
       <div style={{ marginBottom: '18px', whiteSpace: 'normal' }}>
         <SectionLabel>{t().earnings.latestQuarter}</SectionLabel>
         <p style={{ margin: 0 }}>{verdict.detail}</p>
-        <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-dim)' }}>{SURPRISE_NOTE}</p>
+        <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-dim)' }}>{t().verdict.surpriseNote}</p>
       </div>
     )}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '28px' }}>

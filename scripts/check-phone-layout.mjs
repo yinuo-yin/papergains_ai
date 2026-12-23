@@ -2,6 +2,7 @@
 // Walks the demo portfolio at phone and tablet widths and fails on sideways overflow or small tap targets.
 // Needs Playwright (not a dependency of the app) and a running `npm run dev`:
 //   NODE_PATH=$(npm root -g) node scripts/check-phone-layout.mjs [url] [screenshot folder]
+// APP_LANG=zh walks the Chinese screens.
 // CHROMIUM_PATH picks a browser other than Playwright's own.
 import { createRequire } from 'node:module';
 
@@ -9,6 +10,9 @@ const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const url = process.argv[2] ?? 'http://localhost:5173';
 const shots = process.argv[3];
 const LONG_NAME = 'Retirement-rollover-from-an-old-employer';
+const lang = process.env.APP_LANG === 'zh' ? 'zh' : 'en';
+// The app's own words, so the walk finds buttons in either language (Node strips the types).
+const w = (await import(`../src/i18n/${lang}.ts`))[lang];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
 const problems = new Set();
@@ -55,6 +59,7 @@ async function check(page, where) {
 for (const width of [375, 390, 768]) {
   const phone = width < 768;
   const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width, height: phone ? 844 : 1024 } });
+  await context.addInitScript(l => localStorage.setItem('pg:language', l), lang);
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const tap = (name, scope = page) => scope.getByRole('button', { name, exact: true }).first().click();
@@ -64,7 +69,7 @@ for (const width of [375, 390, 768]) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(8000);
   await at('empty');
-  await tap('Import from CSV'); await at('import');
+  await tap(w.empty.importCsv); await at('import');
   // A fictional backup file, walked up to the last step without importing it.
   const csv = `Account,Ticker,Name,Shares,Avg Cost (per share),Last Price,Asset Type\n${LONG_NAME},AAPL,Apple,1234567,150,200,stock\n${LONG_NAME},SPAXX,Cash,1000000,1,1,cash`;
   await page.locator('input[type=file]').setInputFiles({ name: 'papergains-2026-01-01.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
@@ -73,11 +78,11 @@ for (const width of [375, 390, 768]) {
     await at(`import step ${step}`);
     const next = page.getByRole('dialog').locator('.btn-primary:enabled');
     const name = await next.count() ? await next.last().textContent() : '';
-    if (!name || /^(Import|Yes|Done)/.test(name)) break;
+    if (!name || [w.importing.importSelected, w.importing.yesUpdate].includes(name.trim())) break;
     await next.last().click();
   }
   await close();
-  await tap('Add manually'); await at('manual name');
+  await tap(w.empty.addManually); await at('manual name');
   await page.locator('#manual-account').fill(LONG_NAME);
   await page.getByRole('dialog').locator('.btn-primary').click();
   await page.locator('#manual-ticker').fill('AAPL');
@@ -89,7 +94,7 @@ for (const width of [375, 390, 768]) {
 
   await page.evaluate(seedEarnings);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /demo/ }).click();
+  await page.getByRole('button', { name: w.empty.demo }).click();
 
   // Demo accounts cannot be renamed, so the long name goes straight into storage.
   await page.evaluate(name => {
@@ -97,59 +102,59 @@ for (const width of [375, 390, 768]) {
   }, LONG_NAME);
   await page.reload({ waitUntil: 'domcontentloaded' });
 
-  const openMore = async () => { if (phone) await tap('More'); };
+  const openMore = async () => { if (phone) await tap(w.nav.more); };
   const openAccounts = async () => {
-    if (phone) await openMore(); else await tap('Expand menu');
+    if (phone) await openMore(); else await tap(w.nav.expand);
   };
   await openAccounts();
   await at('accounts menu');
   await page.getByRole('button', { name: new RegExp(`^${LONG_NAME}`) }).first().click();
   await at('one account');
   await openAccounts();
-  await page.getByRole('button', { name: /^All accounts/ }).first().click();
+  await page.getByRole('button', { name: new RegExp(`^${w.common.allAccounts}`) }).first().click();
   if (!phone) await page.keyboard.press('Escape');
 
   const shot = async file => { if (shots && width === 390) await page.screenshot({ path: `${shots}/phone-${file}.png` }); };
   await at('portfolio'); await shot('portfolio');
-  const aapl = page.getByRole('list', { name: 'Holdings' }).locator('li', { hasText: 'AAPL' }).locator('button[aria-expanded]');
+  const aapl = page.getByRole('list', { name: w.sections.holdings }).locator('li', { hasText: 'AAPL' }).locator('button[aria-expanded]');
   await aapl.click();
-  await page.getByLabel('Decision for AAPL').selectOption('add');
+  await page.getByLabel(w.holdings.decisionFor('AAPL')).selectOption('add');
   await at('holding open');
   await aapl.scrollIntoViewIfNeeded();
   await shot('holdings');
-  await page.getByRole('button', { name: 'Snapshot', exact: true }).click(); await at('snapshot'); await close();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click(); await at('edit position'); await close();
-  await page.getByRole('list', { name: 'Holdings' }).getByRole('button', { name: 'Remove', exact: true }).click(); await at('remove holding'); await tap('Cancel');
-  await page.getByLabel('Ticker to watch').fill('MSFT'); await tap('Watch');
-  await tap('Import'); await at('import with holdings'); await close();
-  await page.getByRole('button', { name: /^Recent changes/ }).click(); await at('recent changes');
-  await tap('Record buy/sell'); await at('trade');
-  await tap('Type it');
+  await page.getByRole('button', { name: w.holdings.snapshot, exact: true }).click(); await at('snapshot'); await close();
+  await page.getByRole('button', { name: w.common.edit, exact: true }).click(); await at('edit position'); await close();
+  await page.getByRole('list', { name: w.sections.holdings }).getByRole('button', { name: w.common.remove, exact: true }).click(); await at('remove holding'); await tap(w.common.cancel);
+  await page.getByLabel(w.board.tickerToWatch).fill('MSFT'); await tap(w.board.watch);
+  await tap(w.common.import); await at('import with holdings'); await close();
+  await page.getByRole('button', { name: new RegExp(`^${w.sections.recent}`) }).click(); await at('recent changes');
+  await tap(w.header.record); await at('trade');
+  await tap(w.trade.typeIt);
   await page.locator('#typed-trades').fill(`bought 10 AAPL at 190 in Taxable\nsold 5 KO @ 61 in ${LONG_NAME}\nnonsense-line-that-cannot-be-read-by-anything-at-all`);
-  await tap('Review'); await at('typed review'); await close();
+  await tap(w.trade.review); await at('typed review'); await close();
   if (phone) {
-    await tap('Options'); await tap('Customize'); await at('options menu'); await shot('menu'); await tap('Options');
+    await tap(w.header.options); await tap(w.header.customize); await at('options menu'); await shot('menu'); await tap(w.header.options);
   }
-  await tap('Buddy'); await at('buddy');
-  await page.getByRole('tab', { name: 'Use your own AI' }).click(); await at('own AI'); await tap('Close chat');
-  for (const [label, opener] of [['profile', 'Investment profile'], ['settings', 'Settings'], ['sync', /^Backup and sync/]]) {
+  await tap(w.header.buddy); await at('buddy');
+  await page.getByRole('tab', { name: w.buddy.ownAi }).click(); await at('own AI'); await tap(w.buddy.closeChat);
+  for (const [label, opener] of [['profile', w.nav.profile], ['settings', w.nav.settings], ['sync', new RegExp(`^${w.sync.title}`)]]) {
     await openMore();
     await page.getByRole('button', { name: opener }).click();
     await at(label); await close();
   }
-  if (phone) { await tap('More'); await at('more'); await close(); }
+  if (phone) { await tap(w.nav.more); await at('more'); await close(); }
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Earnings' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: w.tabs.earnings }).click();
   await at('earnings');
   await page.locator('.stack-table').first().evaluate(el => el.closest('section').scrollIntoView());
   await shot('earnings');
-  await tap('Details for AAPL'); await at('earnings open');
-  await page.getByRole('navigation').getByRole('button', { name: 'Analytics' }).click();
+  await tap(w.earnings.detailsFor('AAPL')); await at('earnings open');
+  await page.getByRole('navigation').getByRole('button', { name: w.tabs.analytics }).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await at('overview');
-  await tap('Signal settings'); await at('signal settings');
-  await tap('Ideas'); await at('ideas');
-  await page.getByRole('heading', { name: /^Cash waiting/ }).evaluate(el => el.closest('section').scrollIntoView());
+  await tap(w.signals.settings); await at('signal settings');
+  await tap(w.app.ideas); await at('ideas');
+  await page.getByRole('heading', { name: new RegExp(`^${w.ideas.cashWaiting('')}`) }).evaluate(el => el.closest('section').scrollIntoView());
   await shot('ideas');
   await context.close();
 }

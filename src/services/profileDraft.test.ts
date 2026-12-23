@@ -29,7 +29,7 @@ describe('profile draft request', () => {
     giveDraftConsent();
     const extra = { ...answers, holdings: 'AAPL', email: 'a@b.test' };
     expect(await fetchDraft(extra)).toEqual(draft);
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual(answers);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ language: 'en', ...answers });
   });
 
   it('sends nothing before consent, signed out, or with an amount or long number', async () => {

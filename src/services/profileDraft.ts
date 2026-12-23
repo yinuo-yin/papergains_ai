@@ -1,6 +1,6 @@
 import { authHeaders } from './marketData';
 import { ANSWER_KEYS, looksSensitive, type DraftAnswers, type ProfileDraft } from '../../api/_profileDraft';
-import { t } from '../i18n';
+import { getLanguage, t } from '../i18n';
 
 /** Device-only (DEVICE_KEYS). */
 export const DRAFT_ACK_KEY = 'pg:profile-draft-ack';
@@ -25,7 +25,7 @@ export async function fetchDraft(answers: DraftAnswers): Promise<ProfileDraft> {
   const res = await fetch('/api/profile-draft', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...auth },
-    body: JSON.stringify(Object.fromEntries(ANSWER_KEYS.map(k => [k, answers[k]]))),
+    body: JSON.stringify({ ...Object.fromEntries(ANSWER_KEYS.map(k => [k, answers[k]])), language: getLanguage() }),
   }).catch(() => { throw new DraftError('unavailable', 'no-connection'); });
   const body = await res.json().catch(() => ({})) as { draft?: ProfileDraft; error?: string; retryAfter?: number; reason?: string };
   if (res.ok && body.draft) return body.draft;

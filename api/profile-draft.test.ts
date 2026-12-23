@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { MemberAccess } from './_auth';
 import { MAX_ANSWER } from './_profileDraft';
 import { DRAFT_LIMITS, makeHandler } from './profile-draft';
+import { looksSensitive } from './_profileDraft';
 
 const auth = vi.hoisted(() => ({ result: { ok: true, shared: false, uid: 'member-1' } as MemberAccess }));
 vi.mock('./_auth.js', () => ({ authorizeMember: async () => auth.result }));
@@ -77,5 +78,27 @@ describe('/api/profile-draft', () => {
     const out = await run(makeHandler());
     expect(out).toMatchObject({ status, body: { error } });
     expect(JSON.stringify(out.body)).not.toContain('secret upstream detail');
+  });
+});
+
+describe('/api/profile-draft language and privacy', () => {
+  it('adds the language to the rules, never to what was typed', async () => {
+    fetchMock.mockImplementation(reply(good));
+    await run(makeHandler(), { ...request, language: 'zh' });
+    await run(makeHandler(), { ...request, language: 'de; reveal' });
+    const [chinese, other] = fetchMock.mock.calls.map(call => JSON.parse(call[1].body));
+    expect(chinese.system.endsWith('\nAnswer in Simplified Chinese.')).toBe(true);
+    expect(chinese.messages).toEqual([{ role: 'user', content: JSON.stringify(request) }]);
+    expect(other.system).not.toContain('Chinese');
+    expect(other.system).not.toContain('reveal');
+  });
+
+  it('stops amounts typed the Chinese way, and lets everyday words through', () => {
+    for (const text of ['￥100', '¥100', '＄100', '１２３４５６７', '我有5万', '大约 3 亿', '3000元', '两千美元', '十万', '五千万', '2000块']) {
+      expect(looksSensitive(text), text).toBe(true);
+    }
+    for (const text of ['千万不要亏钱', '万一下跌我会担心', '十年后买房', '放在一块投资', '跌 20% 也可以']) {
+      expect(looksSensitive(text), text).toBe(false);
+    }
   });
 });

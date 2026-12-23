@@ -201,13 +201,13 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [holdings, quotes, hasMarketData, refreshQuotes]);
 
   // One change, one Undo, however many log lines it adds.
-  const recordEntries = useCallback((entries: ActivityEntry[], update: (prev: Holding[]) => Holding[], rename?: LastChange['rename'], noun = 'trades') => {
+  const recordEntries = useCallback((entries: ActivityEntry[], update: (prev: Holding[]) => Holding[], rename?: LastChange['rename'], noun: 'trades' | 'changes' = 'trades') => {
     const { prev, next } = commit(update);
     if (entries.length === 0 || next === prev) return;
     const log = entries.reduce(appendActivity, loadActivity());
     saveActivity(log);
     setActivity(log);
-    const text = entries.length === 1 ? entries[0].text : `${entries.length} ${noun}`;
+    const text = entries.length === 1 ? entries[0].text : t().activity[noun](entries.length);
     setLastChange({ entries, text, snapshot: snapshotChange(prev, next), rename });
   }, [commit]);
 

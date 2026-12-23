@@ -177,6 +177,12 @@ export const en = {
   },
 
   standout: {
+    cash: (pct: string) => `You have ${pct} in cash`,
+    company: (name: string, pct: string, limit: number) => `${name} is ${pct} of your portfolio (flagged at ${limit}%)`,
+    sector: (name: string, pct: string, limit: number) => `${name} is ${pct} of your portfolio (flagged at ${limit}% for one sector)`,
+    topFive: (count: number, pct: string, limit: number) => `Your ${count === 1 ? 'only company is' : `${count} largest companies are`} ${pct} together (flagged at ${limit}%)`,
+    earnings: (ticker: string, result: string, notable: boolean) => `${ticker} latest earnings: ${result}${notable ? ', worth a look' : ''}`,
+    overlap: (ticker: string, accounts: number, pct: string, more: number) => `${ticker} is in ${accounts} accounts, ${pct} combined${more > 0 ? ` (and ${more} more held twice or more)` : ''}`,
     nothing: 'Nothing stands out right now.',
     snapshot: (ticker: string) => `${ticker} snapshot`,
     seeIdeas: 'See ideas',
@@ -184,6 +190,14 @@ export const en = {
   },
 
   health: {
+    meaning: {
+      company: 'How much of your money depends on one company.',
+      noCompanies: 'You hold no single companies here.',
+      oneCompany: 'You hold only one company here.',
+      together: (n: number) => `Your ${n} largest companies together.`,
+      sector: 'Companies in one sector tend to rise and fall together.',
+      noSector: 'No company here has a known sector.',
+    },
     largestCompany: 'Largest single company', fiveLargest: 'Five largest companies', largestSector: 'Largest sector',
     orMore: (pct: number) => `${pct}% or more`,
     flaggedAt: (limit: string) => `Flagged at ${limit}`,
@@ -603,6 +617,8 @@ export const en = {
   },
 
   ideas: {
+    mixTooSmall: (label: string, pct: string) => `The chosen cash is too small to change your ${label} share (${pct} of your portfolio).`,
+    mixMoves: (label: string, before: string, after: string) => `Putting the chosen cash here would take ${label} from ${before} to ${after} of your portfolio.`,
     bestFit: 'Best fit for me',
     funds: 'Broad funds',
     fundsShort: 'Funds',
@@ -674,6 +690,107 @@ export const en = {
     backupOnly: 'Backup file only',
     title: 'Backup and sync',
     titleWith: (status: string) => `Backup and sync: ${status}`,
+  },
+
+  verdict: {
+    surpriseNote: 'A surprise is measured against analysts’ estimates. It does not predict the share price.',
+    notAvailable: 'Not available',
+    missing: 'The latest quarter is missing the reported figure or the estimate, so there is nothing to compare.',
+    about: 'About as expected',
+    short: (outcome: 'beat' | 'missed' | 'lostLess' | 'lostMore', amount: string) => ({
+      beat: `Beat by ${amount}`,
+      missed: `Missed by ${amount}`,
+      lostLess: `Lost ${amount} less than expected`,
+      lostMore: `Lost ${amount} more than expected`,
+    })[outcome],
+    /** `amount` is null for a gap under one cent; `percent` is empty when there is none. */
+    gap: (outcome: 'beat' | 'missed' | 'lostLess' | 'lostMore', amount: string | null, percent: string) =>
+      `${{ beat: 'Beat the estimate', missed: 'Missed the estimate', lostLess: 'Lost less than expected', lostMore: 'Lost more than expected' }[outcome]} by ${amount ?? 'less than 1 cent'} a share${percent && ` (${percent})`}`,
+    matched: 'Matched the estimate exactly',
+    aboutDetail: (gap: string) => `${gap}. About as expected: little to read into.`,
+    cents: (n: number) => `${n} ${n === 1 ? 'cent' : 'cents'}`,
+    perShare: (amount: string) => `${amount} a share`,
+    tinyDetail: (result: string) => `${result}. The estimate was so small that a percentage would mislead.`,
+    detail: (gap: string, meaning: string) => `${gap}. ${meaning}`,
+    big: 'Worth a look: a gap of 10% or more is large.',
+    reversal: 'Worth a look: it went the opposite way in each of the 3 quarters before.',
+    thinHistory: 'There is not enough history to say whether this is usual.',
+    usual: (same: number) => `Usual for this company: ${same} of the 3 quarters before went the same way.`,
+    mixed: 'Mixed record: one quarter says little.',
+  },
+
+  snapshot: {
+    notReported: 'Not reported for this company.',
+    groups: { growth: 'Growth', margins: 'Margins', valuation: 'Valuation' },
+    labels: {
+      salesGrowth: 'Sales growth', epsGrowth: 'Earnings per share growth', grossMargin: 'Gross margin',
+      operatingMargin: 'Operating margin', netMargin: 'Net margin', pe: 'Price to earnings', ps: 'Price to sales',
+    },
+    growth: (what: 'sales' | 'eps', way: 'higher' | 'lower' | 'unchanged') =>
+      `${what === 'sales' ? 'Sales' : 'Profit for each share'} over the past year, compared with the year before: ${way}.`,
+    margin: (kind: 'gross' | 'operating' | 'net', loses: boolean, cents: string) =>
+      `${loses ? 'Loses' : 'Keeps'} about ${cents} cents of each $1 of sales ${{ gross: 'after the direct cost of what it sells', operating: 'after the costs of running the business', net: 'after all costs, interest and tax' }[kind]}.`,
+    pe: (times: string) => `The share price is ${times} times the past year’s earnings per share.`,
+    peLoss: 'Does not apply: the company made a loss over the past year.',
+    ps: (times: string) => `The company’s market value is ${times} times its past year of sales.`,
+  },
+
+  activity: {
+    trade: (buy: boolean, shares: string, ticker: string, price: string | null, account: string) =>
+      `${buy ? 'Bought' : 'Sold'} ${shares} ${ticker}${price ? ` at ${price}` : ''} in ${account}`,
+    edit: (ticker: string, account: string, shares: string) => `Edited ${ticker} in ${account}: now ${shares} shares`,
+    addition: (ticker: string, account: string, shares: string) => `Added ${ticker} to ${account}: ${shares} shares`,
+    removal: (ticker: string, account: string | null) => `Removed ${ticker} from ${account ?? 'all accounts'}`,
+    accountRemoval: (account: string, count: number) => `Removed account ${account} (${count} ${count === 1 ? 'holding' : 'holdings'})`,
+    rename: (from: string, to: string) => `Renamed ${from} to ${to}`,
+    added: (n: number) => `${n} new`,
+    soldOut: (n: number) => `${n} sold out`,
+    changed: (n: number) => `${n} changed`,
+    noChanges: 'no changes',
+    listSeparator: ', ',
+    importOne: (account: string, what: string) => `${account} import: ${what}`,
+    importMany: (accounts: { account: string; what: string }[]) => `Import: ${accounts.map(a => `${a.account} ${a.what}`).join('; ')}`,
+    trades: (n: number) => `${n} trades`,
+    changes: (n: number) => `${n} changes`,
+  },
+
+  /** The profile's tap-to-pick choices. Both languages list the same options in the same order. */
+  picks: {
+    purpose: { label: 'What the money is for', options: [
+      { label: 'Long-term growth', text: 'My main goal is long-term growth.' },
+      { label: 'Retirement', text: 'I am saving for retirement.' },
+      { label: 'Big purchase', text: 'I am saving for a big purchase.' },
+      { label: 'Income', text: 'I want income from my investments.' },
+    ] },
+    horizon: { label: 'Needed in', options: [
+      { label: 'Under 3 years', text: 'I expect to need the money in under 3 years.' },
+      { label: '3 to 10 years', text: 'I expect to need the money in 3 to 10 years.' },
+      { label: '10+ years', text: 'I do not expect to need the money for 10 years or more.' },
+    ] },
+    income: { label: 'Income needed', options: [
+      { label: 'None', text: 'I do not need income from it now.' },
+      { label: 'Some', text: 'I need some income from it.' },
+      { label: 'Mainly', text: 'I mainly need income from it.' },
+    ] },
+    risk: { label: 'Risk', options: [
+      { label: 'Cautious', text: 'I am cautious and want to avoid big drops.' },
+      { label: 'Balanced', text: 'I want a balance of growth and stability.' },
+      { label: 'Big swings are fine', text: 'Big swings are fine with me.' },
+    ] },
+    experience: { label: 'Experience', options: [
+      { label: 'New', text: 'I am new to investing.' },
+      { label: 'Some', text: 'I have some investing experience.' },
+      { label: 'Experienced', text: 'I am an experienced investor.' },
+    ] },
+    avoid: { label: 'Avoid', options: [
+      { label: 'Tobacco', text: 'Avoid tobacco companies.' },
+      { label: 'Weapons', text: 'Avoid weapons makers.' },
+    ] },
+    avoidSector: (sector: string) => `Avoid ${sector} companies.`,
+    limits: { label: 'Limits', options: [
+      { label: 'No company over 10%', text: 'Keep any single company under 10% of my portfolio.' },
+      { label: 'No borrowing to invest', text: 'No borrowing money to invest.' },
+    ] },
   },
 
   vault: {

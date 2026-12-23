@@ -25,7 +25,9 @@ let language = initialLanguage(savedLanguage(), globalThis.navigator?.language);
 const listeners = new Set<() => void>();
 
 function markDocument() {
-  if (globalThis.document) document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+  // Typed by hand: the api tests type-check this file without the DOM library.
+  const { document } = globalThis as { document?: { documentElement: { lang: string } } };
+  if (document) document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
 }
 markDocument();
 

@@ -3,6 +3,7 @@ import { daysBetween, localISODate } from './earnings';
 import { LIMITS, type Health } from './health';
 import { earningsVerdict } from './verdict';
 import { IDEAS_CASH_POINT } from './ideas';
+import { sectorName, t } from '../i18n';
 
 // The few points worth seeing first, picked from the health check and cached earnings.
 
@@ -28,7 +29,7 @@ function recentResults(entries: Record<string, TickerEarnings>, today: string) {
       if (age < -RECENT_DAYS || localISODate(new Date(historyFetchedAt)) <= last.date) return [];
       const verdict = earningsVerdict(history);
       if (!verdict || history.at(-1)!.actual == null) return [];
-      return [{ date: last.date, notable: !!verdict.notable, point: { id: `earnings-${ticker}`, ticker, text: `${ticker} latest earnings: ${verdict.short}${verdict.notable ? ', worth a look' : ''}` } }];
+      return [{ date: last.date, notable: !!verdict.notable, point: { id: `earnings-${ticker}`, ticker, text: t().standout.earnings(ticker, verdict.short, !!verdict.notable) } }];
     })
     .sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -36,15 +37,16 @@ function recentResults(entries: Record<string, TickerEarnings>, today: string) {
 export function standoutPoints({ largest, topFive, sector, overlaps }: Health, entries: Record<string, TickerEarnings>, today: string, cashPct = 0): Point[] {
   const results = recentResults(entries, today);
   const [overlap] = overlaps;
+  const words = t().standout;
   return [
-    cashPct >= IDEAS_CASH_POINT && { id: 'cash', ideas: true, text: `You have ${pct(cashPct)} in cash` },
-    largest?.flagged && { id: 'company', text: `${largest.name} is ${pct(largest.pct)} of your portfolio (flagged at ${LIMITS.company}%)` },
-    ...(sector?.over ?? []).map(s => ({ id: `sector-${s.name}`, text: `${s.name} is ${pct(s.pct)} of your portfolio (flagged at ${LIMITS.sector}% for one sector)` })),
-    topFive?.flagged && { id: 'top-five', text: `Your ${topFive.count === 1 ? 'only company is' : `${topFive.count} largest companies are`} ${pct(topFive.pct)} together (flagged at ${LIMITS.topFive}%)` },
+    cashPct >= IDEAS_CASH_POINT && { id: 'cash', ideas: true, text: words.cash(pct(cashPct)) },
+    largest?.flagged && { id: 'company', text: words.company(largest.name, pct(largest.pct), LIMITS.company) },
+    ...(sector?.over ?? []).map(s => ({ id: `sector-${s.name}`, text: words.sector(sectorName(s.name), pct(s.pct), LIMITS.sector) })),
+    topFive?.flagged && { id: 'top-five', text: words.topFive(topFive.count, pct(topFive.pct), LIMITS.topFive) },
     ...results.filter(r => r.notable).map(r => r.point),
     overlap && {
       id: 'overlap',
-      text: `${overlap.ticker} is in ${overlap.accounts.length} accounts, ${pct(overlap.pct)} combined${overlaps.length > 1 ? ` (and ${overlaps.length - 1} more held twice or more)` : ''}`,
+      text: words.overlap(overlap.ticker, overlap.accounts.length, pct(overlap.pct), overlaps.length - 1),
     },
     ...results.filter(r => !r.notable).map(r => r.point),
   ].filter(p => !!p).slice(0, MAX_POINTS);

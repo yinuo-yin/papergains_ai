@@ -19,7 +19,7 @@ describe('dictionaries', () => {
     for (const dict of [en, zh]) {
       for (const [path, v] of leaves(dict)) {
         if (BLANK.includes(path)) continue;
-        const text = typeof v === 'function' ? v(1, 1, 1, 1, 1, 1) : v;
+        const text = typeof v === 'function' ? v(...Array(6).fill(['1'])) : v;
         expect(String(text).trim(), path).not.toBe('');
       }
     }
