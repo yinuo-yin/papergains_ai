@@ -5,6 +5,7 @@ import { BuddyPanel } from './BuddyPanel';
 import { Icon } from '../ui/Icon';
 import { PanelTabs } from '../layout/PanelTabs';
 import { OwnAiPrompt, type OwnAiPromptProps } from './OwnAiPrompt';
+import { useVisualViewport } from '../../hooks/useVisualViewport';
 
 interface Props extends OwnAiPromptProps {
   buddy: Buddy;
@@ -23,6 +24,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, ...portfo
   const { chatSession } = useVaultController();
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  useVisualViewport(panel);
   const [openedWide] = useState(wide);
   const [view, setView] = useState<View>('buddy');
   const [viewOpener, setViewOpener] = useState(opener);
@@ -61,7 +63,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, ...portfo
   return (
     <aside
       ref={panel}
-      className={wide ? 'buddy-panel card side-panel' : 'buddy-panel'}
+      className={wide ? 'buddy-panel card side-panel' : 'buddy-panel buddy-sheet'}
       role={wide ? undefined : 'dialog'}
       aria-modal={wide ? undefined : true}
       aria-label="Chat with the buddy"

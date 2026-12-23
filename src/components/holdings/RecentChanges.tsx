@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { entryDay, isTradeDate, MIN_TRADE_DATE, type ActivityEntry } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import type { UndoResult } from '../../hooks/usePortfolio';
+import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
 import { Section } from '../ui/Section';
 
 interface Props {
@@ -62,6 +63,8 @@ export function RecentChanges({ entries, undoText, onUndo, onSetDate }: Props) {
   // Tied to the log it was shown for, so any later log change (a new entry or an undo) hides it.
   const [blocked, setBlocked] = useState<{ message: string; log: ActivityEntry[] } | null>(null);
 
+  const narrow = useMediaQuery(NARROW);
+
   function undo() {
     const result = onUndo();
     setBlocked(result.ok ? null : { message: result.message, log: entries });
@@ -73,6 +76,7 @@ export function RecentChanges({ entries, undoText, onUndo, onSetDate }: Props) {
       meta={entries.length > 0 && `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
       actions={undoText && <button onClick={undo} title={`Undo: ${undoText}`} className="btn btn-sm">Undo last change</button>}
     >
+      {narrow && undoText && <p style={{ margin: 0, padding: '0 20px 10px', fontSize: '13px', color: 'var(--text-dim)' }}>Undo will reverse: {undoText}</p>}
       {blocked?.log === entries && (
         <p style={{ margin: 0, padding: '10px 20px', fontSize: '13px', color: 'var(--loss)' }}>{blocked.message}</p>
       )}

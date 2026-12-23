@@ -412,7 +412,7 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
               key={acct.accountNumber}
               style={{
                 display: 'grid',
-                gridTemplateColumns: '20px 1fr auto',
+                gridTemplateColumns: '20px minmax(0, 1fr) auto',
                 gap: '14px',
                 alignItems: 'center',
                 padding: '16px 20px',

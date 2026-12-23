@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { SignalConfig, DrawdownTier } from '../../types';
+import { Tooltip } from '../ui/Tooltip';
 
 interface Props {
   config: SignalConfig;
@@ -16,7 +17,7 @@ function NumField({
     <label style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
       <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
         {label}
-        {hint && <span title={hint} style={{ marginLeft: '4px', cursor: 'help', opacity: 0.5 }}>ⓘ</span>}
+        {hint && <Tooltip text={hint}><span style={{ marginLeft: '4px', padding: '0 6px', cursor: 'help', opacity: 0.5 }}>ⓘ</span></Tooltip>}
       </span>
       <input
         type="number"

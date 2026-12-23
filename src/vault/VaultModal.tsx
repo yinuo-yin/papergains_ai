@@ -89,7 +89,7 @@ function InviteCodeSection() {
         autoFocus
         className="field"
       />
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
         <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Checking…' : 'Join'}</Btn>
         <SignOutChoice />
       </div>
@@ -155,13 +155,13 @@ function OwnerInvites() {
         </p>
       )}
       {open.map(i => (
-        <div key={i.hash} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
+        <div key={i.hash} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
           {i.label && <strong>{i.label}</strong>} <code>{i.hash.slice(0, 8)}</code> created {fmtTime(i.createdAt)}
           <Btn onClick={() => run(() => revokeInvite(i.hash))}>Revoke</Btn>
         </div>
       ))}
       {rows?.members.map(m => (
-        <div key={m.uid} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
+        <div key={m.uid} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
           Member {labelOf(m) && <strong>{labelOf(m)}</strong>} <code>{m.uid.slice(0, 8)}</code> joined {fmtTime(m.joinedAt)}
           <Btn danger onClick={() => run(() => removeMember(m.uid))}>Remove</Btn>
         </div>
@@ -209,8 +209,8 @@ function SetupSection() {
       )}
       <NewPassphrase onChange={setPass} />
       <label className="field-label mt-3">Recovery key (shown once): save it somewhere safe, like a password manager or paper</label>
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <code className="field" style={{ fontFamily: 'var(--font-mono)', width: 'auto', flex: 1, userSelect: 'all', fontSize: '14px' }}>{recoveryKey}</code>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+        <code className="field" style={{ fontFamily: 'var(--font-mono)', width: 'auto', flex: 1, overflowWrap: 'anywhere', userSelect: 'all', fontSize: '14px' }}>{recoveryKey}</code>
         <Btn onClick={() => { void navigator.clipboard.writeText(recoveryKey); }}>Copy</Btn>
         <Btn onClick={() => downloadText(`Paper Gains recovery key\n\n${recoveryKey}\n\nKeep this private. It unlocks your encrypted vault if you forget your passphrase.\n`, 'papergains-recovery-key.txt')}>Save</Btn>
       </div>
@@ -278,7 +278,7 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
         <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} style={{ marginTop: '3px' }} />
         <span>Remember this device<br /><span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>Opens this vault without a passphrase next time. Anyone who uses this browser profile can open your data. Only use it on a device that is yours.</span></span>
       </label>
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
         <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Unlocking…' : 'Unlock'}</Btn>
         <button
           onClick={() => { setMode(m => (m === 'passphrase' ? 'recovery' : 'passphrase')); setSecret(''); setErr(null); }}
@@ -305,11 +305,11 @@ function ChooseSection({ cloud, cloudUpdatedAt, local }: { cloud: BundleSummary;
   return (
     <>
       <p style={note}>This browser and your cloud vault hold different data. Pick which one to keep; the other is replaced.</p>
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
         <div style={box}><strong>This browser</strong><br />{describe(local)}<br />changed {fmtTime(local.updatedAt)}</div>
         <div style={box}><strong>Cloud vault</strong><br />{describe(cloud)}<br />saved {fmtTime(cloudUpdatedAt)}</div>
       </div>
-      <div style={{ display: 'flex', gap: '10px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
         <Btn disabled={busy} onClick={() => { void pick('local'); }}>Keep this browser's copy</Btn>
         <Btn primary disabled={busy} onClick={() => { void pick('cloud'); }}>Use cloud copy</Btn>
       </div>
@@ -353,14 +353,14 @@ function PasskeySection() {
       <h3 style={sectionTitle}>Passkeys</h3>
       <p style={note}>New device? Add a passkey here so next time is one touch. Unlock with a fingerprint or face check instead of typing the passphrase. Your passphrase and recovery key keep working. Passkeys work on this web address only.</p>
       {v.passkeys.map(k => (
-        <div key={k.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
+        <div key={k.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
           <strong>{k.label}</strong> added {fmtTime(k.createdAt)}
           <Btn disabled={busy} onClick={() => { void run(() => v.removePasskey(k.id)); }}>Remove</Btn>
         </div>
       ))}
       {passkeysAvailable()
         ? (
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="Name, e.g. My phone" className="field" />
             <Btn disabled={busy} onClick={() => { void run(async () => { await v.addPasskey(name.trim() || 'Passkey'); setName(''); }); }}>{busy ? 'Waiting…' : 'Add a passkey'}</Btn>
           </div>
@@ -398,7 +398,7 @@ function SyncedSection({ email }: { email: string | null }) {
         {!confirmDelete
           ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '13px', cursor: 'pointer', padding: 0 }}>Delete cloud vault…</button>
           : (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: 'var(--text)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', color: 'var(--text)' }}>
               Delete the cloud copy for good? This browser keeps its data.
               <Btn danger onClick={() => run(v.deleteCloudVault)}>Delete</Btn>
               <Btn onClick={() => setConfirmDelete(false)}>Cancel</Btn>
@@ -442,7 +442,7 @@ function CloudSection() {
       return (
         <>
           <ErrorLine text={p.message} />
-          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
             <Btn onClick={() => { if (p.user) window.location.reload(); else void v.signIn(); }}>Try again</Btn>
             {p.user && <SignOutChoice />}
           </div>
@@ -491,7 +491,7 @@ function BackupSection() {
         : (
           <>
             <NewPassphrase onChange={setPass} />
-            <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
               <Btn primary disabled={!pass || busy} onClick={() => { void download(); }}>{busy ? 'Encrypting…' : 'Encrypt and download'}</Btn>
               <Btn onClick={() => setShowDownload(false)}>Cancel</Btn>
             </div>
@@ -514,7 +514,7 @@ function BackupSection() {
       {fileText && !opened && (
         <>
           <label className="field-label mt-3">Passphrase or recovery key for {fileName}</label>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <input type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} className="field" />
             <Btn disabled={!secret || busy} onClick={() => { void open(); }}>{busy ? 'Opening…' : 'Open'}</Btn>
           </div>
@@ -524,7 +524,7 @@ function BackupSection() {
         <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px', color: 'var(--text)' }}>
           Backup from {fmtTime(opened.savedAt)}: {describe(opened.summary)}.<br />
           Restoring replaces this browser's data{synced ? ' and your cloud vault' : ''}.
-          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
             <Btn danger onClick={() => { opened.apply(); setOpened(null); setFileText(null); setSecret(''); setDone('Backup restored.'); }}>Replace with backup</Btn>
             <Btn onClick={() => setOpened(null)}>Cancel</Btn>
           </div>

@@ -3,6 +3,8 @@ import type { Position, WatchItem, HoldingBucket } from '../../types';
 import type { useWatchData } from '../../hooks/useWatchData';
 import type { BoardDrag } from '../../hooks/useBoardDrag';
 import { WATCH_CAP, canAddWatch, canDropOnBoard, rangePosition, rangeWords, type BoardDragItem, type BoardZone } from '../../engine/watch';
+import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
+import { Tooltip } from '../ui/Tooltip';
 import { Icon } from '../ui/Icon';
 import { DECISIONS } from './decisions';
 
@@ -26,6 +28,8 @@ interface Props {
 
 /** The decision board: stacked in the side panel, side by side where there is more room. */
 export function WatchlistZone({ positions, markable, watchItems, watch, buckets, drag, onDragStart, onSetBucket, onAddWatchItem, onRemoveWatchItem }: Props) {
+  // Without a mouse (or with holdings shown as cards) nothing can be dragged.
+  const tapOnly = useMediaQuery(`(hover: none), ${NARROW}`);
   const holdingTickers = new Set(positions.map(p => p.ticker.toUpperCase()));
 
   return (
@@ -75,7 +79,7 @@ export function WatchlistZone({ positions, markable, watchItems, watch, buckets,
               ))}
               {cards.length === 0 && (
                 <span style={{ fontSize: '12.5px', color: 'var(--text-dim)', lineHeight: '30px' }}>
-                  {zone.id === 'add-watch' ? 'Nothing here yet' : 'Drop a holding here'}
+                  {zone.id === 'add-watch' ? 'Nothing here yet' : tapOnly ? 'Tap a holding, then pick this' : 'Drop a holding here'}
                 </span>
               )}
             </div>
@@ -104,12 +108,12 @@ function WatchDetail({ ticker, watch }: { ticker: string; watch: Props['watch'] 
       <span style={{ color: d.changePct >= 0 ? 'var(--gain)' : 'var(--loss)', fontWeight: 600 }}>{d.changePct >= 0 ? '+' : ''}{d.changePct.toFixed(2)}%</span>
       {d.name && <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</div>}
       {pos !== null && (
-        <div title={`52-week range $${d.low52?.toFixed(2)} to $${d.high52?.toFixed(2)}`}>
+        <Tooltip block text={`52-week range $${d.low52?.toFixed(2)} to $${d.high52?.toFixed(2)}`}>
           <div style={{ position: 'relative', height: '4px', margin: '6px 0 4px', borderRadius: '2px', background: 'var(--border-strong)' }}>
             <div style={{ position: 'absolute', left: `calc(${pos * 100}% - 4px)`, top: '-2px', width: '8px', height: '8px', borderRadius: '50%', background: 'var(--watch)' }} />
           </div>
           {rangeWords(pos)}
-        </div>
+        </Tooltip>
       )}
     </div>
   );

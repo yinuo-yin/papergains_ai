@@ -229,7 +229,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                         </div>
                       </div>
                     ) : (
-                      <div
+                      <div className="manual-row"
                         style={{ padding: '10px 16px', borderBottom: i < pending.length - 1 ? '1px solid var(--border-faint)' : 'none', display: 'grid', gridTemplateColumns: '1fr auto auto auto auto', alignItems: 'center', gap: '16px' }}
                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-elevated)')}
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}

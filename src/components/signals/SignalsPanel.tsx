@@ -1,11 +1,10 @@
-import { useState, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import { useState } from 'react';
 import type { Position, PositionSignal, SignalConfig, HoldingBucket, AssetType } from '../../types';
 import { CHASE_COLORS } from '../../types';
 import { SignalConfigPanel } from './SignalConfigPanel';
 import { ASSET_TYPE_LABELS } from './assetTypeLabels';
-
 import { Icon } from '../ui/Icon';
+import { Tooltip } from '../ui/Tooltip';
 import { Section } from '../ui/Section';
 import { signalTone } from './signalTone';
 
@@ -27,54 +26,6 @@ function localHighTooltip(config: SignalConfig): string {
     `excluding the last ${config.refExcludeRecentDays} day${config.refExcludeRecentDays !== 1 ? 's' : ''} so a fresh spike can't become its own baseline. ` +
     `Spike-protected: if the high was >${spikeGuardPct}% above its ${config.spikeGuardSmaDays}-day average, signals are discounted. ` +
     'Not the 52-week high.'
-  );
-}
-
-// ── Tooltip (portal-based to escape overflow:hidden card containers) ──────────
-
-function Tooltip({ children, text }: { children: React.ReactNode; text: string }) {
-  const [show, setShow] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, left: 0 });
-  const ref = useRef<HTMLSpanElement>(null);
-
-  function handleEnter() {
-    if (ref.current) {
-      const r = ref.current.getBoundingClientRect();
-      setCoords({ top: r.top - 10, left: r.left + r.width / 2 });
-    }
-    setShow(true);
-  }
-
-  return (
-    <span ref={ref} style={{ display: 'inline-block' }}
-      onMouseEnter={handleEnter}
-      onMouseLeave={() => setShow(false)}
-    >
-      {children}
-      {show && createPortal(
-        <span style={{
-          position: 'fixed',
-          top: coords.top,
-          left: coords.left,
-          transform: 'translate(-50%, -100%)',
-          background: 'var(--text-bright)',
-          color: '#fff',
-          borderRadius: '10px',
-          padding: '10px 12px',
-          fontSize: '13px',
-          lineHeight: 1.5,
-          width: '280px',
-          zIndex: 9999,
-          pointerEvents: 'none',
-          boxShadow: 'var(--shadow)',
-          whiteSpace: 'normal',
-          textAlign: 'left',
-        }}>
-          {text}
-        </span>,
-        document.body,
-      )}
-    </span>
   );
 }
 
@@ -198,12 +149,12 @@ function SignalCard({ pos, sig, config, thesis, buckets, onSetThesis, onSetBucke
           <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-bright)' }}>
             {ticker}
             {sig.referenceInflated && (
-              <span title="Basis may be a parabolic spike — signals discounted" style={{ marginLeft: '5px', fontSize: '12px', color: 'var(--warn)' }}>⚡</span>
+              <Tooltip text="Basis may be a parabolic spike — signals discounted"><span style={{ marginLeft: '5px', fontSize: '12px', color: 'var(--warn)' }}>⚡</span></Tooltip>
             )}
             {sig.referenceQuality !== 'full' && (
-              <span title={sig.referenceQuality === 'fallback' ? 'Using 52-week high as fallback' : 'Limited price history'} style={{ marginLeft: '4px', fontSize: '12px', color: 'var(--text-dim)' }}>
-                {sig.referenceQuality === 'fallback' ? '~' : '!'}
-              </span>
+              <Tooltip text={sig.referenceQuality === 'fallback' ? 'Using 52-week high as fallback' : 'Limited price history'}>
+                <span style={{ marginLeft: '4px', fontSize: '12px', color: 'var(--text-dim)' }}>{sig.referenceQuality === 'fallback' ? '~' : '!'}</span>
+              </Tooltip>
             )}
           </span>
           <SignalBadge sig={sig} config={config} />

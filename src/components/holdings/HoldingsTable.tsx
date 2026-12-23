@@ -4,6 +4,8 @@ import type { AccountFilter } from '../../hooks/usePortfolio';
 import { isCompany } from '../../engine/health';
 import { Icon } from '../ui/Icon';
 import { DecisionSelect } from '../watchlist/DecisionSelect';
+import { decisionFor } from '../watchlist/decisions';
+import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
 
 interface Props {
   positions: Position[];
@@ -21,6 +23,8 @@ interface Props {
 
 type SortKey = 'ticker' | 'shares' | 'lastPrice' | 'marketValue' | 'weightPct' | 'totalGainLoss';
 type SortDir = 'asc' | 'desc';
+const SORT_LABELS: Record<SortKey, string> = { marketValue: 'Value', ticker: 'Ticker', shares: 'Shares', lastPrice: 'Price', weightPct: 'Weight', totalGainLoss: 'Gain or loss' };
+const SORT_KEYS = Object.keys(SORT_LABELS) as SortKey[];
 
 function sortPositions(positions: Position[], key: SortKey, dir: SortDir): Position[] {
   return [...positions].sort((a, b) => {
@@ -75,6 +79,7 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, bu
   const [sortKey, setSortKey] = useState<SortKey>('marketValue');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const narrow = useMediaQuery(NARROW);
 
   if (positions.length === 0) {
     return <p style={{ margin: 0, padding: '32px 20px', color: 'var(--text-dim)', textAlign: 'center' }}>No holdings. Import a CSV or add one manually.</p>;
@@ -92,6 +97,44 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, bu
   );
   const ariaSort = (...keys: SortKey[]) => (keys.includes(sortKey) ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined);
 
+  const sorted = sortPositions(positions, sortKey, sortDir);
+  const confirmText = (pos: Position) => selectedAccount === 'all' && pos.accounts.length > 1 ? `Remove ${pos.ticker} from ${pos.accounts.map(a => a.account).join(' + ')}?` : `Remove ${pos.ticker}?`;
+  const rowProps = (pos: Position) => ({
+    pos,
+    showAccounts: selectedAccount === 'all',
+    bucket: buckets[pos.ticker.toUpperCase()],
+    reportsIn: earningsDays[pos.ticker.toUpperCase()],
+    earningsWindowDays,
+    onRemove: () => setConfirmDelete(pos.ticker),
+    ...row,
+  });
+  const confirmProps = (pos: Position) => ({
+    text: confirmText(pos),
+    onConfirm: () => { onDeletePosition(pos.ticker, selectedAccount === 'all' ? null : selectedAccount); setConfirmDelete(null); },
+    onCancel: () => setConfirmDelete(null),
+  });
+
+  if (narrow) {
+    return (
+      <>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px 8px' }}>
+          <label htmlFor="holdings-sort" style={SUB}>Sort by</label>
+          <select id="holdings-sort" className="field" style={{ flex: 1 }} value={sortKey} onChange={e => setSortKey(e.target.value as SortKey)}>
+            {SORT_KEYS.map(k => <option key={k} value={k}>{SORT_LABELS[k]}</option>)}
+          </select>
+          <button className="btn" onClick={() => setSortDir(sortDir === 'desc' ? 'asc' : 'desc')} aria-label={sortDir === 'desc' ? 'Sorted high to low' : 'Sorted low to high'}>{sortDir === 'desc' ? '▼' : '▲'}</button>
+        </div>
+        <ul aria-label="Holdings" style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+          {sorted.map(pos => (
+            <li key={pos.ticker} style={{ borderTop: '1px solid var(--border-faint)' }}>
+              {confirmDelete === pos.ticker ? <ConfirmBox {...confirmProps(pos)} /> : <PositionCard {...rowProps(pos)} />}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+  }
+
   return (
     <div style={{ position: 'relative', overflowX: 'auto' }}>
       <table className="data-table" aria-label="Holdings">
@@ -107,24 +150,10 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, bu
           </tr>
         </thead>
         <tbody>
-          {sortPositions(positions, sortKey, sortDir).map(pos => confirmDelete === pos.ticker ? (
-            <ConfirmRow
-              key={pos.ticker}
-              text={selectedAccount === 'all' && pos.accounts.length > 1 ? `Remove ${pos.ticker} from ${pos.accounts.map(a => a.account).join(' + ')}?` : `Remove ${pos.ticker}?`}
-              onConfirm={() => { onDeletePosition(pos.ticker, selectedAccount === 'all' ? null : selectedAccount); setConfirmDelete(null); }}
-              onCancel={() => setConfirmDelete(null)}
-            />
+          {sorted.map(pos => confirmDelete === pos.ticker ? (
+            <tr key={pos.ticker}><td colSpan={7} className="left" style={{ padding: 0 }}><ConfirmBox {...confirmProps(pos)} /></td></tr>
           ) : (
-            <PositionRow
-              key={pos.ticker}
-              pos={pos}
-              showAccounts={selectedAccount === 'all'}
-              bucket={buckets[pos.ticker.toUpperCase()]}
-              reportsIn={earningsDays[pos.ticker.toUpperCase()]}
-              earningsWindowDays={earningsWindowDays}
-              onRemove={() => setConfirmDelete(pos.ticker)}
-              {...row}
-            />
+            <PositionRow key={pos.ticker} {...rowProps(pos)} />
           ))}
         </tbody>
       </table>
@@ -132,27 +161,81 @@ export function HoldingsTable({ positions, selectedAccount, onDeletePosition, bu
   );
 }
 
-function ConfirmRow({ text, onConfirm, onCancel }: { text: string; onConfirm: () => void; onCancel: () => void }) {
+function ConfirmBox({ text, onConfirm, onCancel }: { text: string; onConfirm: () => void; onCancel: () => void }) {
   return (
-    <tr style={{ background: 'var(--loss-dim)' }}>
-      <td colSpan={7} className="left">
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
-          <span style={{ flex: '1 1 200px', fontSize: '14px' }}>{text}</span>
-          <button onClick={onConfirm} className="btn btn-sm btn-danger">Remove</button>
-          <button onClick={onCancel} autoFocus className="btn btn-sm">Cancel</button>
-        </div>
-      </td>
-    </tr>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '10px 12px 10px 20px', background: 'var(--loss-dim)' }}>
+      <span style={{ flex: '1 1 200px', fontSize: '14px', overflowWrap: 'anywhere' }}>{text}</span>
+      <button onClick={onConfirm} className="btn btn-sm btn-danger">Remove</button>
+      <button onClick={onCancel} autoFocus className="btn btn-sm">Cancel</button>
+    </div>
   );
 }
 
-function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays, onRemove, onEditPosition, onSetBucket, onDragStart, onAsk, onSnapshot }: {
+type RowProps = {
   pos: Position;
   showAccounts: boolean;
   bucket: HoldingBucket | undefined;
   reportsIn: number | undefined;
   onRemove: () => void;
-} & Pick<Props, 'earningsWindowDays' | 'onEditPosition' | 'onSetBucket' | 'onDragStart' | 'onAsk' | 'onSnapshot'>) {
+} & Pick<Props, 'earningsWindowDays' | 'onEditPosition' | 'onSetBucket' | 'onDragStart' | 'onAsk' | 'onSnapshot'>;
+
+function ReportsChip({ reportsIn, earningsWindowDays }: Pick<RowProps, 'reportsIn' | 'earningsWindowDays'>) {
+  if (reportsIn === undefined || reportsIn < 0 || reportsIn > earningsWindowDays) return null;
+  return <span className="chip" style={{ background: 'var(--warn-dim)', color: 'var(--warn)' }}>Reports {reportsIn === 0 ? 'today' : `in ${reportsIn}d`}</span>;
+}
+
+/** A holding on a narrow screen: a tap opens the details and every action. */
+function PositionCard({ pos, showAccounts, bucket, reportsIn, earningsWindowDays, onRemove, onEditPosition, onSetBucket, onAsk, onSnapshot }: RowProps) {
+  const [open, setOpen] = useState(false);
+  const isCash = pos.assetType === 'cash';
+  const decision = decisionFor(bucket);
+  return (
+    <>
+      <button onClick={() => setOpen(v => !v)} aria-expanded={open} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', width: '100%', padding: '10px 20px', border: 0, background: 'none', textAlign: 'left', cursor: 'pointer' }}>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px' }}>
+            <strong style={{ fontSize: '15px' }}>{pos.ticker}</strong>
+            {decision && <span className="chip" style={{ color: decision.color, background: decision.background }}>{decision.label}</span>}
+            <ReportsChip reportsIn={reportsIn} earningsWindowDays={earningsWindowDays} />
+          </span>
+          {pos.name && <span style={{ ...SUB, display: 'block' }}>{pos.name}</span>}
+          <span style={{ ...SUB, display: 'block' }}>{pos.weightPct.toFixed(1)}% of portfolio</span>
+        </span>
+        <span style={{ textAlign: 'right', flexShrink: 0 }}>
+          <span style={{ display: 'block', fontSize: '15px', fontWeight: 600 }}>{fmtUsd(pos.marketValue)}</span>
+          {pos.totalGainLoss !== undefined && (
+            <span style={{ display: 'block', fontSize: '13px' }}><Signed value={pos.totalGainLoss}>{fmtUsd(pos.totalGainLoss)}</Signed></span>
+          )}
+        </span>
+      </button>
+      {open && (
+        <div style={{ padding: '4px 20px 14px', fontSize: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '8px' }}>
+            <div>
+              <div>{TYPE_LABELS[pos.assetType] ?? pos.assetType} · {pos.shares.toLocaleString()} shares</div>
+              <div>Price {pos.lastPrice > 0 ? `$${pos.lastPrice.toFixed(2)}` : '—'}</div>
+            </div>
+            <div style={{ textAlign: 'right' }}><GainLoss pos={pos} /></div>
+          </div>
+          {showAccounts && pos.accounts.map(a => <div key={a.account} style={{ ...SUB, overflowWrap: 'anywhere' }}>{a.account}: {fmtUsd(a.marketValue)}</div>)}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginTop: '10px' }}>
+            {!isCash && (
+              <>
+                <DecisionSelect ticker={pos.ticker} bucket={bucket} onSetBucket={onSetBucket} />
+                <button className="btn" onClick={e => onAsk(pos.ticker, e.currentTarget)}>Ask</button>
+                {isCompany(pos) && <button className="btn" onClick={() => onSnapshot(pos.ticker)}>Snapshot</button>}
+              </>
+            )}
+            <button className="btn" onClick={() => onEditPosition(pos.ticker)}>Edit</button>
+            <button className="btn" style={{ color: 'var(--loss)' }} onClick={onRemove}>Remove</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays, onRemove, onEditPosition, onSetBucket, onDragStart, onAsk, onSnapshot }: RowProps) {
   const isCash = pos.assetType === 'cash';
   return (
     <tr
@@ -172,9 +255,7 @@ function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays,
               )}
             </span>
           )}
-          {reportsIn !== undefined && reportsIn >= 0 && reportsIn <= earningsWindowDays && (
-            <span className="chip" style={{ background: 'var(--warn-dim)', color: 'var(--warn)' }}>Reports {reportsIn === 0 ? 'today' : `in ${reportsIn}d`}</span>
-          )}
+          <ReportsChip reportsIn={reportsIn} earningsWindowDays={earningsWindowDays} />
         </div>
         {pos.name && <div style={SUB}>{pos.name}</div>}
         {showAccounts && <div style={SUB}>{pos.accounts.map((a, i) => <span key={a.account} title={`${a.account}: ${fmtUsd(a.marketValue)}`}>{i > 0 && ', '}{a.account}</span>)}</div>}

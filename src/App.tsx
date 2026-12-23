@@ -5,6 +5,7 @@ import { usePortfolio, type UndoResult } from './hooks/usePortfolio';
 import { useProfile } from './hooks/useProfile';
 import { buildSnapshot } from './engine/calc';
 import { Sidebar } from './components/layout/Sidebar';
+import { BottomNav } from './components/layout/BottomNav';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { SummaryCard } from './components/layout/SummaryCard';
 import { PanelTabs } from './components/layout/PanelTabs';
@@ -25,7 +26,7 @@ import { TradeModal } from './components/holdings/TradeModal';
 import { RecentChanges } from './components/holdings/RecentChanges';
 import { ChatPanel } from './components/chat/ChatPanel';
 import { useBuddy } from './hooks/useBuddy';
-import { useMediaQuery } from './hooks/useMediaQuery';
+import { PHONE, useMediaQuery } from './hooks/useMediaQuery';
 import { updateLayout, useLayout } from './hooks/useLayout';
 import { useBoardDrag } from './hooks/useBoardDrag';
 import { toggleSection, type TabId } from './engine/layout';
@@ -144,6 +145,7 @@ export default function App() {
   const { chatSession, phase } = useVaultController();
   const buddy = useBuddy(chatSession);
   const wide = useMediaQuery('(min-width: 1024px)');
+  const phone = useMediaQuery(PHONE);
   const [showProfile, setShowProfile] = useState(false);
   const [showApiKey, setShowApiKey]   = useState(false);
   const [excludeCash, setExcludeCash] = useState(false);
@@ -327,29 +329,30 @@ export default function App() {
     />
   );
 
+  const nav = {
+    accounts,
+    selected: selectedAccount,
+    onSelect: setSelectedAccount,
+    allValue: displayAllSnapshot.totalValue,
+    accountValues,
+    onClearAccount: clearAccount,
+    renamableAccounts,
+    onRenameAccount: handleRename,
+    onAddAccount: () => setShowImport(true),
+    onEditProfile: () => setShowProfile(true),
+    onSettings: () => setShowSettings(true),
+    activeTab,
+    onTabChange: setActiveTab,
+  };
+
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <div inert={behindSheet}>
-          <Sidebar
-            username={username}
-            accounts={accounts}
-            selected={selectedAccount}
-            onSelect={setSelectedAccount}
-            allValue={displayAllSnapshot.totalValue}
-            accountValues={accountValues}
-            onClearAccount={clearAccount}
-            renamableAccounts={renamableAccounts}
-            onRenameAccount={handleRename}
-            onAddAccount={() => setShowImport(true)}
-            onEditProfile={() => setShowProfile(true)}
-            onSettings={() => setShowSettings(true)}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
+          {phone ? <BottomNav {...nav} /> : <Sidebar username={username} {...nav} />}
         </div>
 
-        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px clamp(12px, 1.6vw, 28px) 32px' }}>
+        <main className="app-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px clamp(12px, 1.6vw, 28px) 32px' }}>
           <div inert={behindSheet}>
             <DashboardHeader
               tab={activeTab}

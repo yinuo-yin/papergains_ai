@@ -1,6 +1,7 @@
 import { BrokerLinks } from './BrokerLinks';
 import { RestoreFromCloudCard } from '../../vault/VaultModal';
 import { useVaultController } from '../../vault/VaultContext';
+import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
 import { buddyAccess } from '../../engine/buddyChat';
 
 interface Props {
@@ -17,6 +18,7 @@ export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profile
   const { phase } = useVaultController();
   const member = buddyAccess(phase.kind) === 'member';
   const setUp = phase.kind === 'synced';
+  const narrow = useMediaQuery(NARROW);
   const addButtons = (
     <>
       <button onClick={onImport} className="btn btn-primary">{member ? 'Import screenshot or CSV' : 'Import from CSV'}</button>
@@ -26,7 +28,7 @@ export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profile
   const demoTitle = 'Made-up holdings, stored only in this browser';
 
   return (
-    <main style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 16px' }}>
+    <main className="empty-main" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px 16px' }}>
       <p style={{ margin: '0 0 28px', fontSize: '18px', fontWeight: 800, letterSpacing: '-0.02em' }}>Paper Gains</p>
       <h1 style={{ margin: '0 0 10px', fontSize: 'clamp(28px, 5vw, 40px)', lineHeight: 1.15, fontWeight: 700, textAlign: 'center', letterSpacing: '-0.03em' }}>
         {setUp ? "You're set up." : 'Your portfolio, at a glance.'}
@@ -61,6 +63,8 @@ export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profile
           <button onClick={onDemo} title={demoTitle} className="btn">Explore a demo portfolio</button>
         </div>
       )}
+
+      {narrow && <p style={{ ...DIM, textAlign: 'center' }}>The demo uses made-up holdings, stored only in this browser.</p>}
 
       <RestoreFromCloudCard />
 

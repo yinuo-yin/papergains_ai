@@ -9,6 +9,7 @@ import { CompanySnapshot } from './CompanySnapshot';
 import { EpsHistoryChart } from './EpsHistoryChart';
 import { AnalystMix } from './AnalystMix';
 import { Icon } from '../ui/Icon';
+import { Tooltip } from '../ui/Tooltip';
 import { Section } from '../ui/Section';
 import { decisionFor } from '../watchlist/decisions';
 
@@ -194,7 +195,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
 
   return (
     <div style={{ position: 'relative', overflowX: 'auto', containerType: 'inline-size' }}>
-      <table className="data-table">
+      <table className="data-table stack-table">
         <thead>
           <tr>
             <th className="left">Ticker</th>
@@ -233,8 +234,8 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                     )}
                     {nameOf(ticker) && <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginTop: 2 }}>{nameOf(ticker)}</div>}
                   </td>
-                  {weightOf && <td>{pos ? `${pos.weightPct.toFixed(1)}%` : '—'}</td>}
-                  <td className="left" style={{ whiteSpace: 'nowrap' }}>
+                  {weightOf && <td data-label="Weight">{pos ? `${pos.weightPct.toFixed(1)}%` : '—'}</td>}
+                  <td data-label="Next report" className="left" style={{ whiteSpace: 'nowrap' }}>
                     {e?.next ? (
                       <>
                         <span style={{ color: 'var(--text-bright)' }}>{formatDate(e.next.date)}</span>
@@ -244,23 +245,23 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                       <span style={{ color: 'var(--text-dim)' }}>{e ? 'Not scheduled yet' : '—'}</span>
                     )}
                   </td>
-                  <td>
+                  <td data-label="In">
                     {days == null ? '—' : (
                       <span style={soon ? { color: 'var(--warn)', fontWeight: 500 } : undefined}>
                         {days === 0 ? 'today' : `${days}d`}
                       </span>
                     )}
                   </td>
-                  <td>{formatEps(e?.next?.epsEstimate ?? null)}</td>
-                  <td>{formatRevenue(e?.next?.revenueEstimate ?? null)}</td>
-                  <td>
+                  <td data-label="EPS est.">{formatEps(e?.next?.epsEstimate ?? null)}</td>
+                  <td data-label="Revenue est.">{formatRevenue(e?.next?.revenueEstimate ?? null)}</td>
+                  <td data-label="Last 4 qtrs">
                     {e && e.history.length > 0 ? <BeatDots history={e.history} /> : <span style={{ color: 'var(--text-dim)' }}>—</span>}
                     {rec && rec.total > 0 && (
                       <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: 2 }}>{rec.beats}/{rec.total} beats</div>
                     )}
                   </td>
-                  <td className="left">{verdict?.short ?? <span style={{ color: 'var(--text-dim)' }}>—</span>}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label="Latest result" className="left">{verdict?.short ?? <span style={{ color: 'var(--text-dim)' }}>—</span>}</td>
+                  <td data-label="Analysts" style={{ whiteSpace: 'nowrap' }}>
                     {score != null ? (
                       <>
                         <span style={{ color: 'var(--text-bright)' }}>{consensusLabel(score)}</span>
@@ -268,7 +269,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                       </>
                     ) : <span style={{ color: 'var(--text-dim)' }}>—</span>}
                   </td>
-                  <td>
+                  <td className="toggle">
                     <button className="icon-btn" aria-expanded={isOpen} aria-label={`Details for ${ticker}`} onClick={ev => { ev.stopPropagation(); setExpanded(isOpen ? null : ticker); }}>
                       <Icon name="down" size={16} style={{ transform: isOpen ? undefined : 'rotate(-90deg)' }} />
                     </button>
@@ -295,20 +296,17 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
 }
 
 function BeatDots({ history }: { history: TickerEarnings['history'] }) {
+  const quarters = history.slice(-4);
   return (
-    <span style={{ display: 'inline-flex', gap: 3 }}>
-      {history.slice(-4).map(q => {
-        const s = q.surprisePct;
-        const color = s == null ? 'var(--border)' : s >= 0 ? 'var(--gain)' : 'var(--loss)';
-        return (
-          <span
-            key={q.period}
-            title={`Q${q.quarter} ${q.year}: ${formatEps(q.actual)} vs ${formatEps(q.estimate)} (${formatPct(s)})`}
-            style={{ width: 8, height: 8, borderRadius: '50%', background: color, display: 'inline-block' }}
-          />
-        );
-      })}
-    </span>
+    <Tooltip text={quarters.map(q => `Q${q.quarter} ${q.year}: ${formatEps(q.actual)} vs ${formatEps(q.estimate)} (${formatPct(q.surprisePct)})`).join('\n')}>
+      <span style={{ display: 'inline-flex', gap: 3 }}>
+        {quarters.map(q => {
+          const s = q.surprisePct;
+          const color = s == null ? 'var(--border)' : s >= 0 ? 'var(--gain)' : 'var(--loss)';
+          return <span key={q.period} style={{ width: 8, height: 8, borderRadius: '50%', background: color, display: 'inline-block' }} />;
+        })}
+      </span>
+    </Tooltip>
   );
 }
 

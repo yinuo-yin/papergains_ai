@@ -1,0 +1,162 @@
+/* global Buffer, process, console, window, document, localStorage, getComputedStyle */
+// Walks the demo portfolio at phone and tablet widths and fails on sideways overflow or small tap targets.
+// Needs Playwright (not a dependency of the app) and a running `npm run dev`:
+//   NODE_PATH=$(npm root -g) node scripts/check-phone-layout.mjs [url] [screenshot folder]
+// CHROMIUM_PATH picks a browser other than Playwright's own.
+import { createRequire } from 'node:module';
+
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const url = process.argv[2] ?? 'http://localhost:5173';
+const shots = process.argv[3];
+const LONG_NAME = 'Retirement-rollover-from-an-old-employer';
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
+const problems = new Set();
+
+/** Fictional earnings, so the Earnings rows have something to lay out without any API. */
+function seedEarnings() {
+  const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const now = Date.now();
+  const entry = ticker => ({
+    ticker,
+    next: { date: day(5), hour: 'amc', epsEstimate: 1.23, revenueEstimate: 45600000000, quarter: 1, year: 2027 },
+    last: { date: day(-80), hour: 'amc', epsActual: 1.3, epsEstimate: 1.2, revenueActual: 44000000000, revenueEstimate: 43000000000, quarter: 4, year: 2026 },
+    history: [1, 2, 3, 4].map(q => ({ period: `2026-0${q * 2}-28`, quarter: q, year: 2026, actual: 1.3, estimate: 1.2, surprisePct: 8.3 })),
+    analyst: [{ period: day(-10), strongBuy: 10, buy: 12, hold: 8, sell: 2, strongSell: 1 }],
+    calendarFetchedAt: now, historyFetchedAt: now, analystFetchedAt: now,
+  });
+  localStorage.setItem('pg:me:earnings-v2', JSON.stringify(Object.fromEntries(['AAPL', 'KO', 'JPM'].map(t => [t, entry(t)]))));
+}
+
+async function check(page, where) {
+  await page.waitForTimeout(250);
+  const found = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const out = [];
+    const extra = document.documentElement.scrollWidth - width;
+    if (extra > 0) out.push(`page scrolls sideways by ${extra}px`);
+    const name = el => `${el.tagName.toLowerCase()}.${el.className?.baseVal ?? el.className} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40)}"`;
+    const root = document.querySelector('[role=dialog]') ?? document.body;
+    for (const el of root.querySelectorAll('*')) {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      if (!box.width || !box.height || style.visibility === 'hidden' || el.closest('.sr-only, svg')) continue;
+      if (box.right > width + 1 || box.left < -1) out.push(`off screen: ${name(el)}`);
+      if (/auto|scroll/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1 && !el.matches('input, textarea')) out.push(`scrolls inside: ${name(el)}`);
+      if (el.matches('button, a, select, summary, input:not([type=checkbox], [type=radio], [type=file], [type=range])')) {
+        if (box.height < 43.5 || (el.matches('button, a') && box.width < 43.5)) out.push(`under 44px (${Math.round(box.width)}x${Math.round(box.height)}): ${name(el)}`);
+      }
+    }
+    return out;
+  });
+  for (const f of found) problems.add(`${where}: ${f}`);
+}
+
+for (const width of [375, 390, 768]) {
+  const phone = width < 768;
+  const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width, height: phone ? 844 : 1024 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const tap = (name, scope = page) => scope.getByRole('button', { name, exact: true }).first().click();
+  const close = () => page.keyboard.press('Escape');
+  const at = label => check(page, `${width} ${label}`);
+
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(8000);
+  await at('empty');
+  await tap('Import from CSV'); await at('import');
+  // A fictional backup file, walked up to the last step without importing it.
+  const csv = `Account,Ticker,Name,Shares,Avg Cost (per share),Last Price,Asset Type\n${LONG_NAME},AAPL,Apple,1234567,150,200,stock\n${LONG_NAME},SPAXX,Cash,1000000,1,1,cash`;
+  await page.locator('input[type=file]').setInputFiles({ name: 'papergains-2026-01-01.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  for (let step = 1; step <= 4; step++) {
+    await page.waitForTimeout(300);
+    await at(`import step ${step}`);
+    const next = page.getByRole('dialog').locator('.btn-primary:enabled');
+    const name = await next.count() ? await next.last().textContent() : '';
+    if (!name || /^(Import|Yes|Done)/.test(name)) break;
+    await next.last().click();
+  }
+  await close();
+  await tap('Add manually'); await at('manual name');
+  await page.locator('#manual-account').fill(LONG_NAME);
+  await page.getByRole('dialog').locator('.btn-primary').click();
+  await page.locator('#manual-ticker').fill('AAPL');
+  await page.locator('#manual-shares').fill('1234567');
+  await page.locator('#manual-cost').fill('1234.56');
+  await page.getByRole('dialog').locator('#manual-type ~ button, .btn-primary').first().click();
+  await at('manual list'); await close();
+  if (await page.getByRole('dialog').count()) await page.getByRole('dialog').locator('.btn-danger').click();
+
+  await page.evaluate(seedEarnings);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /demo/ }).click();
+
+  // Demo accounts cannot be renamed, so the long name goes straight into storage.
+  await page.evaluate(name => {
+    for (const key of Object.keys(localStorage)) localStorage.setItem(key, localStorage.getItem(key).replaceAll('Roth IRA', name));
+  }, LONG_NAME);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+
+  const openMore = async () => { if (phone) await tap('More'); };
+  const openAccounts = async () => {
+    if (phone) await openMore(); else await tap('Expand menu');
+  };
+  await openAccounts();
+  await at('accounts menu');
+  await page.getByRole('button', { name: new RegExp(`^${LONG_NAME}`) }).first().click();
+  await at('one account');
+  await openAccounts();
+  await page.getByRole('button', { name: /^All accounts/ }).first().click();
+  if (!phone) await page.keyboard.press('Escape');
+
+  const shot = async file => { if (shots && width === 390) await page.screenshot({ path: `${shots}/phone-${file}.png` }); };
+  await at('portfolio'); await shot('portfolio');
+  const aapl = page.getByRole('list', { name: 'Holdings' }).locator('li', { hasText: 'AAPL' }).locator('button[aria-expanded]');
+  await aapl.click();
+  await page.getByLabel('Decision for AAPL').selectOption('add');
+  await at('holding open');
+  await aapl.scrollIntoViewIfNeeded();
+  await shot('holdings');
+  await page.getByRole('button', { name: 'Snapshot', exact: true }).click(); await at('snapshot'); await close();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click(); await at('edit position'); await close();
+  await page.getByRole('list', { name: 'Holdings' }).getByRole('button', { name: 'Remove', exact: true }).click(); await at('remove holding'); await tap('Cancel');
+  await page.getByLabel('Ticker to watch').fill('MSFT'); await tap('Watch');
+  await tap('Import'); await at('import with holdings'); await close();
+  await page.getByRole('button', { name: /^Recent changes/ }).click(); await at('recent changes');
+  await tap('Record buy/sell'); await at('trade');
+  await tap('Type it');
+  await page.locator('#typed-trades').fill(`bought 10 AAPL at 190 in Taxable\nsold 5 KO @ 61 in ${LONG_NAME}\nnonsense-line-that-cannot-be-read-by-anything-at-all`);
+  await tap('Review'); await at('typed review'); await close();
+  if (phone) {
+    await tap('Options'); await tap('Customize'); await at('options menu'); await shot('menu'); await tap('Options');
+  }
+  await tap('Buddy'); await at('buddy');
+  await page.getByRole('tab', { name: 'Use your own AI' }).click(); await at('own AI'); await tap('Close chat');
+  for (const [label, opener] of [['profile', 'Investment profile'], ['settings', 'Settings'], ['sync', /^Backup and sync/]]) {
+    await openMore();
+    await page.getByRole('button', { name: opener }).click();
+    await at(label); await close();
+  }
+  if (phone) { await tap('More'); await at('more'); await close(); }
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Earnings' }).click();
+  await at('earnings');
+  await page.locator('.stack-table').first().evaluate(el => el.closest('section').scrollIntoView());
+  await shot('earnings');
+  await tap('Details for AAPL'); await at('earnings open');
+  await page.getByRole('navigation').getByRole('button', { name: 'Analytics' }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await at('overview');
+  await tap('Signal settings'); await at('signal settings');
+  await tap('Ideas'); await at('ideas');
+  await page.getByRole('heading', { name: /^Cash waiting/ }).evaluate(el => el.closest('section').scrollIntoView());
+  await shot('ideas');
+  await context.close();
+}
+
+await browser.close();
+if (problems.size) {
+  console.error([...problems].join('\n'));
+  process.exit(1);
+}
+console.log('No sideways overflow or small tap targets.');

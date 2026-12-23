@@ -15,6 +15,14 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- Phone layout: a bottom bar (Portfolio, Earnings, Analytics, More), with accounts, profile, sync and settings under More.
+- On screens narrower than 1024px, holdings and earnings rows show as cards. Holdings can be sorted, and a tap opens the details and actions.
+
+### Changed
+- On a phone, cash, refresh, customize and sync sit under one Options button. Desktop looks the same.
+- Buttons, links and boxes are easier to tap, windows stay clear of the iPhone keyboard and screen edges, and explanations that needed hovering also open on tap.
+
 ## [4.5.0] - 2026-12-23
 
 ### Added
