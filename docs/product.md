@@ -68,9 +68,10 @@ columns as Rose's reviews and the owner's feedback come in.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
 ### Next: understand the companies you own
-Not yet approved to build.
+Not yet approved to build, except v4.3.0.
 
-- **v4.3.0, Understand what you own:**
+- **v4.3.0, Understand what you own** (approved 2026-12-23, in progress;
+  plan: [iterations/v4.3.0.md](iterations/v4.3.0.md)):
   - Plain-language earnings view: "beat or missed, by how much, and does it matter?"
   - Company snapshot per holding (growth, margins, valuation), explained simply.
   - Portfolio health check: concentration, sector balance, and overlap across accounts.
