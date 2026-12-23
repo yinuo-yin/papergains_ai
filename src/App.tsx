@@ -354,6 +354,7 @@ export default function App() {
                 error={earnings.error}
                 lastUpdated={earnings.lastUpdated}
                 hasApiKey={hasMarketData}
+                finnhubKey={finnhubKey}
                 watch={{
                   tickers: watchEarningsTickers,
                   entries: watchEarnings.entries,

@@ -15,6 +15,10 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- The Earnings tab says in plain words how each company's latest quarter went against analysts' estimates, and whether it is worth a look.
+- Opening a row there shows a company snapshot: growth, margins and valuation, each with a one-line explanation. Figures the free data plan doesn't have say so.
+
 ## [4.2.0] - 2026-12-23
 
 ### Added
