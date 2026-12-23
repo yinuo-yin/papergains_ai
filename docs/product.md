@@ -61,13 +61,22 @@ columns as Rose's reviews and the owner's feedback come in.
   M2 earnings and signals. Plan: [iterations/v2.3.0.md](iterations/v2.3.0.md).
 - **Clean new look (v4.0.0, released 2026-12-23):** left menu, decision board beside the holdings,
   sections that collapse and hide. Plan: [iterations/v4.0.0.md](iterations/v4.0.0.md).
+- **Update holdings by telling or showing (v4.2.0, planned, approved 2026-12-23):** type trades in
+  plain words (read in the browser, no AI), or opt in to import a holdings screenshot.
+  Plan: [iterations/v4.2.0.md](iterations/v4.2.0.md).
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
 ### Next: understand the companies you own
-- Plain-language earnings view: "beat or missed, by how much, and does it matter?"
-- Company fundamentals summary per holding (growth, margins, valuation), explained simply.
-- Portfolio health check: concentration, sector balance, and overlap across accounts.
+Not yet approved to build.
+
+- **v4.3.0, Understand what you own:**
+  - Plain-language earnings view: "beat or missed, by how much, and does it matter?"
+  - Company snapshot per holding (growth, margins, valuation), explained simply.
+  - Portfolio health check: concentration, sector balance, and overlap across accounts.
+- **v4.4.0, Put your dry powder to work:** an Analytics tab with stock ideas based on your profile
+  and holdings, each with its reason, its risk and market data. Ideas to research, not orders.
+- **A dedicated phone layout**, recommended before the app is shared widely (no version yet).
 
 ### Later: stay on top with less effort
 - Alerts and digests (e.g. upcoming earnings for what you own).
