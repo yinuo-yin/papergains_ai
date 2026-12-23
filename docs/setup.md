@@ -37,6 +37,7 @@ by design. See [.env.example](../.env.example).
 | `FINNHUB_API_KEY` | for keyless data | Production + Preview, **server-only** | Free key from [finnhub.io](https://finnhub.io/dashboard). No `VITE_` prefix, never mark public. Unset: each user pastes their own key |
 | `ANTHROPIC_API_KEY` | for the investment buddy | Production + Preview, **server-only** | Key from the [Claude Console](https://platform.claude.com/settings/keys). No `VITE_` prefix, never mark public. Unset: the buddy says it is unavailable. Needs `FIREBASE_PROJECT_ID` too: with that unset the buddy stays closed to everyone |
 | `ANTHROPIC_MODEL` | optional | Production + Preview, **server-only** | Defaults to `claude-haiku-5-5` |
+| `GEMINI_API_KEY` | optional, owner testing | Production + Preview, **server-only** | Free key from [Google AI Studio](https://aistudio.google.com/apikey) in a project with no billing. Lets the owner switch the buddy to free Gemini to test without spending credit; the server refuses it for everyone else. Optional `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` |
 
 ## Firebase setup (click by click)
 
@@ -89,7 +90,8 @@ The buddy (`/api/chat`) needs `ANTHROPIC_API_KEY` and a member check, so set `FI
 1. In the [Claude Console](https://platform.claude.com) buy a small amount of prepaid credit (for example $5) and leave **auto-reload off**. When the credit runs out, Anthropic refuses requests and the buddy says its budget is used up, so it can never spend more than you added.
 2. Create an API key and add it in Vercel as `ANTHROPIC_API_KEY` for Production and Preview (server-only, no `VITE_` prefix), optionally `ANTHROPIC_MODEL`, then redeploy.
 3. Per member the server allows 20 questions an hour, 60 a day and one at a time. These counts live in each server instance's memory, so they are best-effort; the prepaid balance is the hard limit.
-4. Anthropic doesn't train on API chats and keeps them only for a limited time, which the in-app notice tells members. Members see the notice again once after this change.
+4. Optional: add a free `GEMINI_API_KEY` so the owner can test on free Gemini (the "AI (owner only)" picker under the question box). Members never see the picker, and the server refuses Gemini for anyone but the owner. Free-tier chats may be kept and read by Google; the picker shows that warning.
+5. Anthropic doesn't train on API chats and keeps them only for a limited time, which the in-app notice tells members. Members see the notice again once after this change.
 
 ## Running tests
 

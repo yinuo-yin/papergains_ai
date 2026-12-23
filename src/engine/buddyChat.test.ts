@@ -7,6 +7,8 @@ import {
 describe('buddy chat helpers', () => {
   it('builds the request with context, history and the trimmed new question', () => {
     const turns = [{ role: 'user' as const, content: 'hi' }, { role: 'assistant' as const, content: 'hello' }];
+    expect(buildChatRequest('ctx', turns, 'q', 'gemini')).toMatchObject({ ai: 'gemini' });
+    expect(buildChatRequest('ctx', turns, 'q')).not.toHaveProperty('ai');
     expect(buildChatRequest('ctx', turns, '  next? ')).toEqual({
       context: 'ctx',
       messages: [...turns, { role: 'user', content: 'next?' }],

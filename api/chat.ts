@@ -1,13 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authorizeMember } from './_auth.js';
+import { authorizeMember, isOwner } from './_auth.js';
 import { BUDDY_RULES } from './_buddyRules.js';
 import { makeChatLimiter } from './_chatLimits.js';
-import { claudeProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
+import { claudeProvider, geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
 
 export const LIMITS = { question: 1000, context: 8000, turnText: 6000, turns: 10, answer: 6000 };
 
 type Turn = { role: 'user' | 'assistant'; content: string };
-type ChatRequest = { context: string; turns: Turn[] };
+/** 'gemini' is the free Gemini tier, which only the owner may pick (for testing); everyone else gets Claude. */
+export type AiChoice = 'claude' | 'gemini';
+type ChatRequest = { context: string; turns: Turn[]; ai: AiChoice };
 
 const isTurn = (t: unknown): t is Turn => {
   const { role, content } = (t ?? {}) as Partial<Turn>;
@@ -16,17 +18,18 @@ const isTurn = (t: unknown): t is Turn => {
 
 /** Body: { context?: string, messages: [{ role: 'user' | 'assistant', content }] } ending with the user's question. Keeps the last LIMITS.turns. */
 function parseChatRequest(body: unknown): ChatRequest | 'bad-request' | 'too-long' {
-  const { context = '', messages } = (body ?? {}) as { context?: unknown; messages?: unknown };
+  const { context = '', messages, ai = 'claude' } = (body ?? {}) as { context?: unknown; messages?: unknown; ai?: unknown };
+  if (ai !== 'claude' && ai !== 'gemini') return 'bad-request';
   if (typeof context !== 'string' || !Array.isArray(messages) || !messages.every(isTurn)) return 'bad-request';
   const turns = messages.slice(-LIMITS.turns);
   if (turns.length === 0 || turns[turns.length - 1].role !== 'user') return 'bad-request';
   const question = turns[turns.length - 1].content;
   if (context.length > LIMITS.context || question.length > LIMITS.question || turns.some(t => t.content.length > LIMITS.turnText)) return 'too-long';
-  return { context, turns };
+  return { context, turns, ai };
 }
 
-/** Pass a provider to override the Claude one, and a limiter for a fake clock (tests). */
-export function makeHandler(providerFor: () => ChatProvider | null, beginChat = makeChatLimiter()) {
+/** Pass a provider factory to override the real ones, a limiter for a fake clock and an owner check (tests). */
+export function makeHandler(providerFor: (ai: AiChoice) => ChatProvider | null, beginChat = makeChatLimiter(), ownerCheck = isOwner) {
   return async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') return res.status(405).json({ error: 'bad-request' });
@@ -37,7 +40,9 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
     const parsed = parseChatRequest(req.body);
     if (typeof parsed === 'string') return res.status(parsed === 'too-long' ? 413 : 400).json({ error: parsed });
 
-    const provider = providerFor();
+    // Checked on the server: hiding the switch in the app is not enough.
+    if (parsed.ai === 'gemini' && !await ownerCheck(req, access.uid)) return res.status(403).json({ error: 'owner-only' });
+    const provider = providerFor(parsed.ai);
     if (!provider) return res.status(503).json({ error: 'buddy-unavailable', reason: 'no-key' });
     const permit = beginChat(access.uid);
     if (!permit.ok) {
@@ -60,11 +65,12 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
 }
 
 /**
- * POST /api/chat  { context?: string, messages: [{ role, content }] }  ->  { answer: string }
+ * POST /api/chat  { context?: string, messages: [{ role, content }], ai?: 'claude' | 'gemini' }  ->  { answer: string }
  *
  * The investment buddy. Members only (a signed-in member's Firebase ID token as `Authorization: Bearer`),
  * and closed when FIREBASE_PROJECT_ID is unset, so the key is never reachable without a member check.
- * Uses ANTHROPIC_API_KEY (server-side only) and optional ANTHROPIC_MODEL (default Claude Haiku 5.5). Stores and logs nothing: no message text,
+ * Uses ANTHROPIC_API_KEY (server-side only) and optional ANTHROPIC_MODEL (default Claude Haiku 5.5). The owner may pick
+ * ai: 'gemini' to test on the free tier with GEMINI_API_KEY (optional GEMINI_MODEL / GEMINI_FALLBACK_MODELS); others get 403 'owner-only'. Stores and logs nothing: no message text,
  * answers or key are written anywhere, and the provider's error body never reaches the browser.
  *
  * The server prepends the buddy rules itself; `context` is only the portfolio summary. Each member gets
@@ -74,7 +80,11 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
  * Errors: { error } with 'sign-in-required' (401), 'members-only' (403), 'rate-limited' (429),
  * 'buddy-unavailable' and 'budget-used' (503, the prepaid AI credit has run out), plus 'bad-request' (400/405) and 'too-long' (413).
  */
-export default makeHandler(() => {
-  const key = process.env.ANTHROPIC_API_KEY;
-  return key ? claudeProvider(key, process.env.ANTHROPIC_MODEL || undefined) : null;
+export default makeHandler(ai => {
+  const env = process.env;
+  if (ai === 'gemini') {
+    const fallbacks = env.GEMINI_FALLBACK_MODELS?.split(',').map(m => m.trim()).filter(Boolean);
+    return env.GEMINI_API_KEY ? geminiProvider(env.GEMINI_API_KEY, env.GEMINI_MODEL || undefined, fallbacks?.length ? fallbacks : undefined) : null;
+  }
+  return env.ANTHROPIC_API_KEY ? claudeProvider(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL || undefined) : null;
 });

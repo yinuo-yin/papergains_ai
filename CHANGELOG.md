@@ -22,8 +22,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Added
 - When the buddy's prepaid AI credit runs out, it says its budget is used up instead of a generic error.
 
-### Removed
-- The Gemini settings `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODELS`. Use `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`).
+- The site owner can switch the buddy to free Gemini for testing, to save credit. Members never see the switch, and the server refuses Gemini for anyone else. A warning says Google may keep and read those chats; New chat switches back to Claude.
+- New settings: `ANTHROPIC_API_KEY` (required for the buddy) and optional `ANTHROPIC_MODEL`. `GEMINI_API_KEY` is now optional, for the owner's testing only.
 
 ## [4.0.0] - 2026-12-23
 

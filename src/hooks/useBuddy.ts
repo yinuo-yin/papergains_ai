@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authHeaders } from '../services/marketData';
 import {
   BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage,
-  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat,
+  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat, type AiChoice,
 } from '../engine/buddyChat';
 
 class RequestError extends Error {
@@ -49,7 +49,7 @@ export function useBuddy(session: number) {
     const q = question.trim();
     if (!q || abort.current || cooling) return;
     const controller = new AbortController();
-    const { id, turns } = chat;
+    const { id, turns, ai } = chat;
     abort.current = controller;
     setChat(c => askChat(c, q));
     let waitMs = BUDDY_COOLDOWN_MS;
@@ -57,7 +57,7 @@ export function useBuddy(session: number) {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-        body: JSON.stringify(buildChatRequest(context, turns, q)),
+        body: JSON.stringify(buildChatRequest(context, turns, q, ai)),
         signal: controller.signal,
       });
       const body = await res.json().catch(() => ({})) as { answer?: string; error?: string; retryAfter?: number; reason?: string };
@@ -93,8 +93,9 @@ export function useBuddy(session: number) {
   const setDraft = (draft: string) => setChat(c => ({ ...c, draft }));
   const prefill = (ticker: string) => setChat(c => prefillChat(c, ticker));
   const setIncludeProfile = (includeProfile: boolean) => setChat(c => ({ ...c, includeProfile }));
+  const setAi = (ai: AiChoice) => setChat(c => ({ ...c, ai }));
 
-  return { chat, cooling, ask, stop, newChat, setDraft, prefill, setIncludeProfile };
+  return { chat, cooling, ask, stop, newChat, setDraft, prefill, setIncludeProfile, setAi };
 }
 
 export type Buddy = ReturnType<typeof useBuddy>;

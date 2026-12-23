@@ -1,9 +1,14 @@
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 
+/** Which AI answers. 'gemini' (free tier) is for the owner's testing; the server refuses it for anyone else. */
+export type AiChoice = 'claude' | 'gemini';
+
 /** Bump when the notice wording changes so members are asked again. */
 export const BUDDY_NOTICE_VERSION = 2;
 
 export const BUDDY_ACK_KEY = 'pg:buddy-ack';
+
+export const GEMINI_TEST_NOTE = 'Test mode: free Gemini. Google may keep these chats, use them to improve its products, and people may read them. New chat switches back to Claude.';
 
 export const BUDDY_NOTE = 'Chats go to Anthropic\'s Claude, which doesn\'t train on them. Only percentages and tickers are sent. Please don\'t type names, account numbers or dollar amounts. Not financial advice.';
 
@@ -21,6 +26,7 @@ const ERROR_TEXT: Record<string, string> = {
   'rate-limited': 'The buddy is resting. Please try again in a few minutes.',
   'buddy-unavailable': 'The buddy is unavailable right now. Please try again later.',
   'budget-used': "The buddy has used this month's budget. It's back once the owner adds credit.",
+  'owner-only': 'Only the site owner can use the free test AI.',
   'too-long': 'That question is too long. Please shorten it.',
   'bad-request': 'Something went wrong with that question. Please try again.',
 };
@@ -38,8 +44,8 @@ export function buddyErrorMessage(code: unknown, retryAfterS?: number): string {
 }
 
 /** Body for POST /api/chat: the de-identified context plus the conversation so far. */
-export function buildChatRequest(context: string, turns: ChatTurn[], question: string) {
-  return { context, messages: [...turns, { role: 'user' as const, content: question.trim() }] };
+export function buildChatRequest(context: string, turns: ChatTurn[], question: string, ai: AiChoice = 'claude') {
+  return { context, messages: [...turns, { role: 'user' as const, content: question.trim() }], ...(ai === 'gemini' && { ai }) };
 }
 
 export const ackValue = (version = BUDDY_NOTICE_VERSION) => String(version);
@@ -53,12 +59,13 @@ export interface Chat {
   turns: ChatTurn[];
   draft: string;
   includeProfile: boolean;
+  ai: AiChoice;
   pending: string | null;
   error: string | null;
   failed: string | null;
 }
 
-export const emptyChat = (id = 0): Chat => ({ id, turns: [], draft: '', includeProfile: false, pending: null, error: null, failed: null });
+export const emptyChat = (id = 0): Chat => ({ id, turns: [], draft: '', includeProfile: false, ai: 'claude', pending: null, error: null, failed: null });
 
 export const clearChat = (chat: Chat) => emptyChat(chat.id + 1);
 
