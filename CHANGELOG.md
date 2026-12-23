@@ -28,7 +28,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [4.1.0] - 2026-12-23
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - The investment buddy now runs on Anthropic's Claude Haiku 5.5 instead of Google's free Gemini models, so it is no longer turned away when Google is busy. What it is sent is unchanged: percentages and tickers, plus profile text only if you opt in.
 - The one-time notice now describes Anthropic, so members see it once more.
 
@@ -47,7 +46,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - "Settings" in the left menu holds the display name, Export and Clear all data.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - New look on every screen: white cards on light gray, one font, one button style, larger text with better contrast.
 - Portfolio, Earnings, Analytics and your accounts are now in the left menu.
 - The decision board sits in a side panel beside your holdings and shares it with the buddy. It stays in view while you scroll and can be hidden. Dragging uses the whole row and works while the page is scrolled.
@@ -74,7 +72,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - On screens below 1024px, "Ask" and the buddy panel's controls are at least 44px to tap.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - The buddy opens as a panel beside your holdings (full screen below 1024px) instead of a pop-up window. The chat, unsent text and profile checkbox stay when you close it, until you press "New chat", reload, lock, sign out or forget the device. "What the buddy sees" and "Edit investment profile" sit under the question box.
 - The panel has two clear tabs, "Buddy" and "Use your own AI", a bolder title and a visible "New chat" button.
 - The investment profile is no longer edited inside the panel. "Edit profile" opens the same window as the sidebar's "Investment profile" button.
@@ -90,7 +87,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Docs: README section on the buddy (members only, what is sent and never sent), `GEMINI_API_KEY` and `GEMINI_MODEL` in `docs/setup.md` and `.env.example`, with the tip to create the key in a project without billing.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - Buddy answers no longer stop mid-sentence: Gemini's hidden "thinking" was using most of a 1024-token budget, now 8192. If an answer still hits the limit it ends with a note to ask the buddy to continue.
 - Buddy answers show **bold**, *italic*, headings and lists instead of raw `**` marks. Rendered as plain React elements, never as HTML.
 - Free-tier Gemini models often answer "high demand" (503). The buddy now walks down a list of free models (busy, slow or missing ones are skipped) before showing "buddy unavailable" with a short code such as `tried-503-503-404`.
@@ -113,7 +109,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Watched earnings load after holdings earnings and watch prices, on the same 20-calls-a-minute watch limiter; a 429 stops them with "try again in a minute".
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - Clear all data now also removes the watchlist and its cached prices (it used to leave them in the browser).
 - Signed out, once one non-demo watched ticker needs sign-in the rest are skipped without a call; demo tickers still load.
 
@@ -142,7 +137,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - "Undo last change" in Recent changes undoes the newest trade, edit, removal or import. It works only while the affected holdings still match what that change left; otherwise it says "These holdings changed since, so this can't be undone" and does nothing. Undoing removes that line from the list. Undo is not kept after a reload or a restore.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - The buy/sell math moved into `src/engine/trade.ts` with identical behavior; the cash tests now run against the real code.
 - Holdings updates now build on the latest list, so two updates in one moment (such as an import of several accounts) no longer overwrite each other.
 
@@ -173,7 +167,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - `docs/setup.md`: architecture, environment variables, click-by-click Firebase and Vercel setup, invites and tests.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - Member market data responses are cached in the member's browser only (`private, max-age=60` for quotes, longer for profiles, calendars and history), not in the shared CDN cache, so a cached copy can never skip the sign-in check. Demo tickers keep the public CDN cache. Tradeoff: each member request reaches Finnhub or Yahoo instead of the CDN; the app's own cache and rate limiter absorb most of it.
 - Sign-out always forgets this device's remembered key, and a remembered key for a different account is dropped on sign-in. If a remembered key cannot be used, the unlock screen says "Couldn't use the remembered key on this device; unlock once to remember it again."
 - The "changed from another device" message says nothing was overwritten and to reload to merge.
@@ -197,7 +190,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Prices load automatically when holdings exist and quotes are missing or older than 15 minutes (app open, Explore demo, import), and the Earnings tab loads stale dates and EPS when opened. The Refresh buttons stay.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - The Finnhub key prompt now appears only when the site has no key of its own (a self-hosted copy or local `npm run dev`); then the app calls Finnhub directly with your own key as before.
 - README and the key dialog say ticker symbols go through this site's server.
 - Only major versions (2.0.0 and up) get a GitHub tag; the README shows the current version and links here.
@@ -223,7 +215,6 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Model and effort settings per agent, and a daily stand-up loop in `docs/agent-team.md`.
 
 ### Changed
-- The holdings "Update CSV" button is now "Import", since it opens CSV and screenshot import.
 - Live site: [papergains-ai.vercel.app](https://papergains-ai.vercel.app).
 - `DESIGN.md` and `PROGRESS.md` moved to `docs/v1-design.md` and `docs/v1-progress-log.md` as historical references.
 - README no longer links to the v1 site or repo; run locally or deploy your own copy.
