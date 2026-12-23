@@ -6,6 +6,7 @@ import { formatEps } from './earnings';
 export interface Verdict {
   short: string;   // for the table row
   detail: string;  // for the opened row
+  notable?: true;  // worth a look
 }
 
 export const SURPRISE_NOTE = 'A surprise is measured against analysts’ estimates. It does not predict the share price.';
@@ -61,7 +62,7 @@ export function earningsVerdict(history: EpsQuarter[]): Verdict | null {
   else if (!enough) meaning = 'There is not enough history to say whether this is usual.';
   else if (same >= 2) meaning = `Usual for this company: ${same} of the 3 quarters before went the same way.`;
   else meaning = 'Mixed record: one quarter says little.';
-  return { short, detail: `${lead} ${meaning}` };
+  return { short, detail: `${lead} ${meaning}`, ...(meaning.startsWith('Worth a look') && { notable: true }) };
 }
 
 const sentenceCase = (s: string) => s[0].toUpperCase() + s.slice(1);

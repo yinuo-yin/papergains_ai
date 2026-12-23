@@ -312,7 +312,7 @@ function BeatDots({ history }: { history: TickerEarnings['history'] }) {
   );
 }
 
-function TickerDetail({ e }: { e: TickerEarnings }) {
+export function TickerDetail({ e }: { e: TickerEarnings }) {
   const last = e.last;
   const verdict = earningsVerdict(e.history);
   const hasRevenue = last?.revenueActual != null && last.revenueEstimate != null;
