@@ -14,7 +14,7 @@ function NumField({
 }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-      <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.05em' }}>
+      <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
         {label}
         {hint && <span title={hint} style={{ marginLeft: '4px', cursor: 'help', opacity: 0.5 }}>ⓘ</span>}
       </span>
@@ -28,11 +28,7 @@ function NumField({
           const raw = parseFloat(e.target.value);
           if (!isNaN(raw)) onChange(pct ? raw / 100 : raw);
         }}
-        style={{
-          width: '80px', padding: '4px 6px', fontSize: '0.72rem',
-          fontFamily: 'var(--font-mono)', background: 'var(--bg-elevated)',
-          border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text-bright)',
-        }}
+        className="field" style={{ width: '110px', minHeight: '36px', padding: '4px 8px' }}
       />
     </label>
   );
@@ -63,7 +59,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
-        <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '10px' }}>
+        <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '10px' }}>
           Drawdown tiers
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -73,9 +69,9 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
                 value={tier.label}
                 onChange={e => updateTier(i, { label: e.target.value })}
                 placeholder="label"
-                style={{ width: '90px', padding: '4px 6px', fontSize: '0.72rem', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text-bright)', fontFamily: 'var(--font-mono)' }}
+                className="field" style={{ width: '124px', minHeight: '36px', padding: '4px 8px' }}
               />
-              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.65rem', color: 'var(--text-dim)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--text-dim)' }}>
                 threshold %
                 <input
                   type="number"
@@ -83,10 +79,10 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
                   step="1"
                   max="-1"
                   onChange={e => { const v = parseFloat(e.target.value); if (!isNaN(v)) updateTier(i, { threshold: v / 100 }); }}
-                  style={{ width: '65px', padding: '4px 6px', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text-bright)' }}
+                  className="field" style={{ width: '80px', minHeight: '36px', padding: '4px 8px' }}
                 />
               </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.65rem', color: 'var(--text-dim)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--text-dim)' }}>
                 color
                 <input
                   type="color"
@@ -97,13 +93,15 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
               </label>
               <button
                 onClick={() => removeTier(i)}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: '0.8rem', lineHeight: 1 }}
+                className="icon-btn"
+                aria-label={`Remove tier ${tier.label}`}
               >×</button>
             </div>
           ))}
           <button
             onClick={addTier}
-            style={{ alignSelf: 'flex-start', marginTop: '4px', fontSize: '0.68rem', color: 'var(--accent)', background: 'transparent', border: '1px dashed var(--accent)', borderRadius: '4px', padding: '3px 10px', cursor: 'pointer' }}
+            className="btn btn-sm"
+            style={{ alignSelf: 'flex-start', marginTop: '4px' }}
           >
             + Add tier
           </button>
@@ -112,7 +110,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
 
       <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
         <div>
-          <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '10px' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '10px' }}>
             Don't-chase
           </div>
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
@@ -126,7 +124,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
         </div>
 
         <div>
-          <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: '10px' }}>
+          <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '10px' }}>
             Reference high
           </div>
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
@@ -149,13 +147,13 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
       <div style={{ display: 'flex', gap: '8px' }}>
         <button
           onClick={save}
-          style={{ fontSize: '0.78rem', padding: '6px 16px', background: 'var(--accent)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer', fontWeight: 500 }}
+          className="btn btn-primary"
         >
           Apply
         </button>
         <button
           onClick={() => setDraft(config)}
-          style={{ fontSize: '0.78rem', padding: '6px 16px', background: 'transparent', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text-dim)', cursor: 'pointer' }}
+          className="btn btn-sm"
         >
           Reset
         </button>

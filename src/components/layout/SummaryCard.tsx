@@ -1,0 +1,64 @@
+import type { PortfolioSnapshot } from '../../types';
+import type { AccountFilter } from '../../hooks/usePortfolio';
+import { coloredSectors } from '../charts/sectorColors';
+import { Section } from '../ui/Section';
+
+function fmtUsd(n: number): string {
+  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
+}
+
+const signed = (n: number, text: string) => (n >= 0 ? '+' : '') + text;
+
+/** A dollar change with its percentage, or a dash when it isn't known. */
+function Change({ label, value, pct }: { label: string; value: number | null; pct: number | null }) {
+  const color = value === null ? 'var(--text-dim)' : value >= 0 ? 'var(--gain)' : 'var(--loss)';
+  return (
+    <Stat label={label} value={value === null ? '—' : signed(value, fmtUsd(value))}>
+      {pct !== null && <span style={{ color }}>{signed(pct, `${pct.toFixed(2)}%`)}</span>}
+    </Stat>
+  );
+}
+
+function Stat({ label, value, children }: { label: string; value: string; children?: React.ReactNode }) {
+  return (
+    <div>
+      <dt style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{label}</dt>
+      <dd style={{ margin: '2px 0 0', fontSize: '20px', fontWeight: 700, letterSpacing: '-0.01em' }}>
+        {value}
+        <span style={{ display: 'block', fontSize: '13px', fontWeight: 600, letterSpacing: 0 }}>{children}</span>
+      </dd>
+    </div>
+  );
+}
+
+export function SummaryCard({ snapshot, selectedAccount }: { snapshot: PortfolioSnapshot; selectedAccount: AccountFilter }) {
+  const sectors = coloredSectors(snapshot.sectorWeights);
+  return (
+    <Section id="summary" meta={selectedAccount === 'all' ? 'All accounts' : selectedAccount}>
+      <div style={{ padding: '0 20px 20px' }}>
+        <dl style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '16px 36px', margin: 0 }}>
+          <div style={{ flex: '1 1 260px' }}>
+            <dt style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Total value</dt>
+            <dd style={{ margin: 0, fontSize: 'clamp(32px, 4vw, 42px)', lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtUsd(snapshot.totalValue)}</dd>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 32px' }}>
+            <Change label="Today" value={snapshot.dayPnL} pct={snapshot.dayPnLPct} />
+            <Stat label="Invested (ex. cash)" value={snapshot.investedCost !== null ? fmtUsd(snapshot.investedCost) : '—'} />
+            <Change label="Return on invested" value={snapshot.investedPnL} pct={snapshot.investedPnLPct} />
+          </div>
+        </dl>
+        <div aria-hidden="true" style={{ display: 'flex', gap: '3px', height: '18px', margin: '18px 0 10px' }}>
+          {sectors.map(s => <div key={s.sector} style={{ flex: `${s.weightPct} 0 4px`, borderRadius: '5px', background: s.color }} />)}
+        </div>
+        <ul aria-label="Sector weights" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', margin: 0, padding: 0, listStyle: 'none', fontSize: '13px' }}>
+          {sectors.map(s => (
+            <li key={s.sector} style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+              <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: s.color }} />
+              {s.sector} <span style={{ color: 'var(--text-dim)' }}>{s.weightPct.toFixed(1)}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Section>
+  );
+}

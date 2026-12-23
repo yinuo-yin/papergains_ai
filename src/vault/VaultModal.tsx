@@ -7,30 +7,22 @@ import type { BundleSummary } from '../storage/vaultBundle';
 import { syncStatus, type StatusTone } from './syncStatus';
 import { isOwner, MAX_LABEL_LENGTH, listInvites, listMembers, createInvite, revokeInvite, removeMember, type InviteRow, type MemberRow } from '../services/cloudVault';
 import { MAX_SEATS, formatCode, generateCode, hashCode, normalizeCode, seatSummary, CODE_LENGTH } from './inviteCode';
+import { Modal } from '../components/ui/Modal';
+import { Icon } from '../components/ui/Icon';
 
 // ── shared styles ─────────────────────────────────────────────────────────────
 
-const input: CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '6px', padding: '8px 12px', fontSize: '0.82rem', color: 'var(--text-bright)', outline: 'none', fontFamily: 'var(--font-mono)' };
-const label: CSSProperties = { fontSize: '0.68rem', color: 'var(--text-dim)', letterSpacing: '0.06em', textTransform: 'uppercase', display: 'block', margin: '12px 0 6px' };
-const note: CSSProperties = { margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-dim)', lineHeight: 1.6 };
-const sectionTitle: CSSProperties = { margin: '0 0 6px', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-bright)' };
+const note: CSSProperties = { margin: '0 0 12px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.6 };
+const sectionTitle: CSSProperties = { margin: '0 0 6px', fontSize: '14px', fontWeight: 600, color: 'var(--text-bright)' };
 
 function Btn({ children, onClick, primary, danger, disabled }: { children: ReactNode; onClick: () => void; primary?: boolean; danger?: boolean; disabled?: boolean }) {
-  const bg = primary ? 'var(--accent)' : danger ? 'var(--loss)' : 'transparent';
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      style={{ background: bg, color: primary || danger ? '#fff' : 'var(--text)', border: primary || danger ? 'none' : '1px solid var(--border)', borderRadius: '8px', padding: '8px 16px', fontSize: '0.82rem', fontWeight: 500, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.45 : 1 }}
-    >
-      {children}
-    </button>
-  );
+  const look = primary ? 'btn btn-primary' : danger ? 'btn btn-danger' : 'btn';
+  return <button className={look} onClick={onClick} disabled={disabled}>{children}</button>;
 }
 
 function ErrorLine({ text }: { text: string | null }) {
   if (!text) return null;
-  return <p style={{ margin: '8px 0 0', fontSize: '0.78rem', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>⚠ {text}</p>;
+  return <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--loss)' }}>⚠ {text}</p>;
 }
 
 function fmtTime(ts: number | null): string {
@@ -55,10 +47,10 @@ function NewPassphrase({ onChange }: { onChange: (p: string | null) => void }) {
   useEffect(() => { onChange(!tooShort && a.length > 0 && a === b ? a : null); }, [a, b, tooShort, onChange]);
   return (
     <>
-      <label style={label}>Vault passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</label>
-      <input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} style={input} />
-      <label style={label}>Repeat passphrase</label>
-      <input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} style={input} />
+      <label className="field-label mt-3">Vault passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</label>
+      <input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} className="field" />
+      <label className="field-label mt-3">Repeat passphrase</label>
+      <input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} className="field" />
       <ErrorLine text={tooShort ? 'Too short.' : mismatch ? 'Passphrases do not match.' : null} />
     </>
   );
@@ -83,7 +75,7 @@ function InviteCodeSection() {
   return (
     <>
       <p style={note}>Paper Gains accounts are by invitation only. Please ask the owner for an invitation, then enter your code here. You can keep using the demo and local mode without one.</p>
-      <label style={label}>Enter your invitation code</label>
+      <label className="field-label mt-3">Enter your invitation code</label>
       <input
         value={code}
         onChange={e => setCode(e.target.value)}
@@ -91,7 +83,7 @@ function InviteCodeSection() {
         placeholder="XXXX-XXXX-XXXX"
         autoComplete="off"
         autoFocus
-        style={input}
+        className="field"
       />
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
         <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Checking…' : 'Join'}</Btn>
@@ -149,7 +141,7 @@ function OwnerInvites() {
       <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
       <h3 style={sectionTitle}>Invites</h3>
       <p style={note}>{seats.used} of {MAX_SEATS} seats used (you, {rows?.members.length ?? 0} member{rows?.members.length === 1 ? '' : 's'}, {open.length} open invite{open.length === 1 ? '' : 's'}).</p>
-      <input value={label} maxLength={MAX_LABEL_LENGTH} onChange={e => setLabel(e.target.value)} placeholder="Label (optional), e.g. Partner" style={{ ...input, marginBottom: '8px' }} />
+      <input value={label} maxLength={MAX_LABEL_LENGTH} onChange={e => setLabel(e.target.value)} placeholder="Label (optional), e.g. Partner" className="field" style={{ marginBottom: '8px' }} />
       <Btn disabled={!rows || seats.full || busy} onClick={() => { void create(); }}>{busy ? 'Creating…' : 'Create invitation code'}</Btn>
       {seats.full && <p style={{ ...note, marginTop: '8px' }}>All seats are taken. Revoke an open invite or remove a member to make room.</p>}
       {fresh && (
@@ -158,13 +150,13 @@ function OwnerInvites() {
         </p>
       )}
       {open.map(i => (
-        <div key={i.hash} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+        <div key={i.hash} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
           {i.label && <strong>{i.label}</strong>} <code>{i.hash.slice(0, 8)}</code> created {fmtTime(i.createdAt)}
           <Btn onClick={() => run(() => revokeInvite(i.hash))}>Revoke</Btn>
         </div>
       ))}
       {rows?.members.map(m => (
-        <div key={m.uid} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+        <div key={m.uid} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
           Member {labelOf(m) && <strong>{labelOf(m)}</strong>} <code>{m.uid.slice(0, 8)}</code> joined {fmtTime(m.joinedAt)}
           <Btn danger onClick={() => run(() => removeMember(m.uid))}>Remove</Btn>
         </div>
@@ -197,13 +189,13 @@ function SetupSection() {
         <strong> If you lose both the passphrase and the recovery key, the cloud copy cannot be recovered by anyone.</strong>
       </p>
       <NewPassphrase onChange={setPass} />
-      <label style={label}>Recovery key (shown once): save it somewhere safe, like a password manager or paper</label>
+      <label className="field-label mt-3">Recovery key (shown once): save it somewhere safe, like a password manager or paper</label>
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <code style={{ ...input, width: 'auto', flex: 1, userSelect: 'all', fontSize: '0.85rem', letterSpacing: '0.04em' }}>{recoveryKey}</code>
+        <code className="field" style={{ fontFamily: 'var(--font-mono)', width: 'auto', flex: 1, userSelect: 'all', fontSize: '14px' }}>{recoveryKey}</code>
         <Btn onClick={() => { void navigator.clipboard.writeText(recoveryKey); }}>Copy</Btn>
         <Btn onClick={() => downloadText(`Paper Gains recovery key\n\n${recoveryKey}\n\nKeep this private. It unlocks your encrypted vault if you forget your passphrase.\n`, 'papergains-recovery-key.txt')}>Save</Btn>
       </div>
-      <label style={{ display: 'flex', gap: '8px', alignItems: 'center', margin: '14px 0', fontSize: '0.8rem', color: 'var(--text)' }}>
+      <label style={{ display: 'flex', gap: '8px', alignItems: 'center', margin: '14px 0', fontSize: '14px', color: 'var(--text)' }}>
         <input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} />
         I saved my recovery key
       </label>
@@ -248,10 +240,10 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
       {usePasskey && (
         <div style={{ margin: '0 0 8px' }}>
           <Btn primary disabled={busy} onClick={() => { void attempt(() => v.unlockPasskey(remember)); }}>Unlock with passkey</Btn>
-          <p style={{ ...note, margin: '8px 0 0', fontSize: '0.74rem' }}>Or use your passphrase or recovery key.</p>
+          <p style={{ ...note, margin: '8px 0 0', fontSize: '13px' }}>Or use your passphrase or recovery key.</p>
         </div>
       )}
-      <label style={label}>{mode === 'passphrase' ? 'Vault passphrase' : 'Recovery key'}</label>
+      <label className="field-label mt-3">{mode === 'passphrase' ? 'Vault passphrase' : 'Recovery key'}</label>
       <input
         type={mode === 'passphrase' ? 'password' : 'text'}
         autoComplete={mode === 'passphrase' ? 'current-password' : 'off'}
@@ -260,24 +252,24 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
         onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) void go(); }}
         placeholder={mode === 'recovery' ? 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX' : ''}
         autoFocus={!usePasskey}
-        style={input}
+        className="field"
       />
       {mode === 'recovery' && <NewPassphrase onChange={setNewPass} />}
-      <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', margin: '14px 0 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+      <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', margin: '14px 0 0', fontSize: '13px', color: 'var(--text)' }}>
         <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} style={{ marginTop: '3px' }} />
-        <span>Remember this device<br /><span style={{ color: 'var(--text-dim)', fontSize: '0.74rem' }}>Opens this vault without a passphrase next time. Anyone who uses this browser profile can open your data. Only use it on a device that is yours.</span></span>
+        <span>Remember this device<br /><span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>Opens this vault without a passphrase next time. Anyone who uses this browser profile can open your data. Only use it on a device that is yours.</span></span>
       </label>
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
         <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Unlocking…' : 'Unlock'}</Btn>
         <button
           onClick={() => { setMode(m => (m === 'passphrase' ? 'recovery' : 'passphrase')); setSecret(''); setErr(null); }}
-          style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted' }}
+          className="link-btn"
         >
           {mode === 'passphrase' ? 'Forgot passphrase? Use recovery key' : 'Use passphrase instead'}
         </button>
       </div>
       <ErrorLine text={err} />
-      {v.deviceNotice && <p style={{ ...note, margin: '10px 0 0', fontSize: '0.76rem' }}>{v.deviceNotice}</p>}
+      {v.deviceNotice && <p style={{ ...note, margin: '10px 0 0', fontSize: '13px' }}>{v.deviceNotice}</p>}
       <div style={{ display: 'flex', marginTop: '14px' }}><SignOutChoice /></div>
     </>
   );
@@ -286,7 +278,7 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
 function ChooseSection({ cloud, cloudUpdatedAt, local }: { cloud: BundleSummary; cloudUpdatedAt: number; local: BundleSummary }) {
   const v = useVaultController();
   const [busy, setBusy] = useState(false);
-  const box: CSSProperties = { flex: 1, padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text)', lineHeight: 1.6 };
+  const box: CSSProperties = { flex: 1, padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px', color: 'var(--text)', lineHeight: 1.6 };
   async function pick(which: 'cloud' | 'local') {
     setBusy(true);
     try { await v.choose(which); } finally { setBusy(false); }
@@ -314,14 +306,14 @@ function SignOutChoice() {
   const go = (forget: boolean) => { setErr(null); v.signOut(forget).catch(e => setErr(errText(e))); };
   if (!asking) return <Btn onClick={() => setAsking(true)}>Sign out</Btn>;
   return (
-    <div style={{ flexBasis: '100%', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text)' }}>
+    <div style={{ flexBasis: '100%', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px', color: 'var(--text)' }}>
       Sign out of this device. What should happen to the data stored in this browser?
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '10px 0 4px' }}>
         <Btn primary onClick={() => go(false)}>Keep data on this device</Btn>
         <Btn danger onClick={() => go(true)}>Forget (clear local data)</Btn>
         <Btn onClick={() => setAsking(false)}>Cancel</Btn>
       </div>
-      <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>Your encrypted cloud copy is not affected either way. Signing out also forgets this device, so you will unlock again next time.</span>
+      <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Your encrypted cloud copy is not affected either way. Signing out also forgets this device, so you will unlock again next time.</span>
       <ErrorLine text={err} />
     </div>
   );
@@ -342,7 +334,7 @@ function PasskeySection() {
       <h3 style={sectionTitle}>Passkeys</h3>
       <p style={note}>New device? Add a passkey here so next time is one touch. Unlock with a fingerprint or face check instead of typing the passphrase. Your passphrase and recovery key keep working. Passkeys work on this web address only.</p>
       {v.passkeys.map(k => (
-        <div key={k.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '0.78rem', color: 'var(--text)' }}>
+        <div key={k.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
           <strong>{k.label}</strong> added {fmtTime(k.createdAt)}
           <Btn disabled={busy} onClick={() => { void run(() => v.removePasskey(k.id)); }}>Remove</Btn>
         </div>
@@ -350,7 +342,7 @@ function PasskeySection() {
       {passkeysAvailable()
         ? (
           <div style={{ display: 'flex', gap: '8px' }}>
-            <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="Name, e.g. My phone" style={input} />
+            <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="Name, e.g. My phone" className="field" />
             <Btn disabled={busy} onClick={() => { void run(async () => { await v.addPasskey(name.trim() || 'Passkey'); setName(''); }); }}>{busy ? 'Waiting…' : 'Add a passkey'}</Btn>
           </div>
         )
@@ -359,7 +351,7 @@ function PasskeySection() {
       {v.deviceRemembered && (
         <p style={{ ...note, marginTop: '12px' }}>
           This device is remembered: the vault opens here without a passphrase.{' '}
-          <button onClick={() => { void v.forgetThisDevice(); }} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 'inherit', textDecoration: 'underline' }}>Forget this device</button>
+          <button onClick={() => { void v.forgetThisDevice(); }} className="link-btn">Forget this device</button>
         </p>
       )}
     </div>
@@ -385,9 +377,9 @@ function SyncedSection({ email }: { email: string | null }) {
       <PasskeySection />
       <div style={{ marginTop: '14px' }}>
         {!confirmDelete
-          ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '0.75rem', cursor: 'pointer', padding: 0 }}>Delete cloud vault…</button>
+          ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '13px', cursor: 'pointer', padding: 0 }}>Delete cloud vault…</button>
           : (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text)' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: 'var(--text)' }}>
               Delete the cloud copy for good? This browser keeps its data.
               <Btn danger onClick={() => run(v.deleteCloudVault)}>Delete</Btn>
               <Btn onClick={() => setConfirmDelete(false)}>Cancel</Btn>
@@ -487,7 +479,7 @@ function BackupSection() {
           </>
         )}
 
-      <label style={label}>Restore from a backup file</label>
+      <label className="field-label mt-3">Restore from a backup file</label>
       <input
         type="file"
         accept=".pgvault,application/json"
@@ -498,19 +490,19 @@ function BackupSection() {
           setFileName(f.name);
           setFileText(await f.text());
         }}
-        style={{ fontSize: '0.78rem', color: 'var(--text)' }}
+        style={{ fontSize: '13px', color: 'var(--text)' }}
       />
       {fileText && !opened && (
         <>
-          <label style={label}>Passphrase or recovery key for {fileName}</label>
+          <label className="field-label mt-3">Passphrase or recovery key for {fileName}</label>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <input type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} style={input} />
+            <input type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} className="field" />
             <Btn disabled={!secret || busy} onClick={() => { void open(); }}>{busy ? 'Opening…' : 'Open'}</Btn>
           </div>
         </>
       )}
       {opened && (
-        <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--text)' }}>
+        <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px', color: 'var(--text)' }}>
           Backup from {fmtTime(opened.savedAt)}: {describe(opened.summary)}.<br />
           Restoring replaces this browser's data{synced ? ' and your cloud vault' : ''}.
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
@@ -520,7 +512,7 @@ function BackupSection() {
         </div>
       )}
       <ErrorLine text={err} />
-      {done && <p style={{ margin: '8px 0 0', fontSize: '0.78rem', color: 'var(--gain)' }}>✓ {done}</p>}
+      {done && <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--gain)' }}>✓ {done}</p>}
     </>
   );
 }
@@ -528,26 +520,15 @@ function BackupSection() {
 // ── modal + header button ────────────────────────────────────────────────────
 
 export function VaultModal({ onClose }: { onClose: () => void }) {
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
   return (
-    <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(30,26,20,0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '24px' }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '14px', width: '100%', maxWidth: '540px', maxHeight: '90vh', overflowY: 'auto', padding: '32px', boxShadow: '0 16px 48px rgba(30,26,20,0.18)', position: 'relative' }}>
-        <button onClick={onClose} aria-label="Close" style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.2rem', cursor: 'pointer', padding: '4px', lineHeight: 1 }}>×</button>
-        <h2 style={{ margin: '0 0 18px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em' }}>Backup and sync</h2>
+    <Modal title="Backup and sync" maxWidth={560} onClose={onClose}>
         <h3 style={sectionTitle}>Encrypted cloud vault</h3>
         <CloudSection />
         <InvitesSection />
         <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
         <h3 style={sectionTitle}>Backup file</h3>
         <BackupSection />
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -560,52 +541,46 @@ function useNow(everyMs = 30_000): number {
   return now;
 }
 
-const TONE_COLOR: Record<StatusTone, string> = { ok: '#4ADE80', busy: '#FBBF24', warn: '#F87171', off: 'rgba(148,163,184,0.6)' };
+const TONE_COLOR: Record<StatusTone, string> = { ok: '#3FA34D', busy: '#D99A00', warn: 'var(--loss)', off: '#98A1A8' };
 
-/** Dashboard header pill: sync status, plus a visible Sign in button for signed-out visitors. */
+/** Dashboard header: a Sign in button for signed-out visitors, and the sync status when it needs attention. */
 export function HeaderSyncStatus() {
   const v = useVaultController();
   const now = useNow();
   const status = syncStatus(v.phase, v.sync, now);
-  if (!status) return null;
-  const pill: CSSProperties = { display: 'flex', alignItems: 'center', gap: '7px', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', padding: '4px 12px', borderRadius: '20px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-dim)', cursor: 'pointer' };
   return (
     <>
-      <button onClick={v.showModal} title="Backup and sync" style={pill}>
-        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: TONE_COLOR[status.tone] }} />
-        {status.text}
-      </button>
-      {(v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user)) && (
-        <button
-          onClick={() => { void v.signIn(); }}
-          style={{ fontSize: '0.78rem', fontWeight: 500, padding: '6px 14px', borderRadius: '20px', border: '1px solid var(--accent)', background: 'transparent', color: 'var(--accent)', cursor: 'pointer' }}
-        >
-          Sign in
+      {status?.tone === 'warn' && (
+        <button onClick={v.showModal} title="Backup and sync" className="btn">
+          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: TONE_COLOR.warn }} />
+          {status.text}
         </button>
+      )}
+      {(v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user)) && (
+        <button onClick={() => { void v.signIn(); }} className="btn">Sign in</button>
       )}
     </>
   );
 }
 
-/** Sidebar footer row: sync status, opens the Backup & sync modal. */
-export function SidebarVaultItem() {
+/** Menu row: sync status, opens the Backup and sync window. */
+export function SidebarVaultItem({ expanded }: { expanded: boolean }) {
   const v = useVaultController();
   const now = useNow();
   const status = syncStatus(v.phase, v.sync, now);
   const text = status?.text ?? 'Backup file only';
-  const dot = status ? TONE_COLOR[status.tone] : 'rgba(232,228,218,0.35)';
   return (
-    <button
-      onClick={v.showModal}
-      style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '0 0 6px', padding: '9px 10px', borderRadius: '8px', border: '1px solid rgba(232,228,218,0.12)', background: 'rgba(232,228,218,0.04)', cursor: 'pointer', textAlign: 'left', width: '100%' }}
-    >
-      <span style={{ fontSize: '1rem', color: '#E8E4DA' }}>☁</span>
-      <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
-        <span style={{ fontSize: '0.75rem', color: '#E8E4DA' }}>Backup &amp; sync</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.66rem', color: 'rgba(232,228,218,0.55)', fontFamily: 'var(--font-mono)' }}>
-          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: dot }} />{text}
-        </span>
+    <button onClick={v.showModal} className="nav-item quiet" aria-label={`Backup and sync: ${text}`} title={`Backup and sync: ${text}`}>
+      <span style={{ position: 'relative', display: 'flex' }}>
+        <Icon name="cloud" />
+        <span style={{ position: 'absolute', right: '-3px', bottom: '-2px', width: '9px', height: '9px', borderRadius: '50%', border: '1.5px solid var(--bg-subtle)', background: TONE_COLOR[status?.tone ?? 'off'] }} />
       </span>
+      {expanded && (
+        <span style={{ minWidth: 0 }}>
+          Backup and sync
+          <span style={{ display: 'block', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
+        </span>
+      )}
     </button>
   );
 }
@@ -617,24 +592,24 @@ export function RestoreFromCloudCard() {
   const signedOut = v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user);
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '0.72rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '13px' }}>
         <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />already use Paper Gains?<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
       </div>
       <button
         onClick={() => { if (signedOut) void v.signIn(); else v.showModal(); }}
-        style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%', maxWidth: '420px', padding: '18px 20px', borderRadius: '12px', border: '1.5px solid var(--accent)', background: 'var(--accent-dim)', cursor: 'pointer', textAlign: 'left' }}
+        style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%', maxWidth: '420px', padding: '18px 20px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--bg-subtle)', cursor: 'pointer', textAlign: 'left' }}
       >
-        <span style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--accent)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}>☁</span>
+        <span style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--accent-dim)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}><Icon name="cloud" size={22} /></span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1 }}>
           <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>{signedOut ? 'Sign in with Google' : 'Restore from cloud'}</span>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.45 }}>
+          <span style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.45 }}>
             {cloudOn ? 'Then enter your vault passphrase and your data loads.' : 'Open an encrypted backup file.'}
           </span>
         </span>
         <span style={{ color: 'var(--accent)', fontSize: '1.1rem' }}>→</span>
       </button>
       {cloudOn && (
-        <button onClick={v.showModal} style={{ marginTop: '10px', background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline', textDecorationStyle: 'dotted' }}>
+        <button onClick={v.showModal} className="link-btn" style={{ marginTop: '10px' }}>
           or restore from a backup file
         </button>
       )}

@@ -30,12 +30,13 @@ export const CACHE_KEYS = [
   'pg:me:earnings',
   'pg:me:earnings-v2',
   'pg:me:watch-data',      // prices for watched tickers
-  'pg:draft:manual-entry', // half-typed Quick entry holding
+  'pg:draft:manual-entry', // half-typed manual entry holding
 ] as const;
 
 /** Device-only keys: never synced or backed up, cleared when this browser's data is forgotten. */
 export const DEVICE_KEYS = [
   'pg:buddy-ack',          // version of the buddy privacy notice accepted on this device
+  'pg:layout',             // open, collapsed and hidden sections
 ] as const;
 
 export interface VaultBundle {

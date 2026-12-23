@@ -2,11 +2,11 @@ import type { AnalystTrend } from '../../types';
 import { analystTotal, consensusScore, consensusLabel } from '../../engine/earnings';
 
 const SEGMENTS: { key: keyof Omit<AnalystTrend, 'period'>; label: string; color: string }[] = [
-  { key: 'strongBuy',  label: 'Strong buy',  color: '#0F5C3A' },
-  { key: 'buy',        label: 'Buy',         color: '#3E9A6B' },
-  { key: 'hold',       label: 'Hold',        color: '#C9BFA8' },
-  { key: 'sell',       label: 'Sell',        color: '#D9785F' },
-  { key: 'strongSell', label: 'Strong sell', color: '#B83225' },
+  { key: 'strongBuy',  label: 'Strong buy',  color: '#235E17' },
+  { key: 'buy',        label: 'Buy',         color: '#6DB33A' },
+  { key: 'hold',       label: 'Hold',        color: '#C3CAC6' },
+  { key: 'sell',       label: 'Sell',        color: '#E58A7D' },
+  { key: 'strongSell', label: 'Strong sell', color: '#C2392B' },
 ];
 
 function monthLabel(period: string): string {
@@ -17,7 +17,7 @@ function monthLabel(period: string): string {
 /** Stacked bar of analyst ratings: this month vs ~3 months ago. */
 export function AnalystMix({ trends }: { trends: AnalystTrend[] }) {
   if (trends.length === 0) {
-    return <p style={{ fontSize: '0.75rem', color: 'var(--text-dim)', margin: 0 }}>No analyst ratings available.</p>;
+    return <p style={{ fontSize: '13px', color: 'var(--text-dim)', margin: 0 }}>No analyst ratings available.</p>;
   }
   const rows = [trends[0], trends[3] ?? trends[trends.length - 1]].filter(
     (t, i, arr) => arr.findIndex(x => x.period === t.period) === i,
@@ -30,9 +30,9 @@ export function AnalystMix({ trends }: { trends: AnalystTrend[] }) {
         const score = consensusScore(t);
         return (
           <div key={t.period}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--text-dim)', marginBottom: '3px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12.5px', color: 'var(--text-dim)', marginBottom: '3px' }}>
               <span>{monthLabel(t.period)} · {total} analysts</span>
-              <span className="num" style={{ fontSize: '0.7rem', color: 'var(--text)' }}>
+              <span style={{ fontSize: '12.5px', color: 'var(--text)' }}>
                 {consensusLabel(score)}{score != null ? ` (${score.toFixed(2)})` : ''}
               </span>
             </div>
@@ -44,7 +44,7 @@ export function AnalystMix({ trends }: { trends: AnalystTrend[] }) {
           </div>
         );
       })}
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '0.62rem', color: 'var(--text-dim)' }}>
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--text-dim)' }}>
         {SEGMENTS.map(s => (
           <span key={s.key}>
             <span style={{ display: 'inline-block', width: 8, height: 8, background: s.color, borderRadius: 2, marginRight: 3, verticalAlign: 'middle' }} />
@@ -52,7 +52,7 @@ export function AnalystMix({ trends }: { trends: AnalystTrend[] }) {
           </span>
         ))}
       </div>
-      <p style={{ fontSize: '0.62rem', color: 'var(--text-dim)', margin: 0 }}>
+      <p style={{ fontSize: '12px', color: 'var(--text-dim)', margin: 0 }}>
         Score is the average rating, 1 = strong buy to 5 = strong sell.
       </p>
     </div>

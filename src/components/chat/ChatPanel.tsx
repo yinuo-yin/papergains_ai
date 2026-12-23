@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
 import type { Buddy } from '../../hooks/useBuddy';
 import { BuddyPanel } from './BuddyPanel';
+import { Icon } from '../ui/Icon';
+import { PanelTabs } from '../layout/PanelTabs';
 import { OwnAiPrompt, type OwnAiPromptProps } from './OwnAiPrompt';
 
 interface Props extends OwnAiPromptProps {
@@ -10,15 +12,14 @@ interface Props extends OwnAiPromptProps {
   wide: boolean;
   opener: HTMLElement;
   onClose: () => void;
+  /** Set where the decision board shares this panel. */
+  onShowBoard?: () => void;
 }
 
-const CLOSE_BTN: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--text-bright)', cursor: 'pointer', padding: '4px 8px', lineHeight: 1, fontSize: '1.4rem', minWidth: '36px', minHeight: '36px' };
-const NEW_CHAT_BTN: React.CSSProperties = { background: 'var(--bg-elevated)', border: '1px solid var(--accent)', borderRadius: '6px', color: 'var(--accent)', cursor: 'pointer', padding: '6px 12px', fontSize: '0.78rem', fontWeight: 500, minHeight: '36px' };
-
 type View = 'buddy' | 'own';
-const VIEWS: { id: View; label: string }[] = [{ id: 'buddy', label: 'Buddy' }, { id: 'own', label: 'Use your own AI' }];
+const VIEWS: { id: View; label: string }[] = [{ id: 'buddy', label: 'Chat' }, { id: 'own', label: 'Use your own AI' }];
 
-export function ChatPanel({ buddy, wide, opener, onClose, ...portfolio }: Props) {
+export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, ...portfolio }: Props) {
   const { chatSession } = useVaultController();
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -35,7 +36,10 @@ export function ChatPanel({ buddy, wide, opener, onClose, ...portfolio }: Props)
   useEffect(() => {
     const question = openedWide ? panel.current?.querySelector<HTMLElement>('[data-question]') : null;
     (question ?? closeButton.current)?.focus();
-    return () => opener.focus();
+    return () => {
+      // Opened from the board's own tab, which was replaced meanwhile: go to the tab that took its place.
+      (opener.isConnected ? opener : document.querySelector<HTMLElement>('[data-panel-tab]'))?.focus();
+    };
   }, [openedWide, opener]);
 
   useEffect(() => {
@@ -57,33 +61,32 @@ export function ChatPanel({ buddy, wide, opener, onClose, ...portfolio }: Props)
   return (
     <aside
       ref={panel}
-      className="buddy-panel"
+      className={wide ? 'buddy-panel card side-panel' : 'buddy-panel'}
       role={wide ? undefined : 'dialog'}
       aria-modal={wide ? undefined : true}
       aria-label="Chat with the buddy"
-      style={{
-        display: 'flex', flexDirection: 'column', background: 'var(--bg-subtle)',
-        // The sheet sits under the app's modals (zIndex 100+) so they open above it.
-        ...(wide
-          ? { position: 'sticky', top: 0, height: '100vh', width: '360px', flexShrink: 0, borderLeft: '1px solid var(--border)' }
-          : { position: 'fixed', inset: 0, zIndex: 90 }),
-      }}
+      // The sheet sits under the app's pop-ups (zIndex 100+) so they open above it.
+      style={wide ? undefined : { position: 'fixed', inset: 0, zIndex: 90, display: 'flex', flexDirection: 'column', background: 'var(--bg-subtle)' }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
-        <h2 style={{ flex: 1, margin: 0, fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-bright)', letterSpacing: '-0.01em' }}>Investment buddy</h2>
-        {view === 'buddy' && <button onClick={buddy.newChat} style={NEW_CHAT_BTN}>New chat</button>}
-        <button ref={closeButton} onClick={onClose} aria-label="Close chat" style={CLOSE_BTN}>×</button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '12px' }}>
+        {wide && onShowBoard
+          ? <PanelTabs active="buddy" onSelect={onShowBoard} />
+          : <h2 style={{ flex: 1, margin: '0 0 0 4px', fontSize: '16px', fontWeight: 700 }}>Investment buddy</h2>}
+        <button ref={closeButton} onClick={onClose} aria-label="Close chat" className="icon-btn" style={{ minWidth: '36px', minHeight: '36px' }}><Icon name="close" /></button>
       </div>
-      <div role="tablist" aria-label="Chat mode" style={{ display: 'flex', gap: '4px', margin: '10px 16px 0', padding: '3px', background: 'var(--bg-elevated)', border: '1px solid var(--border)', borderRadius: '8px' }}>
-        {VIEWS.map(v => (
-          <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
-            style={{ flex: 1, minHeight: '36px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.82rem', fontWeight: view === v.id ? 600 : 400, background: view === v.id ? 'var(--accent)' : 'transparent', color: view === v.id ? '#fff' : 'var(--text)' }}>
-            {v.label}
-          </button>
-        ))}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '0 16px 10px', borderBottom: '1px solid var(--border)' }}>
+        <div role="tablist" aria-label="Chat mode" style={{ display: 'flex', flex: 1, gap: '16px' }}>
+          {VIEWS.map(v => (
+            <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)}
+              style={{ minHeight: '32px', padding: 0, border: 'none', borderBottom: `2px solid ${view === v.id ? 'var(--accent)' : 'transparent'}`, background: 'none', cursor: 'pointer', fontSize: '13px', fontWeight: 600, color: view === v.id ? 'var(--text-bright)' : 'var(--text-dim)' }}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+        {view === 'buddy' && <button onClick={buddy.newChat} className="btn btn-sm">New chat</button>}
       </div>
       {view === 'own'
-        ? <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '4px 16px 16px' }}><OwnAiPrompt {...portfolio} /></div>
+        ? <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px 16px' }}><OwnAiPrompt {...portfolio} /></div>
         // Keyed so that Forget shows the notice again in an open panel.
         : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings }} buddy={buddy} onEditProfile={portfolio.onEditProfile} />}
     </aside>

@@ -59,7 +59,8 @@ columns as Rose's reviews and the owner's feedback come in.
 - **Watching vs holding (v2.3.0, released 2026-12-21):** tickers on the watchlist get a daily price and
   analysis, clearly marked as watching, apart from what you own. M1 price and 52-week position,
   M2 earnings and signals. Plan: [iterations/v2.3.0.md](iterations/v2.3.0.md).
-- **A batch of small UI polish** in one small iteration, rather than one release each.
+- **Clean new look (v4.0.0, released 2026-12-23):** left menu, decision board beside the holdings,
+  sections that collapse and hide. Plan: [iterations/v4.0.0.md](iterations/v4.0.0.md).
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 

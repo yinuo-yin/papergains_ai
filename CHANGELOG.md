@@ -15,6 +15,25 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-23
+
+### Added
+- Every section on the three pages collapses, and "Customize" hides or shows it. The left menu collapses to icons. Choices are remembered on that device only.
+- A "Decision" menu on each stock and ETF row marks it for the board without dragging.
+- A sector bar in the summary card.
+- "Settings" in the left menu holds the display name, Export and Clear all data.
+
+### Changed
+- New look on every screen: white cards on light gray, one font, one button style, larger text with better contrast.
+- Portfolio, Earnings, Analytics and your accounts are now in the left menu.
+- The decision board sits in a side panel beside your holdings and shares it with the buddy. It stays in view while you scroll and can be hidden. Dragging uses the whole row and works while the page is scrolled.
+- On touch screens, use the "Decision" menu instead of dragging.
+- "Recent changes" is a collapsed section at the bottom of the Portfolio page.
+- Sector concentration shows as bars instead of a donut.
+
+### Removed
+- "+ Quick entry" and its Add/Remove shares tab. Use "Record buy/sell" for trades; edit a holding from its row.
+
 ## [3.2.0] - 2026-12-23
 
 ### Added
@@ -194,6 +213,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v4.0.0
 [3.2.0]: docs/iterations/v3.2.0.md
 [3.1.0]: docs/iterations/v3.1.0.md
 [3.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v3.0.0

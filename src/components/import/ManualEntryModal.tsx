@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AssetType, Holding } from '../../types';
+import { Modal } from '../ui/Modal';
 
 interface Props {
   existingAccounts: string[];
@@ -15,44 +16,9 @@ interface PendingHolding {
   assetType: AssetType;
 }
 
-// ── Styles ────────────────────────────────────────────────────────────────────
-
-const INPUT: React.CSSProperties = {
-  background: 'var(--bg-elevated)',
-  border: '1px solid var(--border)',
-  borderRadius: '6px',
-  padding: '7px 10px',
-  fontSize: '0.82rem',
-  color: 'var(--text-bright)',
-  outline: 'none',
-  fontFamily: 'var(--font-mono)',
-  width: '100%',
-  boxSizing: 'border-box',
-};
-
-const BTN_PRIMARY: React.CSSProperties = {
-  background: 'var(--accent)',
-  color: '#fff',
-  border: 'none',
-  borderRadius: '8px',
-  padding: '10px 20px',
-  fontSize: '0.875rem',
-  fontWeight: 500,
-  cursor: 'pointer',
-  letterSpacing: '-0.01em',
-};
-
-const BTN_GHOST: React.CSSProperties = {
-  background: 'transparent',
-  color: 'var(--text-dim)',
-  border: '1px solid var(--border)',
-  borderRadius: '8px',
-  padding: '10px 20px',
-  fontSize: '0.875rem',
-  cursor: 'pointer',
-};
-
 // ── Component ─────────────────────────────────────────────────────────────────
+
+const STEP_TITLES = { name: 'Add account manually', 'confirm-overwrite': 'Account already exists', holdings: 'Add holdings' };
 
 const DRAFT_KEY = 'pg:draft:manual-entry';
 
@@ -87,11 +53,6 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
   const [confirmUid, setConfirmUid] = useState<string | null>(null);
 
   const tickerRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
 
   // Auto-focus ticker input when holdings step is shown
   useEffect(() => {
@@ -167,14 +128,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(30,26,20,0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '24px' }}
-      onClick={e => { if (e.target === e.currentTarget) handleClose(); }}
-    >
-      <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '14px', width: '100%', maxWidth: '560px', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 16px 48px rgba(30,26,20,0.18)', position: 'relative' }}>
-
-        <button onClick={handleClose} style={{ position: 'absolute', top: '16px', right: '16px', background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.2rem', cursor: 'pointer', padding: '4px', lineHeight: 1 }}>×</button>
-
+    <Modal title={STEP_TITLES[step]} maxWidth={580} onClose={handleClose}>
         {step === 'name' && <NameStep
           value={accountName}
           onChange={setAccountName}
@@ -189,18 +143,15 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
         />}
 
         {step === 'holdings' && (
-          <div style={{ padding: '32px' }}>
-            <h2 style={{ margin: '0 0 2px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-              Add holdings
-            </h2>
-            <p style={{ margin: '0 0 24px', fontSize: '0.82rem', color: 'var(--text-dim)' }}>
+          <div>
+            <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)' }}>
               Adding to: <span style={{ color: 'var(--text-bright)', fontWeight: 500 }}>{accountName.trim()}</span>
             </p>
 
             {/* Quick-add row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto auto', gap: '8px', marginBottom: addError ? '6px' : '20px', alignItems: 'end' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: '8px', marginBottom: addError ? '6px' : '20px', alignItems: 'end' }}>
               <div>
-                <label style={{ fontSize: '0.62rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Ticker</label>
+                <label htmlFor="manual-ticker" className="field-label">Ticker</label>
                 <input
                   ref={tickerRef}
                   id="manual-ticker"
@@ -208,11 +159,11 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                   onChange={e => setTicker(e.target.value.toUpperCase())}
                   onKeyDown={e => handleKeyDown(e, 'shares')}
                   placeholder="AAPL"
-                  style={INPUT}
+                  className="field"
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.62rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Shares</label>
+                <label htmlFor="manual-shares" className="field-label">Shares</label>
                 <input
                   id="manual-shares"
                   value={shares}
@@ -220,11 +171,11 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                   onKeyDown={e => handleKeyDown(e, 'cost')}
                   placeholder="10"
                   inputMode="decimal"
-                  style={INPUT}
+                  className="field"
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.62rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Avg cost <span style={{ opacity: 0.5 }}>(opt.)</span></label>
+                <label htmlFor="manual-cost" className="field-label">Avg cost <span style={{ opacity: 0.5 }}>(opt.)</span></label>
                 <input
                   id="manual-cost"
                   value={cost}
@@ -232,34 +183,32 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                   onKeyDown={e => handleKeyDown(e, 'add')}
                   placeholder="$150.00"
                   inputMode="decimal"
-                  style={INPUT}
+                  className="field"
                 />
               </div>
               <div>
-                <label style={{ fontSize: '0.62rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>Type</label>
+                <label htmlFor="manual-type" className="field-label">Type</label>
                 <select
+                  id="manual-type"
                   value={assetType}
                   onChange={e => setAssetType(e.target.value as AssetType)}
-                  style={{ ...INPUT, cursor: 'pointer' }}
+                  className="field" style={{ cursor: 'pointer' }}
                 >
                   <option value="stock">Stock</option>
                   <option value="etf">ETF</option>
                   <option value="cash">Cash</option>
                 </select>
               </div>
-              <div style={{ paddingBottom: '1px' }}>
-                <label style={{ fontSize: '0.62rem', color: 'transparent', display: 'block', marginBottom: '4px' }}>_</label>
                 <button
                   onClick={addHolding}
-                  style={{ ...BTN_PRIMARY, padding: '7px 16px', whiteSpace: 'nowrap' }}
+                  className="btn btn-primary"
                 >
                   + Add
                 </button>
-              </div>
             </div>
 
             {addError && (
-              <p style={{ margin: '0 0 16px', fontSize: '0.75rem', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>
+              <p style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--loss)' }}>
                 {addError}
               </p>
             )}
@@ -270,11 +219,11 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                 {pending.map((p, i) => (
                   <div key={p.uid}>
                     {confirmUid === p.uid ? (
-                      <div style={{ padding: '10px 16px', background: 'rgba(184,50,37,0.06)', borderBottom: i < pending.length - 1 ? '1px solid var(--border-faint)' : 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--loss)' }}>Remove {p.ticker}?</span>
+                      <div style={{ padding: '10px 16px', background: 'var(--loss-dim)', borderBottom: i < pending.length - 1 ? '1px solid var(--border-faint)' : 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                        <span style={{ fontSize: '13px', color: 'var(--loss)' }}>Remove {p.ticker}?</span>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                          <button onClick={() => { setPending(prev => prev.filter(h => h.uid !== p.uid)); setConfirmUid(null); }} style={{ fontSize: '0.72rem', padding: '3px 10px', background: 'rgba(184,50,37,0.15)', border: '1px solid rgba(184,50,37,0.3)', borderRadius: '4px', color: 'var(--loss)', cursor: 'pointer' }}>Remove</button>
-                          <button onClick={() => setConfirmUid(null)} style={{ fontSize: '0.72rem', padding: '3px 10px', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--text-dim)', cursor: 'pointer' }}>Cancel</button>
+                          <button onClick={() => { setPending(prev => prev.filter(h => h.uid !== p.uid)); setConfirmUid(null); }} className="btn btn-sm">Remove</button>
+                          <button onClick={() => setConfirmUid(null)} className="btn btn-sm">Cancel</button>
                         </div>
                       </div>
                     ) : (
@@ -283,40 +232,39 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                         onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-elevated)')}
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       >
-                        <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 500, fontSize: '0.85rem', color: 'var(--text-bright)' }}>{p.ticker}</span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-dim)' }}>{p.shares.toLocaleString()} shares</span>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-dim)' }}>{p.costBasis !== undefined ? `$${p.costBasis.toFixed(2)} avg` : 'no cost'}</span>
-                        <span style={{ fontSize: '0.62rem', padding: '1px 6px', borderRadius: '3px', background: 'var(--bg-elevated)', color: 'var(--text-dim)', border: '1px solid var(--border)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{p.assetType}</span>
-                        <button onClick={() => setConfirmUid(p.uid)} style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '0.9rem', cursor: 'pointer', padding: '2px 4px', lineHeight: 1 }} title="Remove">×</button>
+                        <span style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-bright)' }}>{p.ticker}</span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{p.shares.toLocaleString()} shares</span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{p.costBasis !== undefined ? `$${p.costBasis.toFixed(2)} avg` : 'no cost'}</span>
+                        <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--bg-elevated)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>{p.assetType}</span>
+                        <button onClick={() => setConfirmUid(p.uid)} className="icon-btn" aria-label={`Remove ${p.ticker}`}>×</button>
                       </div>
                     )}
                   </div>
                 ))}
               </div>
             ) : (
-              <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '0.82rem', border: '1px dashed var(--border)', borderRadius: '8px', marginBottom: '20px' }}>
+              <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-dim)', fontSize: '14px', border: '1px dashed var(--border)', borderRadius: '8px', marginBottom: '20px' }}>
                 No holdings yet — add one above.
               </div>
             )}
 
-            <p style={{ margin: '0 0 4px', fontSize: '0.72rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
+            <p style={{ margin: '0 0 4px', fontSize: '13px', color: 'var(--text-dim)' }}>
               {pending.length} holding{pending.length !== 1 ? 's' : ''} · prices update after ↻ Refresh
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px' }}>
-              <button onClick={() => setStep('name')} style={BTN_GHOST}>← Back</button>
+              <button onClick={() => setStep('name')} className="btn">← Back</button>
               <button
                 onClick={handleConfirm}
                 disabled={pending.length === 0}
-                style={{ ...BTN_PRIMARY, opacity: pending.length > 0 ? 1 : 0.45, cursor: pending.length > 0 ? 'pointer' : 'not-allowed' }}
+                className="btn btn-primary"
               >
                 Add to portfolio →
               </button>
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -329,30 +277,28 @@ function NameStep({ value, onChange, onNext, onCancel }: {
   onCancel: () => void;
 }) {
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        Add account manually
-      </h2>
-      <p style={{ margin: '0 0 24px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+    <div>
+      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
         Give this account a name — you'll type in the holdings on the next step.
       </p>
-      <label style={{ fontSize: '0.68rem', color: 'var(--text-dim)', letterSpacing: '0.06em', textTransform: 'uppercase', display: 'block', marginBottom: '6px' }}>
+      <label htmlFor="manual-account" className="field-label">
         Account name
       </label>
       <input
+        id="manual-account"
         autoFocus
         value={value}
         onChange={e => onChange(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && value.trim()) onNext(); }}
         placeholder="e.g. Robinhood, WealthSimple, TD Ameritrade"
-        style={{ ...INPUT, marginBottom: '28px', fontFamily: 'var(--font-body)' }}
+        className="field" style={{ marginBottom: '28px' }}
       />
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onCancel} style={BTN_GHOST}>Cancel</button>
+        <button onClick={onCancel} className="btn">Cancel</button>
         <button
           onClick={onNext}
           disabled={!value.trim()}
-          style={{ ...BTN_PRIMARY, opacity: value.trim() ? 1 : 0.45, cursor: value.trim() ? 'pointer' : 'not-allowed' }}
+          className="btn btn-primary"
         >
           Next →
         </button>
@@ -365,18 +311,15 @@ function NameStep({ value, onChange, onNext, onCancel }: {
 
 function OverwriteStep({ name, onConfirm, onBack }: { name: string; onConfirm: () => void; onBack: () => void }) {
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 8px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        Account already exists
-      </h2>
-      <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--loss-dim)', border: '1px solid rgba(184,50,37,0.2)', borderRadius: '8px' }}>
-        <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text)', lineHeight: 1.5 }}>
+    <div>
+      <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--loss-dim)', border: '1px solid var(--loss-dim)', borderRadius: '8px' }}>
+        <p style={{ margin: 0, fontSize: '14px', color: 'var(--text)', lineHeight: 1.5 }}>
           <strong>{name}</strong> already has holdings. Continuing will replace them with what you enter next.
         </p>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} style={BTN_GHOST}>← Back</button>
-        <button onClick={onConfirm} style={{ ...BTN_PRIMARY, background: 'var(--loss)' }}>
+        <button onClick={onBack} className="btn">← Back</button>
+        <button onClick={onConfirm} className="btn btn-danger">
           Replace existing →
         </button>
       </div>

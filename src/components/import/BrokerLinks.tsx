@@ -8,7 +8,7 @@ const BROKERS = [
 export function BrokerLinks() {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-      <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Open your broker:</span>
+      <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Open your broker:</span>
       {BROKERS.map((b, i) => (
         <span key={b.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <a
@@ -16,10 +16,9 @@ export function BrokerLinks() {
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              fontSize: '0.72rem',
+              fontSize: '13px',
               color: 'var(--accent)',
               textDecoration: 'none',
-              fontFamily: 'var(--font-mono)',
             }}
             onMouseEnter={e => ((e.target as HTMLElement).style.textDecoration = 'underline')}
             onMouseLeave={e => ((e.target as HTMLElement).style.textDecoration = 'none')}
@@ -27,7 +26,7 @@ export function BrokerLinks() {
             {b.name} ↗
           </a>
           {i < BROKERS.length - 1 && (
-            <span style={{ color: 'var(--border)', fontSize: '0.65rem' }}>·</span>
+            <span style={{ color: 'var(--border)', fontSize: '12px' }}>·</span>
           )}
         </span>
       ))}

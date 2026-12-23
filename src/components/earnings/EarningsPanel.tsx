@@ -6,6 +6,9 @@ import {
 } from '../../engine/earnings';
 import { EpsHistoryChart } from './EpsHistoryChart';
 import { AnalystMix } from './AnalystMix';
+import { Icon } from '../ui/Icon';
+import { Section } from '../ui/Section';
+import { decisionFor } from '../watchlist/decisions';
 
 /** Watched tickers (not held): their own earnings queue, shown in a separate section. */
 export interface WatchEarningsView {
@@ -33,20 +36,6 @@ interface Props {
   onRefresh: (force?: boolean) => void;
   onRetry: () => void;
 }
-
-const BUCKET_TAG: Partial<Record<HoldingBucket, { label: string; color: string }>> = {
-  'dip-buy':    { label: 'dip-buy',    color: '#0D8068' },
-  'add':        { label: 'add',        color: '#1A7A46' },
-  'exit-watch': { label: 'exit watch', color: '#B7791F' },
-};
-
-const TH: React.CSSProperties = {
-  fontSize: '0.6rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase',
-  fontWeight: 400, padding: '8px 12px', textAlign: 'right', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap',
-};
-const TD: React.CSSProperties = {
-  padding: '9px 12px', borderBottom: '1px solid var(--border-faint)', textAlign: 'right', verticalAlign: 'middle',
-};
 
 function formatDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -77,34 +66,32 @@ export function EarningsPanel({
 
   return (
     <>
-    <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
-      {/* Header */}
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-        <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-          Earnings & consensus · {tickers.length} stocks
-          {soonCount > 0 && <span style={{ marginLeft: '8px', color: '#B7791F' }}>· {soonCount} reporting within {earningsWindowDays}d</span>}
+    <Section
+      id="earnings"
+      meta={<>
+        {tickers.length} stocks
+        {soonCount > 0 && <span style={{ color: 'var(--warn)', fontWeight: 600 }}> · {soonCount} reporting within {earningsWindowDays}d</span>}
+      </>}
+      actions={<>
+        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
+          {progress ? `Loading ${progress.done}/${progress.total}…` : lastUpdated ? `Updated ${timeAgo(lastUpdated)}` : ''}
         </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '0.68rem', color: 'var(--text-dim)' }}>
-            {progress ? `Loading ${progress.done}/${progress.total}…` : lastUpdated ? `Updated ${timeAgo(lastUpdated)}` : ''}
-          </span>
-          <button
-            onClick={e => onRefresh(e.shiftKey)}
-            disabled={loading || !hasApiKey}
-            title={hasApiKey ? 'Fetch anything out of date (Shift-click to re-fetch everything)' : 'Add a Finnhub key first'}
-            style={{ fontSize: '0.72rem', color: 'var(--accent)', background: 'transparent', border: '1px solid var(--border)', borderRadius: '4px', padding: '4px 10px', cursor: loading || !hasApiKey ? 'default' : 'pointer', opacity: loading || !hasApiKey ? 0.5 : 1 }}
-          >
-            ↻ Refresh
-          </button>
-        </div>
-      </div>
-
+        <button
+          onClick={e => onRefresh(e.shiftKey)}
+          disabled={loading || !hasApiKey}
+          title={hasApiKey ? 'Fetch anything out of date (Shift-click to re-fetch everything)' : 'Add a Finnhub key first'}
+          className="btn btn-sm"
+        >
+          <Icon name="refresh" size={14} />Refresh
+        </button>
+      </>}
+    >
       {error && (
-        <div style={{ padding: '8px 16px', fontSize: '0.75rem', color: 'var(--loss)', background: 'var(--loss-dim)', borderBottom: '1px solid var(--border)' }}>
+        <div style={{ padding: '10px 20px', fontSize: '13px', color: 'var(--loss)', background: 'var(--loss-dim)', borderBottom: '1px solid var(--border)' }}>
           {error}
           <button
             onClick={onRetry}
-            style={{ marginLeft: '10px', fontSize: '0.7rem', color: 'inherit', background: 'transparent', border: '1px solid currentColor', borderRadius: '4px', cursor: 'pointer', padding: '1px 8px' }}
+            className="btn btn-sm" style={{ marginLeft: '10px' }}
           >
             Retry
           </button>
@@ -112,12 +99,12 @@ export function EarningsPanel({
       )}
 
       {tickers.length === 0 ? (
-        <p style={{ padding: '20px 16px', margin: 0, fontSize: '0.8rem', color: 'var(--text-dim)' }}>
+        <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
           No individual stocks in this view. ETFs, funds and cash don't report earnings.
         </p>
       ) : !hasAnyData && !loading ? (
-        <p style={{ padding: '20px 16px', margin: 0, fontSize: '0.8rem', color: 'var(--text-dim)' }}>
-          {hasApiKey ? 'No earnings data yet. Use ↻ Refresh to load dates, consensus and EPS history.' : 'Add your Finnhub API key (↻ Refresh in the header) to load earnings data.'}
+        <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
+          {hasApiKey ? 'No earnings data yet. Use Refresh to load dates, consensus and EPS history.' : 'Add your Finnhub API key (Add quotes key in the header) to load earnings data.'}
         </p>
       ) : (
         <EarningsTable
@@ -130,10 +117,10 @@ export function EarningsPanel({
         />
       )}
 
-      <p style={{ padding: '10px 16px', margin: 0, fontSize: '0.65rem', color: 'var(--text-dim)', borderTop: '1px solid var(--border-faint)' }}>
+      <p style={{ padding: '12px 20px', margin: 0, fontSize: '12px', color: 'var(--text-dim)', borderTop: '1px solid var(--border-faint)' }}>
         Source: Finnhub free tier. Consensus is for the upcoming quarter only; EPS history covers the last 4 quarters. Dates refresh daily, history and ratings weekly.
       </p>
-    </div>
+    </Section>
     {watch.tickers.length > 0 && <WatchingSection watch={watch} buckets={buckets} earningsWindowDays={earningsWindowDays} />}
     </>
   );
@@ -142,21 +129,17 @@ export function EarningsPanel({
 function WatchingSection({ watch, buckets, earningsWindowDays }: { watch: WatchEarningsView; buckets: Record<string, HoldingBucket>; earningsWindowDays: number }) {
   const hasData = watch.tickers.some(t => watch.entries[t]);
   return (
-    <div style={{ marginTop: '16px', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
-        <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-          Watching · {watch.tickers.length} {watch.tickers.length === 1 ? 'ticker' : 'tickers'} · not part of your portfolio
-        </span>
-        <span style={{ fontSize: '0.68rem', color: 'var(--text-dim)' }}>
-          {watch.progress ? `Loading ${watch.progress.done}/${watch.progress.total}…` : ''}
-        </span>
-      </div>
+    <Section
+      id="earnings-watching"
+      meta={`${watch.tickers.length} ${watch.tickers.length === 1 ? 'ticker' : 'tickers'} · not part of your portfolio`}
+      actions={watch.progress && <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Loading {watch.progress.done}/{watch.progress.total}…</span>}
+    >
       {watch.error && (
-        <div style={{ padding: '8px 16px', fontSize: '0.75rem', color: 'var(--loss)', background: 'var(--loss-dim)', borderBottom: '1px solid var(--border)' }}>
+        <div style={{ padding: '10px 20px', fontSize: '13px', color: 'var(--loss)', background: 'var(--loss-dim)', borderBottom: '1px solid var(--border)' }}>
           {watch.error}
           <button
             onClick={watch.onRetry}
-            style={{ marginLeft: '10px', fontSize: '0.7rem', color: 'inherit', background: 'transparent', border: '1px solid currentColor', borderRadius: '4px', cursor: 'pointer', padding: '1px 8px' }}
+            className="btn btn-sm" style={{ marginLeft: '10px' }}
           >
             Retry
           </button>
@@ -171,11 +154,11 @@ function WatchingSection({ watch, buckets, earningsWindowDays }: { watch: WatchE
           earningsWindowDays={earningsWindowDays}
         />
       ) : (
-        <p style={{ padding: '20px 16px', margin: 0, fontSize: '0.8rem', color: 'var(--text-dim)' }}>
+        <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
           {watch.loading ? 'Loading earnings dates for your watched tickers…' : 'No earnings data yet for your watched tickers.'}
         </p>
       )}
-    </div>
+    </Section>
   );
 }
 
@@ -204,25 +187,25 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
   }, [tickers, entries, today]);
 
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem' }}>
+    <div style={{ position: 'relative', overflowX: 'auto' }}>
+      <table className="data-table">
         <thead>
           <tr>
-            <th style={{ ...TH, textAlign: 'left' }}>Ticker</th>
-            {weightOf && <th style={TH}>Weight</th>}
-            <th style={{ ...TH, textAlign: 'left' }}>Next report</th>
-            <th style={TH}>In</th>
-            <th style={TH}>EPS est.</th>
-            <th style={TH}>Revenue est.</th>
-            <th style={TH}>Last 4 qtrs</th>
-            <th style={TH}>Analysts</th>
-            <th style={{ ...TH, width: 24 }} />
+            <th className="left">Ticker</th>
+            {weightOf && <th>Weight</th>}
+            <th className="left">Next report</th>
+            <th>In</th>
+            <th>EPS est.</th>
+            <th>Revenue est.</th>
+            <th>Last 4 qtrs</th>
+            <th>Analysts</th>
+            <th><span className="sr-only">Details</span></th>
           </tr>
         </thead>
         <tbody>
           {rows.map(({ ticker, e, days }) => {
             const pos = weightOf?.[ticker];
-            const tag = BUCKET_TAG[buckets[ticker]];
+            const tag = buckets[ticker] !== 'hold' && decisionFor(buckets[ticker]);
             const rec = e ? beatRecord(e.history) : null;
             const score = e?.analyst[0] ? consensusScore(e.analyst[0]) : null;
             const soon = days != null && days <= earningsWindowDays;
@@ -233,54 +216,58 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                   onClick={() => setExpanded(isOpen ? null : ticker)}
                   style={{ cursor: 'pointer', background: isOpen ? 'var(--bg-elevated)' : 'transparent' }}
                 >
-                  <td style={{ ...TD, textAlign: 'left' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-bright)' }}>{ticker}</span>
+                  <td className="left">
+                    <span style={{ fontWeight: 700, fontSize: '15px' }}>{ticker}</span>
                     {tag && (
-                      <span style={{ marginLeft: 6, fontSize: '0.6rem', padding: '1px 6px', borderRadius: '10px', color: tag.color, border: `1px solid ${tag.color}55`, background: `${tag.color}12` }}>
+                      <span className="chip" style={{ marginLeft: 6, color: tag.color, background: tag.background }}>
                         {tag.label}
                       </span>
                     )}
-                    {nameOf(ticker) && <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginTop: 2 }}>{nameOf(ticker)}</div>}
+                    {nameOf(ticker) && <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginTop: 2 }}>{nameOf(ticker)}</div>}
                   </td>
-                  {weightOf && <td style={TD} className="num">{pos ? `${pos.weightPct.toFixed(1)}%` : '—'}</td>}
-                  <td style={{ ...TD, textAlign: 'left', whiteSpace: 'nowrap' }}>
+                  {weightOf && <td>{pos ? `${pos.weightPct.toFixed(1)}%` : '—'}</td>}
+                  <td className="left" style={{ whiteSpace: 'nowrap' }}>
                     {e?.next ? (
                       <>
                         <span style={{ color: 'var(--text-bright)' }}>{formatDate(e.next.date)}</span>
-                        <span style={{ color: 'var(--text-dim)', fontSize: '0.7rem' }}> · {formatHour(e.next.hour)}</span>
+                        <span style={{ color: 'var(--text-dim)', fontSize: '12.5px' }}> · {formatHour(e.next.hour)}</span>
                       </>
                     ) : (
                       <span style={{ color: 'var(--text-dim)' }}>{e ? 'Not scheduled yet' : '—'}</span>
                     )}
                   </td>
-                  <td style={TD} className="num">
+                  <td>
                     {days == null ? '—' : (
-                      <span style={soon ? { color: '#B7791F', fontWeight: 500 } : undefined}>
+                      <span style={soon ? { color: 'var(--warn)', fontWeight: 500 } : undefined}>
                         {days === 0 ? 'today' : `${days}d`}
                       </span>
                     )}
                   </td>
-                  <td style={TD} className="num">{formatEps(e?.next?.epsEstimate ?? null)}</td>
-                  <td style={TD} className="num">{formatRevenue(e?.next?.revenueEstimate ?? null)}</td>
-                  <td style={TD}>
+                  <td>{formatEps(e?.next?.epsEstimate ?? null)}</td>
+                  <td>{formatRevenue(e?.next?.revenueEstimate ?? null)}</td>
+                  <td>
                     {e && e.history.length > 0 ? <BeatDots history={e.history} /> : <span style={{ color: 'var(--text-dim)' }}>—</span>}
                     {rec && rec.total > 0 && (
-                      <div style={{ fontSize: '0.62rem', color: 'var(--text-dim)', marginTop: 2 }}>{rec.beats}/{rec.total} beats</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: 2 }}>{rec.beats}/{rec.total} beats</div>
                     )}
                   </td>
-                  <td style={{ ...TD, whiteSpace: 'nowrap' }}>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     {score != null ? (
                       <>
                         <span style={{ color: 'var(--text-bright)' }}>{consensusLabel(score)}</span>
-                        <span className="num" style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}> {score.toFixed(1)}</span>
+                        <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}> {score.toFixed(1)}</span>
                       </>
                     ) : <span style={{ color: 'var(--text-dim)' }}>—</span>}
                   </td>
-                  <td style={{ ...TD, color: 'var(--text-dim)', fontSize: '0.7rem' }}>{isOpen ? '▾' : '▸'}</td>
+                  <td>
+                    <button className="icon-btn" aria-expanded={isOpen} aria-label={`Details for ${ticker}`} onClick={ev => { ev.stopPropagation(); setExpanded(isOpen ? null : ticker); }}>
+                      <Icon name="down" size={16} style={{ transform: isOpen ? undefined : 'rotate(-90deg)' }} />
+                    </button>
+                  </td>
                 </tr>
                 {isOpen && e && (
                   <tr>
-                    <td colSpan={weightOf ? 9 : 8} style={{ padding: '16px 20px', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border)' }}>
+                    <td colSpan={weightOf ? 9 : 8} className="left" style={{ padding: '16px 20px', background: 'var(--bg-elevated)' }}>
                       <TickerDetail e={e} />
                     </td>
                   </tr>
@@ -315,7 +302,7 @@ function BeatDots({ history }: { history: TickerEarnings['history'] }) {
 function TickerDetail({ e }: { e: TickerEarnings }) {
   const last = e.last;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1.3fr) minmax(240px, 1fr)', gap: '28px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '28px' }}>
       <div>
         <SectionLabel>EPS: reported vs consensus</SectionLabel>
         <EpsHistoryChart history={e.history.slice(-4)} />
@@ -328,7 +315,7 @@ function TickerDetail({ e }: { e: TickerEarnings }) {
         {last && last.epsActual != null && (
           <div>
             <SectionLabel>Last report · {formatDate(last.date)}</SectionLabel>
-            <table style={{ fontSize: '0.75rem', borderCollapse: 'collapse' }}>
+            <table style={{ fontSize: '13px', borderCollapse: 'collapse' }}>
               <tbody>
                 <ResultRow label="EPS" actual={formatEps(last.epsActual)} est={formatEps(last.epsEstimate)} pct={surprisePct(last.epsActual, last.epsEstimate)} />
                 <ResultRow label="Revenue" actual={formatRevenue(last.revenueActual)} est={formatRevenue(last.revenueEstimate)} pct={surprisePct(last.revenueActual, last.revenueEstimate)} />
@@ -345,16 +332,16 @@ function ResultRow({ label, actual, est, pct }: { label: string; actual: string;
   return (
     <tr>
       <td style={{ padding: '2px 12px 2px 0', color: 'var(--text-dim)' }}>{label}</td>
-      <td className="num" style={{ padding: '2px 8px', fontSize: '0.75rem' }}>{actual}</td>
+      <td style={{ padding: '2px 8px', fontSize: '13px' }}>{actual}</td>
       <td style={{ padding: '2px 8px', color: 'var(--text-dim)' }}>vs {est}</td>
-      <td className="num" style={{ padding: '2px 0', fontSize: '0.75rem', color: pct == null ? 'var(--text-dim)' : pct >= 0 ? 'var(--gain)' : 'var(--loss)' }}>{formatPct(pct)}</td>
+      <td style={{ padding: '2px 0', fontSize: '13px', color: pct == null ? 'var(--text-dim)' : pct >= 0 ? 'var(--gain)' : 'var(--loss)' }}>{formatPct(pct)}</td>
     </tr>
   );
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize: '0.6rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '8px' }}>
+    <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>
       {children}
     </div>
   );
