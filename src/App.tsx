@@ -13,7 +13,7 @@ import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
-import { cashSummary } from './engine/ideas';
+import { cashSummary, ideaHoldings } from './engine/ideas';
 import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -218,6 +218,11 @@ export default function App() {
     return map;
   }, [displayAllSnapshot]);
 
+  const ideas = useMemo(() => {
+    const own = ideaHoldings(holdings);
+    return { ...own, positions: buildSnapshot(own.holdings, quotes).positions };
+  }, [holdings, quotes]);
+
   // ── Empty state ─────────────────────────────────────────────────────────────
 
   if (holdings.length === 0) {
@@ -350,7 +355,7 @@ export default function App() {
                   earnings={earnings.entries}
                   onOpenHealth={openHealthCheck}
                   onOpenSnapshot={setSnapshotTicker}
-                  cashPct={cashSummary(allSnapshot.positions).pct}
+                  cashPct={cashSummary(ideas.positions).pct}
                   onOpenIdeas={() => openAnalytics('ideas')}
                 />
 
@@ -413,11 +418,11 @@ export default function App() {
 
             {activeTab === 'analytics' && analyticsView === 'ideas' && (
               <IdeasView
-                holdings={holdings}
-                positions={allSnapshot.positions}
+                holdings={ideas.holdings}
+                positions={ideas.positions}
                 profile={profile}
                 accounts={accounts}
-                demo={hasDemo}
+                demo={ideas.demo}
                 finnhubKey={finnhubKey}
                 hasMarketData={hasMarketData}
                 watchItems={watchItems}

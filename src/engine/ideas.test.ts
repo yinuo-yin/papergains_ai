@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import { buildSnapshot } from './calc';
-import { beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, isRefreshDue, sectorShares } from './ideas';
+import { beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, ideaHoldings, isRefreshDue, sectorShares } from './ideas';
 
 const h = (ticker: string, value: number, account = 'Taxable', assetType: Holding['assetType'] = 'stock'): Holding =>
   ({ id: `${ticker}-${account}`, ticker, shares: value, lastPrice: 1, account, assetType });
@@ -31,6 +31,15 @@ describe('ideas sums', () => {
     expect(request.cashPct).toBe(20);
     expect(request.holdings).toEqual([{ ticker: 'AAPL', pct: 45 }, { ticker: 'VTI', pct: 32 }, { ticker: 'JNJ', pct: 3 }]);
     expect(request).not.toHaveProperty('profile');
+  });
+});
+
+describe('demo holdings', () => {
+  const demo = { ...h('KO', 10), id: 'seed-ko' };
+
+  it('are left out beside your own, and alone count as the demo', () => {
+    expect(ideaHoldings([...holdings, demo])).toEqual({ demo: false, holdings });
+    expect(ideaHoldings([demo])).toEqual({ demo: true, holdings: [demo] });
   });
 });
 

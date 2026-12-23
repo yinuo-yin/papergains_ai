@@ -1,11 +1,18 @@
 // The sums behind the Ideas view: cash, thin and crowded sectors, what is sent, and when to ask again.
 import type { Holding, Position, UserProfile } from '../types';
 import type { IdeaRequest } from '../../api/_ideas';
+import { isDemoHolding } from '../data/seed';
 import { profileText } from './buddyContext';
 import { FUNDS, LIMITS, SECTORS, healthCheck } from './health';
 
 export const THIN_SECTOR = 5; // percent
 export const IDEAS_CASH_POINT = 1; // percent of cash at which "What stands out" mentions ideas
+
+/** Ideas use your own holdings, leaving any demo rows out; with nothing of your own, it is the demo. */
+export function ideaHoldings(holdings: Holding[]): { demo: boolean; holdings: Holding[] } {
+  const own = holdings.filter(h => !isDemoHolding(h));
+  return own.length ? { demo: false, holdings: own } : { demo: true, holdings };
+}
 
 export interface AccountCash { account: string; value: number; pct: number }
 
