@@ -68,15 +68,17 @@ columns as Rose's reviews and the owner's feedback come in.
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
 ### Next: understand the companies you own
-Not yet approved to build, except v4.3.0.
+Not yet approved to build, except v4.3.0 and v4.4.0.
 
 - **v4.3.0, Understand what you own** (approved 2026-12-23, in progress;
   plan: [iterations/v4.3.0.md](iterations/v4.3.0.md)):
   - Plain-language earnings view: "beat or missed, by how much, and does it matter?"
   - Company snapshot per holding (growth, margins, valuation), explained simply.
   - Portfolio health check: concentration, sector balance, and overlap across accounts.
-- **v4.4.0, Put your dry powder to work:** an Analytics tab with stock ideas based on your profile
-  and holdings, each with its reason, its risk and market data. Ideas to research, not orders.
+- **v4.4.0, Put your dry powder to work** (approved 2026-12-23, in progress;
+  plan: [iterations/v4.4.0.md](iterations/v4.4.0.md)): an Ideas view under Analytics with companies
+  and funds to research for your uninvested cash, based on your holdings (and profile, if you choose),
+  each with its reason, its risk and market data. Ideas to research, not orders.
 - **A dedicated phone layout**, recommended before the app is shared widely (no version yet).
 
 ### Later: stay on top with less effort
