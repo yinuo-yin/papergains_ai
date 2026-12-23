@@ -18,7 +18,7 @@ function waitFor(times: number[], limit: number, windowMs: number, now: number):
   return inWindow.length < limit ? 0 : Math.ceil((inWindow[inWindow.length - limit] + windowMs - now) / 1000);
 }
 
-export function makeChatLimiter(clock: () => number = Date.now) {
+export function makeChatLimiter(clock: () => number = Date.now, limits = CHAT_LIMITS) {
   const asks = new Map<string, number[]>();
   const busy = new Set<string>();
 
@@ -26,7 +26,7 @@ export function makeChatLimiter(clock: () => number = Date.now) {
     const now = clock();
     if (busy.has(uid)) return { ok: false, retryAfterS: BUSY_RETRY_S };
     const times = (asks.get(uid) ?? []).filter(t => now - t < DAY_MS);
-    const retryAfterS = Math.max(waitFor(times, CHAT_LIMITS.perHour, HOUR_MS, now), waitFor(times, CHAT_LIMITS.perDay, DAY_MS, now));
+    const retryAfterS = Math.max(waitFor(times, limits.perHour, HOUR_MS, now), waitFor(times, limits.perDay, DAY_MS, now));
     if (retryAfterS > 0) return { ok: false, retryAfterS };
     if (!asks.has(uid) && asks.size >= MEMBERS_MAX) asks.delete(asks.keys().next().value!);
     asks.set(uid, [...times, now]);

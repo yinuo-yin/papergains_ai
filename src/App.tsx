@@ -62,6 +62,8 @@ export default function App() {
     clearDemo,
     deleteHoldingsByTicker,
     addSharesToHolding,
+    saveTrades,
+    saveScreenshot,
     updateHoldingByTickerAccount,
     editHolding,
     activity,
@@ -317,7 +319,7 @@ export default function App() {
                   actions={<>
                     {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">Show board</button>}
                     <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title="Download all holdings as CSV">Export</button>
-                    <button onClick={() => setShowImport(true)} className="btn btn-sm">Update CSV</button>
+                    <button onClick={() => setShowImport(true)} className="btn btn-sm">Import</button>
                   </>}
                 >
                   <HoldingsTable
@@ -447,6 +449,9 @@ export default function App() {
           onClose={() => setShowImport(false)}
           importAccounts={importAccounts}
           existingAccounts={accounts}
+          holdings={holdings}
+          selectedAccount={selectedAccount}
+          onSaveScreenshot={saveScreenshot}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />
       )}
@@ -464,7 +469,9 @@ export default function App() {
           accounts={accounts}
           initialAccount={pageAccount}
           holdings={holdings}
+          selectedAccount={selectedAccount}
           onTrade={addSharesToHolding}
+          onSaveTrades={saveTrades}
           onClose={() => setShowTrade(false)}
         />
       )}

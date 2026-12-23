@@ -1,0 +1,82 @@
+import { describe, it, expect } from 'vitest';
+import type { Holding } from '../types';
+import { checkTrades, parseTrades, toTrade } from './typedTrades';
+
+const context = {
+  accounts: ['Roth IRA', 'Taxable'],
+  aliases: { 'Old Brokerage': 'Taxable' },
+  selectedAccount: 'all',
+  today: '2026-12-23',
+};
+const parse = (text: string, extra = {}) => parseTrades(text, { ...context, ...extra });
+const one = (text: string, extra = {}) => parse(text, extra).rows[0];
+
+describe('parseTrades', () => {
+  it('reads the three example lines', () => {
+    const { rows, unread } = parse('bought 10 AAPL at 190 in Roth\nsold 5 MSFT @ 410.5 taxable\n\nbuy 3 VTI');
+    expect(unread).toEqual([]);
+    expect(rows.map(toTrade)).toEqual([
+      { ticker: 'AAPL', account: 'Roth IRA', deltaShares: 10, price: 190, date: '2026-12-23' },
+      { ticker: 'MSFT', account: 'Taxable', deltaShares: -5, price: 410.5, date: '2026-12-23' },
+      { ticker: 'VTI', account: '', deltaShares: 3, price: 0, date: '2026-12-23' },
+    ]);
+  });
+
+  it('ignores capitals and reads commas, decimals, $ and share words', () => {
+    const row = one('BOUGHT 1,200.5 shares of brk.b @$1,010.25 IN old brokerage.');
+    expect(toTrade(row)).toMatchObject({ ticker: 'BRK.B', account: 'Taxable', deltaShares: 1200.5, price: 1010.25 });
+  });
+
+  it('uses the current account page, or the only account', () => {
+    expect(one('buy 3 VTI', { selectedAccount: 'Taxable' }).account).toBe('Taxable');
+    expect(one('buy 3 VTI', { accounts: ['Solo'] }).account).toBe('Solo');
+  });
+
+  it('lists unknown and two-way accounts as typed', () => {
+    const accounts = ['Roth IRA', 'Roth 401k'];
+    expect(parse('buy 1 VTI in Roth', { accounts }).unread).toEqual(['buy 1 VTI in Roth']);
+    expect(parse('buy 1 VTI in HSA').unread).toEqual(['buy 1 VTI in HSA']);
+    expect(one('buy 1 VTI in roth ira', { accounts }).account).toBe('Roth IRA');
+  });
+
+  it('does not guess unclear lines', () => {
+    const lines = ['got some AAPL', 'buy AAPL', 'buy 0 AAPL', 'buy 10 AAPL at market', 'buy 1,00 AAPL'];
+    expect(parse(lines.join('\n'))).toEqual({ rows: [], unread: lines });
+  });
+
+  it('does not cut a ticker out of a date with text stuck to it', () => {
+    const lines = ['buy 3 VTI on 12/20th', 'buy 3 VTI on 12/20/2026s'];
+    expect(parseTrades(lines.join('\n'), { accounts: ['Test'], aliases: {}, selectedAccount: 'all' })).toEqual({ rows: [], unread: lines });
+  });
+
+  it('reads dates, taking the latest past day when there is no year', () => {
+    expect(one('buy 1 VTI on 12/20').date).toBe('2026-12-20');
+    expect(one('buy 1 VTI on 12/24 in Roth').date).toBe('2025-12-24');
+    expect(one('buy 1 VTI on 2/29').date).toBe('2024-02-29');
+    expect(one('buy 1 VTI on 1/5/26').date).toBe('2026-01-05');
+    expect(one('buy 1 VTI on 2025-03-04').date).toBe('2025-03-04');
+  });
+
+  it('refuses future and impossible dates', () => {
+    for (const day of ['12/24/2026', '2/30', '13/1', '1/1/1969']) {
+      expect(parse(`buy 1 VTI on ${day}`).rows).toEqual([]);
+    }
+  });
+});
+
+describe('checkTrades', () => {
+  const holdings: Holding[] = [{ id: 'a', ticker: 'AAA', shares: 5, lastPrice: 10, account: 'Taxable', assetType: 'stock' }];
+  const check = (text: string) => checkTrades(parse(text, { selectedAccount: 'Taxable' }).rows, holdings, context.today);
+
+  it('counts earlier rows when selling', () => {
+    expect(check('sell 3 AAA\nsell 3 AAA')).toEqual([null, 'You only hold 2 shares of AAA in Taxable.']);
+    expect(check('buy 1 AAA\nsell 6 AAA')).toEqual([null, null]);
+    expect(check('sell 1 ZZZ')).toEqual(["You don't hold ZZZ in Taxable."]);
+  });
+
+  it('asks for an account and a valid price', () => {
+    const [row] = parse('buy 1 AAA').rows;
+    expect(checkTrades([row], holdings, context.today)).toEqual(['Pick an account.']);
+    expect(checkTrades([{ ...row, account: 'Taxable', price: 'abc' }], holdings, context.today)[0]).toMatch(/price/);
+  });
+});

@@ -5,7 +5,11 @@ import { isPaperGainsCSV, parsePaperGainsCSV } from '../../parsers/papergains';
 import { saveDryPowder } from '../../storage/portfolioStorage';
 import { loadAccountAliases } from '../../storage/accountAliasStorage';
 import { resolveAlias } from '../../engine/accountNames';
+import { useVaultController } from '../../vault/VaultContext';
+import { buddyAccess } from '../../engine/buddyChat';
+import type { ScreenshotHolding } from '../../engine/screenshot';
 import { BrokerLinks } from './BrokerLinks';
+import { ScreenshotImport } from './ScreenshotImport';
 import { Modal } from '../ui/Modal';
 
 interface Props {
@@ -13,9 +17,13 @@ interface Props {
   importAccounts: (imports: { account: string; holdings: Holding[] }[]) => void;
   existingAccounts: string[];
   onManualEntry?: () => void;
+  /** The last three are what the screenshot import needs; absent before the first account. */
+  holdings?: Holding[];
+  selectedAccount?: string;
+  onSaveScreenshot?: (account: string, rows: ScreenshotHolding[]) => void;
 }
 
-type Step = 'upload' | 'select' | 'cash' | 'drypowder-detail' | 'confirm' | 'done';
+type Step = 'upload' | 'select' | 'cash' | 'drypowder-detail' | 'confirm' | 'done' | 'screenshot';
 type DryPowderMode = 'flat' | 'pct';
 type CashChoice = 'keep' | 'exclude' | 'drypowder';
 
@@ -23,7 +31,8 @@ interface ImportSummary { positions: number; accounts: number }
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function ImportModal({ onClose, importAccounts, existingAccounts, onManualEntry }: Props) {
+export function ImportModal({ onClose, importAccounts, existingAccounts, onManualEntry, holdings = [], selectedAccount = 'all', onSaveScreenshot }: Props) {
+  const member = buddyAccess(useVaultController().phase.kind) === 'member';
   const [step, setStep]                 = useState<Step>('upload');
   const [isDragging, setIsDragging]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
@@ -168,6 +177,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
     'drypowder-detail': 'How much cash per account?',
     confirm: 'Confirm update',
     done: 'Imported successfully',
+    screenshot: 'Import from a screenshot',
   }[step];
   const canImport = selectedCount > 0 && parseResult !== null;
 
@@ -186,6 +196,16 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           onFileChange={e => processFile(e.target.files?.[0])}
           onCancel={onClose}
           onManualEntry={onManualEntry}
+          onScreenshot={member && onSaveScreenshot && existingAccounts.length > 0 ? () => setStep('screenshot') : undefined}
+        />}
+
+        {step === 'screenshot' && onSaveScreenshot && <ScreenshotImport
+          accounts={existingAccounts}
+          holdings={holdings}
+          selectedAccount={selectedAccount}
+          onSave={onSaveScreenshot}
+          onBack={() => setStep('upload')}
+          onClose={onClose}
         />}
 
         {step === 'cash' && parseResult && <CashStep
@@ -258,9 +278,10 @@ interface UploadStepProps {
   onFileChange: React.ChangeEventHandler<HTMLInputElement>;
   onCancel: () => void;
   onManualEntry?: () => void;
+  onScreenshot?: () => void;
 }
 
-function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry }: UploadStepProps) {
+function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, onScreenshot }: UploadStepProps) {
   return (
     <div>
       <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
@@ -302,6 +323,10 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
           onChange={onFileChange}
         />
       </div>
+
+      {onScreenshot && (
+        <button onClick={onScreenshot} className="btn" style={{ width: '100%', marginBottom: '20px' }}>Import from a screenshot</button>
+      )}
 
       {/* Error */}
       {error && (

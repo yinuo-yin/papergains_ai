@@ -1,6 +1,8 @@
 import type { Holding } from '../types';
+import { isDemoHolding } from '../data/seed';
+import { describeTrade, type ActivityEntry } from './activity';
 
-const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
+export const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
 
 /**
  * Apply a buy (deltaShares > 0) or sell (< 0) to a holding list. Updates shares, average cost
@@ -37,7 +39,8 @@ export function applyTrade(
     if (newShares <= 0) {
       next = next.filter((_, i) => i !== idx);
     } else {
-      const newCostBasis = deltaShares > 0
+      // A buy with no price says nothing about cost, so the average stays.
+      const newCostBasis = deltaShares > 0 && pricePerShare > 0
         ? ((h.costBasis ?? 0) * h.shares + pricePerShare * deltaShares) / newShares
         : h.costBasis;
       next = next.map((item, i) => i !== idx ? item : {
@@ -61,6 +64,26 @@ export function applyTrade(
   }
 
   return next;
+}
+
+export interface Trade {
+  ticker: string;
+  account: string;
+  deltaShares: number;
+  /** 0 when no price was given. */
+  price: number;
+  date: string;
+}
+
+export function applyTrades(holdings: Holding[], trades: Trade[], newId: () => string): Holding[] {
+  return trades.reduce((hs, t) => applyTrade(hs, t.ticker, t.account, t.deltaShares, t.price, newId()), holdings);
+}
+
+/** One log line per trade, none for demo holdings. Each has its own `at`, so it can be redated alone. */
+export function tradeEntries(holdings: Holding[], trades: Trade[], at: number): ActivityEntry[] {
+  return trades
+    .filter(t => !holdings.some(h => h.ticker.toUpperCase() === t.ticker && h.account === t.account && isDemoHolding(h)))
+    .map((t, i) => ({ at: at + i, text: describeTrade(t.ticker, t.deltaShares, t.price, t.account), date: t.date }));
 }
 
 /** How much the account's cash would change for this trade (0 when cash is not adjusted). */

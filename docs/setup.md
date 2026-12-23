@@ -93,6 +93,8 @@ The buddy (`/api/chat`) needs `ANTHROPIC_API_KEY` and a member check, so set `FI
 4. Optional: add a free `GEMINI_API_KEY` so the owner can test on free Gemini (the "AI (owner only)" picker under the question box). Members never see the picker, and the server refuses Gemini for anyone but the owner. Free-tier chats may be kept and read by Google; the picker shows that warning.
 5. Anthropic doesn't train on API chats and keeps them only for a limited time, which the in-app notice tells members. Members see the notice again once after this change.
 
+Screenshot import (`/api/import-screenshot`) needs nothing more: it uses the same key, model setting and prepaid balance. It allows each member 10 pictures a day, one at a time.
+
 ## Running tests
 
 ```bash

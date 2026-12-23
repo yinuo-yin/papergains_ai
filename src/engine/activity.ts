@@ -23,6 +23,10 @@ export function describeEdit(ticker: string, account: string, shares: number): s
   return `Edited ${ticker.toUpperCase()} in ${account}: now ${num(shares)} shares`;
 }
 
+export function describeAddition(ticker: string, account: string, shares: number): string {
+  return `Added ${ticker.toUpperCase()} to ${account}: ${num(shares)} shares`;
+}
+
 export function describeRemoval(ticker: string, account: string | null): string {
   return `Removed ${ticker.toUpperCase()} from ${account ?? 'all accounts'}`;
 }
@@ -38,6 +42,10 @@ export function describeRename(from: string, to: string): string {
 /** Newest first, oldest dropped past the cap. */
 export function appendActivity(log: ActivityEntry[], entry: ActivityEntry): ActivityEntry[] {
   return [entry, ...log].slice(0, MAX_ACTIVITY);
+}
+
+export function removeActivity(log: ActivityEntry[], entries: ActivityEntry[]): ActivityEntry[] {
+  return log.filter(e => !entries.some(x => x.at === e.at && x.text === e.text));
 }
 
 // Anything earlier is a typo, such as a two-digit year.
