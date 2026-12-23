@@ -193,7 +193,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
   }, [tickers, entries, today]);
 
   return (
-    <div style={{ position: 'relative', overflowX: 'auto' }}>
+    <div style={{ position: 'relative', overflowX: 'auto', containerType: 'inline-size' }}>
       <table className="data-table">
         <thead>
           <tr>
@@ -277,8 +277,11 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                 {isOpen && (
                   <tr>
                     <td colSpan={weightOf ? 10 : 9} className="left" style={{ padding: '16px 20px', background: 'var(--bg-elevated)' }}>
-                      {e && <TickerDetail e={e} />}
-                      <CompanySnapshot key={ticker} ticker={ticker} finnhubKey={finnhubKey} />
+                      {/* Stays as wide as what's visible, so it reads on a phone without scrolling the table sideways. */}
+                      <div style={{ position: 'sticky', left: 20, maxWidth: 'calc(100cqw - 40px)', whiteSpace: 'normal' }}>
+                        {e && <TickerDetail e={e} />}
+                        <CompanySnapshot key={ticker} ticker={ticker} finnhubKey={finnhubKey} />
+                      </div>
                     </td>
                   </tr>
                 )}

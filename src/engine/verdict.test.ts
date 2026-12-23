@@ -24,6 +24,10 @@ describe('earningsVerdict', () => {
     expect(verdict([1, 1]).detail).toContain('Matched the estimate exactly');
   });
 
+  it('never prints a gap of $0.00 for estimates with more than two decimals', () => {
+    expect(verdict([1.44, 1.4353]).detail).toContain('Beat the estimate by less than 1 cent a share (0.3%).');
+  });
+
   it('shows cents only for small or zero estimates, either side of zero', () => {
     expect(verdict([0.09, 0.05]).short).toBe('Beat by 4 cents');
     expect(verdict([0.03, 0]).short).toBe('Beat by 3 cents');

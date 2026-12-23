@@ -23,7 +23,7 @@ export function earningsVerdict(history: EpsQuarter[]): Verdict | null {
   const diff = actual - estimate;
   const cents = Math.abs(diff) * 100;
   const size = pct == null ? null : Math.abs(pct);
-  const dollars = `${formatEps(Math.abs(diff))} a share`;
+  const dollars = `${cents < 0.5 ? 'less than 1 cent' : formatEps(Math.abs(diff))} a share`;
   const percent = size == null ? '' : `${Number(size.toFixed(1))}%`;
   const lostAsExpected = actual < 0 && estimate < 0;
   const comparison = lostAsExpected
