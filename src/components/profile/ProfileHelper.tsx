@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ProfileAnswers } from '../../types';
 import { ANSWER_KEYS, DRAFT_KEYS, MAX_ANSWER, type DraftAnswers, type ProfileDraft } from '../../../api/_profileDraft';
 import { DRAFT_NOTICE, DRAFT_QUESTIONS } from '../../data/profileChoices';
@@ -20,14 +20,24 @@ export function ProfileHelper({ current, onSave }: { current: ProfileAnswers; on
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const close = () => { setOpen(false); setAnswers(NO_ANSWERS); setDraft(null); setError(null); };
+  // Cancel moves this on, so a draft that arrives afterwards is dropped.
+  const request = useRef(0);
+
+  const close = () => { request.current++; setSending(false); setOpen(false); setAnswers(NO_ANSWERS); setDraft(null); setError(null); };
 
   async function send() {
+    const id = ++request.current;
+    const current = () => id === request.current;
     setSending(true);
     setError(null);
-    try { setDraft(await fetchDraft(answers)); }
-    catch (e) { setError(e instanceof DraftError ? e.message : new DraftError('unavailable').message); }
-    finally { setSending(false); }
+    try {
+      const next = await fetchDraft(answers);
+      if (current()) setDraft(next);
+    } catch (e) {
+      if (current()) setError(e instanceof DraftError ? e.message : new DraftError('unavailable').message);
+    } finally {
+      if (current()) setSending(false);
+    }
   }
 
   function save(boxes: ProfileDraft) {
