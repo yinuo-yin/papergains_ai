@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { Holding } from '../../types';
 import { cashChangeForTrade } from '../../engine/trade';
+import { isTradeDate } from '../../engine/activity';
+import { localISODate } from '../../engine/earnings';
 import { INPUT, LABEL } from './formStyles';
 
 interface Props {
   accounts: string[];
+  initialAccount: string;
   holdings: Holding[];
-  onTrade: (ticker: string, account: string, delta: number, price: number) => void;
+  onTrade: (ticker: string, account: string, delta: number, price: number, date: string) => void;
   onClose: () => void;
 }
 
 const usd = (n: number) => `$${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 
-export function TradeModal({ accounts, holdings, onTrade, onClose }: Props) {
+export function TradeModal({ accounts, initialAccount, holdings, onTrade, onClose }: Props) {
   const [side, setSide]       = useState<'buy' | 'sell'>('buy');
   const [ticker, setTicker]   = useState('');
-  const [account, setAccount] = useState(accounts[0] ?? '');
+  const [account, setAccount] = useState(initialAccount);
+  const [date, setDate]       = useState(() => localISODate());
   const [sharesInput, setSharesInput] = useState('');
   const [priceInput, setPriceInput]   = useState('');
   const [error, setError]     = useState<string | null>(null);
@@ -40,7 +44,8 @@ export function TradeModal({ accounts, holdings, onTrade, onClose }: Props) {
       setError(held === 0 ? `You don't hold ${t} in ${account}.` : `You only hold ${held.toLocaleString()} shares of ${t} in ${account}.`);
       return;
     }
-    onTrade(t, account, delta, price);
+    if (!isTradeDate(date)) { setError('Pick a trade date, today or earlier.'); return; }
+    onTrade(t, account, delta, price, date);
     onClose();
   }
 
@@ -79,6 +84,10 @@ export function TradeModal({ accounts, holdings, onTrade, onClose }: Props) {
           <div>
             <label style={LABEL}>Price per share <span style={{ opacity: 0.5 }}>(opt.)</span></label>
             <input value={priceInput} onChange={e => setPriceInput(e.target.value)} placeholder="$180.00" inputMode="decimal" style={INPUT} />
+          </div>
+          <div>
+            <label htmlFor="trade-date" style={LABEL}>Trade date</label>
+            <input id="trade-date" type="date" value={date} max={localISODate()} onChange={e => setDate(e.target.value)} style={INPUT} />
           </div>
         </div>
 

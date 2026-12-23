@@ -1,10 +1,13 @@
 import type { Holding } from '../types';
+import { localISODate } from './earnings';
 
 export const MAX_ACTIVITY = 200;
 
 export interface ActivityEntry {
   at: number;
   text: string;
+  /** Trade day (YYYY-MM-DD, local). Without it the entry shows the day it was recorded. */
+  date?: string;
 }
 
 const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 });
@@ -35,6 +38,21 @@ export function describeRename(from: string, to: string): string {
 /** Newest first, oldest dropped past the cap. */
 export function appendActivity(log: ActivityEntry[], entry: ActivityEntry): ActivityEntry[] {
   return [entry, ...log].slice(0, MAX_ACTIVITY);
+}
+
+/** A full calendar day that is not in the future. */
+export function isTradeDate(date: string, today = localISODate()): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today;
+}
+
+// With a time part the day is read as local; a bare YYYY-MM-DD would be read as UTC.
+export function entryDay({ at, date }: ActivityEntry): Date {
+  return new Date(date ? `${date}T00:00` : at);
+}
+
+/** Only the date changes: `at` and `text` still identify the entry for Undo. */
+export function redateActivity(log: ActivityEntry[], { at, text }: ActivityEntry, date: string): ActivityEntry[] {
+  return log.map(e => (e.at === at && e.text === text ? { ...e, date } : e));
 }
 
 export interface AccountDiff {

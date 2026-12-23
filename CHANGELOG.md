@@ -15,6 +15,13 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- "Record buy/sell" has a "Trade date" field, today by default. Future or empty dates are refused.
+- Tap a date in "Recent changes" to change it. Only the date changes, and the list keeps its order.
+
+### Fixed
+- "Record buy/sell" and "+ Quick entry" start on the account page you are on, not the first account.
+
 ## [3.1.0] - 2026-12-22
 
 ### Added

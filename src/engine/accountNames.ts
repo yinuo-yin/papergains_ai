@@ -30,3 +30,8 @@ export function resolveAlias(name: string, aliases: AccountAliases, accounts: st
   const target = aliases[name];
   return target && accounts.includes(target) ? target : name;
 }
+
+/** The account a new entry starts on: the page you are on, else the first account. */
+export function defaultAccount(selected: string, accounts: string[]): string {
+  return accounts.includes(selected) ? selected : accounts[0] ?? '';
+}

@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { Holding } from '../types';
 import {
-  diffAccount, describeImport,
+  diffAccount, describeImport, isTradeDate, entryDay, redateActivity,
   MAX_ACTIVITY, appendActivity, describeTrade, describeEdit, describeRemoval, describeAccountRemoval, describeRename,
 } from './activity';
 
@@ -60,5 +60,28 @@ describe('diffAccount and import text', () => {
       { account: 'A', diff: { added: 1, soldOut: 0, changed: 0 } },
       { account: 'B', diff: { added: 0, soldOut: 2, changed: 0 } },
     ])).toBe('Import: A 1 new; B 2 sold out');
+  });
+});
+
+describe('trade dates', () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('accepts today and earlier, refuses future, empty and malformed days', () => {
+    expect(isTradeDate('2026-03-05', '2026-03-05')).toBe(true);
+    expect(isTradeDate('2025-12-31', '2026-03-05')).toBe(true);
+    expect(isTradeDate('2026-03-06', '2026-03-05')).toBe(false);
+    expect(isTradeDate('', '2026-03-05')).toBe(false);
+    expect(isTradeDate('20250-01-01', '2026-03-05')).toBe(false);
+  });
+
+  it('shows the picked day in a US time zone, and the recorded day without one', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    expect(entryDay({ at: 0, text: 'x', date: '2026-03-05' }).getDate()).toBe(5);
+    expect(entryDay({ at: 1234, text: 'x' }).getTime()).toBe(1234);
+  });
+
+  it('re-dates only the matching entry and leaves at and text alone', () => {
+    const log = [{ at: 2, text: 'new' }, { at: 1, text: 'old' }];
+    expect(redateActivity(log, log[1], '2026-01-02')).toEqual([log[0], { at: 1, text: 'old', date: '2026-01-02' }]);
   });
 });
