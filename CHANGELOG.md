@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-23
+
 ### Added
 - Members can press "Help me fill this out" in the profile, answer four short questions and get a draft to edit. Only those answers go to the AI, after you agree, and nothing changes until you press Save. Up to 5 drafts a day.
 - The investment profile has tap-to-pick choices that write a sentence you can edit, so you don't have to start from a blank box.
@@ -280,6 +282,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.5.0]: docs/iterations/v4.5.0.md
 [4.4.0]: docs/iterations/v4.4.0.md
 [4.3.0]: docs/iterations/v4.3.0.md
 [4.2.0]: docs/iterations/v4.2.0.md
