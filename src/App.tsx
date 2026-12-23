@@ -12,6 +12,8 @@ import { Icon } from './components/ui/Icon';
 import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
+import { IdeasView } from './components/analytics/IdeasView';
+import { cashSummary, ideaHoldings } from './engine/ideas';
 import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -119,6 +121,7 @@ export default function App() {
 
   const [username, setUsername] = useState(() => loadUsername());
   const [activeTab, setActiveTab] = useState<TabId>('portfolio');
+  const [analyticsView, setAnalyticsView] = useState<'overview' | 'ideas'>('overview');
   const [showImport, setShowImport]     = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
@@ -215,6 +218,11 @@ export default function App() {
     return map;
   }, [displayAllSnapshot]);
 
+  const ideas = useMemo(() => {
+    const own = ideaHoldings(holdings);
+    return { ...own, positions: buildSnapshot(own.holdings, quotes).positions };
+  }, [holdings, quotes]);
+
   // ── Empty state ─────────────────────────────────────────────────────────────
 
   if (holdings.length === 0) {
@@ -248,6 +256,11 @@ export default function App() {
       hidden: p.hidden.filter(id => id !== 'concentration'),
       collapsed: p.collapsed.filter(id => id !== 'concentration'),
     }));
+    openAnalytics('overview');
+  }
+
+  function openAnalytics(view: typeof analyticsView) {
+    setAnalyticsView(view);
     setActiveTab('analytics');
     window.scrollTo(0, 0);
   }
@@ -322,6 +335,16 @@ export default function App() {
               </div>
             )}
 
+            {activeTab === 'analytics' && (
+              <div role="group" aria-label="Analytics view" className="segmented" style={{ alignSelf: 'flex-start', border: '1px solid var(--border)' }}>
+                {(['overview', 'ideas'] as const).map(view => (
+                  <button key={view} aria-pressed={analyticsView === view} onClick={() => setAnalyticsView(view)} style={{ minWidth: '110px' }}>
+                    {view === 'overview' ? 'Overview' : 'Ideas'}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <SummaryCard snapshot={displaySnapshot} selectedAccount={selectedAccount} />
 
             {activeTab === 'portfolio' && (
@@ -332,6 +355,8 @@ export default function App() {
                   earnings={earnings.entries}
                   onOpenHealth={openHealthCheck}
                   onOpenSnapshot={setSnapshotTicker}
+                  cashPct={cashSummary(ideas.positions).pct}
+                  onOpenIdeas={() => openAnalytics('ideas')}
                 />
 
                 <Section
@@ -391,7 +416,22 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'analytics' && (
+            {activeTab === 'analytics' && analyticsView === 'ideas' && (
+              <IdeasView
+                holdings={ideas.holdings}
+                positions={ideas.positions}
+                profile={profile}
+                accounts={accounts}
+                demo={ideas.demo}
+                finnhubKey={finnhubKey}
+                hasMarketData={hasMarketData}
+                watchItems={watchItems}
+                onWatch={addWatchItem}
+                onAsk={(ticker, button) => { buddy.prefill(ticker, false); setChatOpener(button); }}
+              />
+            )}
+
+            {activeTab === 'analytics' && analyticsView === 'overview' && (
               <>
                 <Section id="concentration" meta="concentration, sectors and overlap">
                   <PortfolioHealth

@@ -38,6 +38,13 @@ describe('standoutPoints', () => {
       .toEqual(['company', 'sector-Technology', 'top-five', 'earnings-KO']);
   });
 
+  it('puts cash of 1% or more first, within the four', () => {
+    const points = standoutPoints(flagged, {}, TODAY, 1);
+    expect(points.map(p => p.id)).toEqual(['cash', 'company', 'sector-Technology', 'top-five']);
+    expect(points[0]).toMatchObject({ ideas: true, text: 'You have 1.0% in cash' });
+    expect(standoutPoints(calm, {}, TODAY, 0.9)).toEqual([]);
+  });
+
   it('puts results worth a look before overlap, and ordinary ones after, newest first', () => {
     const health = { ...calm, overlaps: flagged.overlaps };
     expect(ids(health, reported('JPM', '2026-12-10', 1.01), reported('KO', '2026-12-15', 1.01), reported('MSFT', '2026-12-01', 1.5)))

@@ -32,6 +32,7 @@ export const CACHE_KEYS = [
   'pg:me:watch-data',      // prices for watched tickers
   'pg:me:metrics',         // company snapshot figures
   'pg:me:sectors',         // company industries for the health check
+  'pg:me:ideas',           // last set of cash ideas
   'pg:draft:manual-entry', // half-typed manual entry holding
 ] as const;
 
@@ -39,6 +40,8 @@ export const CACHE_KEYS = [
 export const DEVICE_KEYS = [
   'pg:buddy-ack',          // version of the buddy privacy notice accepted on this device
   'pg:screenshot-ack',     // consent to send screenshots to the AI, asked once per device
+  'pg:ideas-ack',          // consent to ask the AI for ideas
+  'pg:ideas-profile',      // whether that sends the profile text
   'pg:layout',             // open, collapsed and hidden sections
 ] as const;
 

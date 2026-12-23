@@ -40,7 +40,7 @@ function boardLines(buckets: Record<string, HoldingBucket>): string[] {
 }
 
 /** Per-account profile text is relabelled "Account N" so real account names never leave the device. */
-function profileText(profile: UserProfile, accounts: string[]): string {
+export function profileText(profile: UserProfile, accounts: string[]): string {
   const labels = accounts.map((_, i) => `Account ${i + 1}`);
   const relabelled: UserProfile = {
     global: profile.global,

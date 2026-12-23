@@ -15,6 +15,15 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-23
+
+### Added
+- A server route that asks Claude for companies or funds to research with your uninvested cash, picked from a fixed list. It gets percentages and tickers only, is for members, and allows 5 sets a day.
+- Analytics has a new Ideas view: your uninvested cash by account, which sectors are thin or crowded, and, for members, 3 to 5 companies or funds to research with why each fits, its main risk and company figures. Add one to your watchlist or ask the buddy about it.
+- Before the first set of ideas a notice says what is sent. Ideas refresh once a day or after your holdings change, and the last set is kept in this browser only.
+- Ideas counts as cash your cash lines (including the amount to invest entered at import) and money market funds such as SPAXX or VMFXX.
+- "What stands out" tells you when you have cash waiting and links to Ideas.
+
 ## [4.3.0] - 2026-12-23
 
 ### Added
@@ -250,6 +259,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.4.0]: docs/iterations/v4.4.0.md
 [4.3.0]: docs/iterations/v4.3.0.md
 [4.2.0]: docs/iterations/v4.2.0.md
 [4.1.0]: docs/iterations/v4.1.0.md

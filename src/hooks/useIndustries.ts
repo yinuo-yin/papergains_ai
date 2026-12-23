@@ -3,7 +3,7 @@ import { cachedIndustries, loadIndustries } from '../services/company';
 
 /** Finnhub industries for held companies, fetched while the caller is on screen. */
 export function useIndustries(tickers: string[], finnhubKey: string | null, canFetch: boolean) {
-  const [result, setResult] = useState<{ error: string | null }>({ error: null });
+  const [result, setResult] = useState<{ error: string | null; loaded?: string }>({ error: null });
   const [attempt, setAttempt] = useState(0);
   const tickerKey = [...tickers].sort().join(',');
 
@@ -12,7 +12,7 @@ export function useIndustries(tickers: string[], finnhubKey: string | null, canF
     let cancelled = false;
     void loadIndustries(tickerKey.split(','), finnhubKey, () => cancelled).then(message => {
       // A new object always re-renders, which re-reads the cache.
-      if (!cancelled) setResult({ error: message });
+      if (!cancelled) setResult({ error: message, loaded: tickerKey });
     });
     return () => { cancelled = true; };
   }, [tickerKey, finnhubKey, canFetch, attempt]);
@@ -20,6 +20,7 @@ export function useIndustries(tickers: string[], finnhubKey: string | null, canF
   return {
     industries: cachedIndustries(tickers),
     error: result.error,
+    loading: canFetch && !!tickerKey && result.loaded !== tickerKey,
     retry: () => { setResult({ error: null }); setAttempt(n => n + 1); },
   };
 }

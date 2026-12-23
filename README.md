@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, check fo
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 4.3.0** (2026-12-23) · [What's new](CHANGELOG.md#430---2026-12-23)
+**Current version: 4.4.0** (2026-12-23) · [What's new](CHANGELOG.md#440---2026-12-23)
 
 ---
 
@@ -33,6 +33,13 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 - **What is sent:** tickers, asset type, each holding's weight and gain/loss as a percentage, sector mix, concentration flags, your Decision Board labels, tickers you watch, public earnings facts, and the questions you type. Your investment profile text is sent only if you tick the box. "What the buddy sees" shows the exact text before you send anything.
 - **Never sent:** dollar amounts, share counts, cost basis, account names or numbers, cash balances, your activity log, or your notes. Please do not type those into your questions either.
 - It is not financial advice, and it only sees percentages.
+
+## Ideas for your cash (members only)
+
+**Analytics → Ideas** shows the cash in each account and which sectors are thin (under 5%) or crowded (40% or more), worked out in your browser. Signed-in, invited members also get 3 to 5 companies or broad funds to research, picked by Anthropic's Claude from a fixed list, through `/api/ideas`. They are ideas, not financial advice.
+
+- **What is sent:** cash and sector percentages, held tickers with their percentages, the candidate list and the sector you ask for. Profile text only if you tick the box. Never dollar amounts, share counts or account names. Nothing is sent until you accept the notice.
+- A new set is asked for when you first open Ideas each day or after your holdings change, up to 5 a day per member. The last set stays in your browser only.
 
 ## Screenshot import (members only, opt-in)
 

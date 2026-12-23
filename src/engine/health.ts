@@ -23,6 +23,8 @@ const INDUSTRIES: Record<string, string[]> = {
   'Real Estate': ['Real Estate'],
 };
 
+export const SECTORS = Object.keys(INDUSTRIES);
+
 const SECTOR_OF = new Map(Object.entries(INDUSTRIES).flatMap(([sector, names]) => names.map(n => [n, sector] as const)));
 
 /** A single company's stock, as opposed to a fund or cash. */

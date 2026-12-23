@@ -59,6 +59,7 @@ describe('buddy conversation', () => {
   it('prefills a ticker-only question over unsent text without sending it', () => {
     const chat = { ...emptyChat(), draft: 'unsent' };
     expect(prefillChat(chat, 'VTI')).toEqual({ ...chat, draft: 'What should I know about VTI in my portfolio?' });
+    expect(prefillChat(chat, 'LLY', false).draft).toBe('What should I know about LLY before adding it to my portfolio?');
   });
 
   it('keeps a failed question for Retry', () => {
