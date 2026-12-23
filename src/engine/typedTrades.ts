@@ -30,7 +30,8 @@ const LINE = new RegExp(
   String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})(?:(?: at | ?@ ?)\$?(${NUM}))?(?: (?:in )?(.+))?$`,
   'i',
 );
-const ON_DATE = / on (\d[\d/-]*)/i;
+// The date must end there, or "on 12/20th" would glue "th" onto the ticker.
+const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
 
 export const toNumber = (s: string) => Number(s.replace(/,/g, ''));
 

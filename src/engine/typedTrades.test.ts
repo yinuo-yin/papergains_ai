@@ -44,6 +44,11 @@ describe('parseTrades', () => {
     expect(parse(lines.join('\n'))).toEqual({ rows: [], unread: lines });
   });
 
+  it('does not cut a ticker out of a date with text stuck to it', () => {
+    const lines = ['buy 3 VTI on 12/20th', 'buy 3 VTI on 12/20/2026s'];
+    expect(parseTrades(lines.join('\n'), { accounts: ['Test'], aliases: {}, selectedAccount: 'all' })).toEqual({ rows: [], unread: lines });
+  });
+
   it('reads dates, taking the latest past day when there is no year', () => {
     expect(one('buy 1 VTI on 12/20').date).toBe('2026-12-20');
     expect(one('buy 1 VTI on 12/24 in Roth').date).toBe('2025-12-24');
