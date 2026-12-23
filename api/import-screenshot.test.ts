@@ -81,16 +81,19 @@ describe('/api/import-screenshot', () => {
   });
 
   it.each([
-    ['a refusal', message('', 'refusal'), 422, 'unreadable'],
-    ['a cut-off reply', message(JSON.stringify({ rows }), 'max_tokens'), 422, 'unreadable'],
-    ['bad JSON', message('{"rows":['), 422, 'unreadable'],
-    ['no rows', message('{"rows":[]}'), 422, 'unreadable'],
-    ['a used-up balance', apiError(402, 'billing_error'), 503, 'budget-used'],
-    ['an empty balance sent as a 400', apiError(400, 'invalid_request_error', 'Your credit balance is too low'), 503, 'budget-used'],
-    ['a rate limit', apiError(429, 'rate_limit_error'), 429, 'rate-limited'],
-    ['a server error', apiError(500, 'api_error'), 503, 'unavailable'],
-  ])('answers %s with a short code', async (_name, upstream, status, error) => {
+    ['a refusal', message('', 'refusal'), 422, 'unreadable', 'stop-refusal'],
+    ['a cut-off reply', message(JSON.stringify({ rows }), 'max_tokens'), 422, 'unreadable', 'stop-max-tokens'],
+    ['bad JSON', message('{"rows":['), 422, 'unreadable', 'bad-json'],
+    ['no rows', message('{"rows":[]}'), 422, 'unreadable', 'no-rows'],
+    ['a used-up balance', apiError(402, 'billing_error'), 503, 'budget-used', undefined],
+    ['an empty balance sent as a 400', apiError(400, 'invalid_request_error', 'Your credit balance is too low'), 503, 'budget-used', undefined],
+    ['a rate limit', apiError(429, 'rate_limit_error'), 429, 'rate-limited', undefined],
+    ['a server error', apiError(500, 'api_error'), 503, 'unavailable', 'upstream-500'],
+  ])('answers %s with a short code', async (_name, upstream, status, error, reason) => {
     fetchMock.mockImplementation(upstream);
-    expect(await run(makeHandler())).toEqual({ status, body: { error } });
+    const out = await run(makeHandler());
+    expect(out).toMatchObject({ status, body: { error } });
+    expect((out.body as { reason?: string }).reason).toBe(reason);
+    expect(JSON.stringify(out.body)).not.toMatch(/credit balance|api_error/);
   });
 });

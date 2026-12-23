@@ -17,7 +17,11 @@ const MESSAGES: Record<string, string> = {
 };
 
 export class ScreenshotError extends Error {
-  constructor(code: string) { super(MESSAGES[code] ?? MESSAGES.unavailable); }
+  /** `reason` is the server's short diagnostic code, shown so a failure can be traced. */
+  constructor(code: string, reason?: string) {
+    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
+    super((MESSAGES[code] ?? MESSAGES.unavailable) + detail);
+  }
 }
 
 /** The size that fits within MAX_SIDE on the long side; small pictures stay as they are. */
@@ -47,10 +51,11 @@ export async function sendScreenshot(image: string, signal?: AbortSignal) {
     headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
     body: JSON.stringify({ image, mediaType: 'image/jpeg' }),
     signal,
-  }).catch(() => { throw new ScreenshotError('unavailable'); });
-  const body = await res.json().catch(() => ({})) as { rows?: { ticker: string; shares: number; costPerShare?: number; marketValue?: number }[]; error?: string; retryAfter?: number };
+  }).catch(() => { throw new ScreenshotError('unavailable', signal?.aborted ? undefined : 'no-connection'); });
+  const body = await res.json().catch(() => ({})) as { rows?: { ticker: string; shares: number; costPerShare?: number; marketValue?: number }[]; error?: string; retryAfter?: number; reason?: string };
   if (res.ok && body.rows) return body.rows;
   if (res.status === 413) throw new ScreenshotError('too-large');
+  if (!body.error) throw new ScreenshotError('unavailable', `http-${res.status}`);
   // A wait of over a minute is the daily limit; a short one is a request still in progress.
-  throw new ScreenshotError(body.error === 'rate-limited' && (body.retryAfter ?? 0) > 60 ? 'daily-limit' : body.error ?? 'unavailable');
+  throw new ScreenshotError(body.error === 'rate-limited' && (body.retryAfter ?? 0) > 60 ? 'daily-limit' : body.error, body.reason);
 }

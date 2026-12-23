@@ -30,7 +30,7 @@ export function makeHandler(begin = makeChatLimiter(Date.now, SCREENSHOT_LIMITS)
     if (!image.startsWith(STARTS[mediaType])) return res.status(400).json({ error: 'bad-request' });
 
     const key = process.env.ANTHROPIC_API_KEY;
-    if (!key) return res.status(503).json({ error: 'unavailable' });
+    if (!key) return res.status(503).json({ error: 'unavailable', reason: 'no-key' });
     const permit = begin(access.uid);
     if (!permit.ok) {
       res.setHeader('Retry-After', String(permit.retryAfterS));
@@ -40,9 +40,11 @@ export function makeHandler(begin = makeChatLimiter(Date.now, SCREENSHOT_LIMITS)
       return res.json({ rows: await readScreenshot(key, image, mediaType, process.env.ANTHROPIC_MODEL || undefined) });
     } catch (e) {
       const code = e instanceof ProviderError ? e.code : 'buddy-unavailable';
+      // A short fixed code (e.g. upstream-400, timeout, no-rows) helps find the cause; never upstream text.
+      const reason = e instanceof ProviderError ? e.reason : 'server-error';
       if (code === 'rate-limited') return res.status(429).json({ error: code });
-      if (code === 'unreadable') return res.status(422).json({ error: code });
-      return res.status(503).json({ error: code === 'budget-used' ? code : 'unavailable' });
+      if (code === 'unreadable') return res.status(422).json({ error: code, reason });
+      return res.status(503).json({ error: code === 'budget-used' ? code : 'unavailable', reason });
     } finally {
       permit.done();
     }

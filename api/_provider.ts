@@ -102,14 +102,15 @@ export async function readScreenshot(apiKey: string, data: string, mediaType: Im
   } catch (e) {
     throw toProviderError(e);
   }
-  if (res.stop_reason !== 'end_turn') throw new ProviderError('unreadable');
+  if (res.stop_reason !== 'end_turn') throw new ProviderError('unreadable', `stop-${res.stop_reason}`.slice(0, 30).replace(/_/g, '-'));
   let rows: unknown;
   try {
     rows = (JSON.parse(res.content.map(b => (b.type === 'text' ? b.text : '')).join('')) as { rows?: unknown }).rows;
   } catch {
-    throw new ProviderError('unreadable');
+    throw new ProviderError('unreadable', 'bad-json');
   }
-  if (!Array.isArray(rows) || rows.length === 0 || !rows.every(isRow)) throw new ProviderError('unreadable');
+  if (!Array.isArray(rows) || rows.length === 0) throw new ProviderError('unreadable', 'no-rows');
+  if (!rows.every(isRow)) throw new ProviderError('unreadable', 'bad-row');
   return rows;
 }
 
