@@ -17,6 +17,13 @@ export function screenshotAccount(name: string, accounts: string[]): string {
   return accounts.find(a => a.toLowerCase() === clean.toLowerCase()) ?? clean;
 }
 
+/** What to tell someone about the name typed under "New account", if anything. */
+export function newAccountNote(name: string, accounts: string[]): string | null {
+  const account = screenshotAccount(name, accounts);
+  if (!account) return 'Enter a name for the account.';
+  return accounts.includes(account) ? `You already have ${account}. These rows will update it.` : null;
+}
+
 /** A review row. Numbers stay as text so they can be edited. */
 export interface ScreenshotDraft {
   id: number;

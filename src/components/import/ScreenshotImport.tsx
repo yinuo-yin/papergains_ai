@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Holding } from '../../types';
 import {
-  DEFAULT_SCREENSHOT_ACCOUNT, checkDrafts, findHeld, giveScreenshotConsent, hasScreenshotConsent, rowStatus, screenshotAccount, toDrafts, toHolding,
+  DEFAULT_SCREENSHOT_ACCOUNT, checkDrafts, findHeld, giveScreenshotConsent, hasScreenshotConsent, newAccountNote, rowStatus, screenshotAccount, toDrafts, toHolding,
   type ScreenshotDraft, type ScreenshotHolding,
 } from '../../engine/screenshot';
 import { ScreenshotError, sendScreenshot, toJpeg } from '../../services/screenshot';
@@ -25,6 +25,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
   const [choice, setChoice] = useState(accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : accounts.length ? '' : NEW_ACCOUNT);
   const [newName, setNewName] = useState(accounts.some(a => a.toLowerCase() === DEFAULT_SCREENSHOT_ACCOUNT.toLowerCase()) ? '' : DEFAULT_SCREENSHOT_ACCOUNT);
   const account = choice === NEW_ACCOUNT ? screenshotAccount(newName, accounts) : choice;
+  const note = choice === NEW_ACCOUNT ? newAccountNote(newName, accounts) : null;
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -79,6 +80,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
         <label style={{ display: 'block' }}>
           <span className="field-label">New account name</span>
           <input value={newName} maxLength={MAX_ACCOUNT_NAME} onChange={e => setNewName(e.target.value)} placeholder="e.g. Robinhood" className="field" />
+          {note && <span style={{ display: 'block', marginTop: '4px', fontSize: '13px', color: 'var(--warn)' }}>{note}</span>}
         </label>
       )}
     </div>

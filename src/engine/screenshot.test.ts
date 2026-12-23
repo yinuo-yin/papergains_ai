@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import {
   SCREENSHOT_ACK_KEY, applyScreenshot, checkDrafts, giveScreenshotConsent, hasScreenshotConsent,
-  rowStatus, screenshotAccount, screenshotEntries, toDrafts, toHolding,
+  rowStatus, newAccountNote, screenshotAccount, screenshotEntries, toDrafts, toHolding,
 } from './screenshot';
 
 const held = (ticker: string, shares: number, costBasis?: number, account = 'Roth'): Holding =>
@@ -59,6 +59,12 @@ describe('screenshot into a new account', () => {
     expect(screenshotAccount('  Robinhood ', ['Roth'])).toBe('Robinhood');
     expect(screenshotAccount('roth', ['Roth'])).toBe('Roth');
     expect(screenshotAccount('  ', ['Roth'])).toBe('');
+  });
+
+  it('says when the new name is empty or already an account', () => {
+    expect(newAccountNote(' ', ['Roth'])).toBe('Enter a name for the account.');
+    expect(newAccountNote('roth', ['Roth'])).toBe('You already have Roth. These rows will update it.');
+    expect(newAccountNote('Robinhood', ['Roth'])).toBeNull();
   });
 
   it('creates the account with the holdings, for a first-time user', () => {
