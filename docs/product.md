@@ -64,11 +64,20 @@ columns as Rose's reviews and the owner's feedback come in.
 - **Update holdings by telling or showing (v4.2.0, planned, approved 2026-12-23):** type trades in
   plain words (read in the browser, no AI), or opt in to import a holdings screenshot.
   Plan: [iterations/v4.2.0.md](iterations/v4.2.0.md).
-- Guided first-run: walk a new user from empty state to a useful dashboard in minutes.
+- **v4.5.0, Help new members get started** (approved 2026-12-23, in progress;
+  plan: [iterations/v4.5.0.md](iterations/v4.5.0.md)): a gentle investment profile reminder,
+  ready-made suggestions and optional AI help to fill it in, and first-visit polish.
+- **v5.0.0, Phone layout + Simplified Chinese** (approved 2026-12-23, next after v4.5.0; MAJOR, one
+  release, then shared for real user feedback). Phone layout is built first inside it so the Chinese
+  text is fitted once. Chinese sits alongside English with a language switch in Settings; the buddy,
+  Ideas and AI profile drafts answer in the chosen language, and privacy notices are translated with
+  the same care.
+- Guided first-run: walk a new user from empty state to a useful dashboard in minutes (v4.5.0 is
+  the first step).
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.
 
 ### Next: understand the companies you own
-Not yet approved to build, except v4.3.0 and v4.4.0.
+Not yet approved to build, except v4.3.0 and v4.4.0. (The phone layout moved to Now, in v5.0.0.)
 
 - **v4.3.0, Understand what you own** (approved 2026-12-23, in progress;
   plan: [iterations/v4.3.0.md](iterations/v4.3.0.md)):
@@ -79,7 +88,6 @@ Not yet approved to build, except v4.3.0 and v4.4.0.
   plan: [iterations/v4.4.0.md](iterations/v4.4.0.md)): an Ideas view under Analytics with companies
   and funds to research for your uninvested cash, based on your holdings (and profile, if you choose),
   each with its reason, its risk and market data. Ideas to research, not orders.
-- **A dedicated phone layout**, recommended before the app is shared widely (no version yet).
 
 ### Later: stay on top with less effort
 - Alerts and digests (e.g. upcoming earnings for what you own).

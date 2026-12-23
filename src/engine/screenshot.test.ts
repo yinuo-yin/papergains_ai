@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import {
   SCREENSHOT_ACK_KEY, applyScreenshot, checkDrafts, giveScreenshotConsent, hasScreenshotConsent,
-  rowStatus, screenshotEntries, toDrafts, toHolding,
+  rowStatus, newAccountNote, screenshotAccount, screenshotEntries, toDrafts, toHolding,
 } from './screenshot';
 
 const held = (ticker: string, shares: number, costBasis?: number, account = 'Roth'): Holding =>
@@ -51,6 +51,25 @@ describe('screenshot review', () => {
       { at: 1000, text: 'Edited MSFT in Roth: now 8 shares' },
       { at: 1001, text: 'Added NVDA to Roth: 2 shares' },
     ]);
+  });
+});
+
+describe('screenshot into a new account', () => {
+  it('uses the typed name, or the existing account it only differs from in case', () => {
+    expect(screenshotAccount('  Robinhood ', ['Roth'])).toBe('Robinhood');
+    expect(screenshotAccount('roth', ['Roth'])).toBe('Roth');
+    expect(screenshotAccount('  ', ['Roth'])).toBe('');
+  });
+
+  it('says when the new name is empty or already an account', () => {
+    expect(newAccountNote(' ', ['Roth'])).toBe('Enter a name for the account.');
+    expect(newAccountNote('roth', ['Roth'])).toBe('You already have Roth. These rows will update it.');
+    expect(newAccountNote('Robinhood', ['Roth'])).toBeNull();
+  });
+
+  it('creates the account with the holdings, for a first-time user', () => {
+    expect(applyScreenshot([], 'Robinhood', rows, newId).map(h => [h.account, h.ticker, h.shares]))
+      .toEqual([['Robinhood', 'AAPL', 10], ['Robinhood', 'MSFT', 8], ['Robinhood', 'NVDA', 2]]);
   });
 });
 

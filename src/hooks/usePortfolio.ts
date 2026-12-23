@@ -10,7 +10,7 @@ import { NoKeyError } from '../services/marketData';
 import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
-import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
+import { SEED_HOLDINGS, baseFor, isDemoHolding } from '../data/seed';
 import { applyTrade, applyTrades, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
 import { applyScreenshot, screenshotEntries, type ScreenshotHolding } from '../engine/screenshot';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
@@ -90,7 +90,7 @@ export function usePortfolio(): UsePortfolioReturn {
   // Not saved: a restore or reload starts without undo, so it can never roll back across one.
   const [lastChange, setLastChange] = useState<LastChange | null>(null);
   const [quotes, setQuotes]       = useState<Record<string, Quote>>(() => loadQuotes());
-  const [selectedAccount, setSelectedAccountRaw] = useState<AccountFilter>('all');
+  const [pickedAccount, setSelectedAccountRaw] = useState<AccountFilter>('all');
   const [dryPowder]               = useState<Record<string, number> | null>(() => loadDryPowder());
   const [quotesLoading, setQuotesLoading] = useState(false);
   const [quotesError, setQuotesError]     = useState<string | null>(null);
@@ -115,6 +115,9 @@ export function usePortfolio(): UsePortfolioReturn {
     () => [...new Set(holdings.map(h => h.account))].sort(),
     [holdings],
   );
+
+  // An account that is gone (say, the demo's) falls back to all.
+  const selectedAccount = accounts.includes(pickedAccount) ? pickedAccount : 'all';
 
   const setSelectedAccount = useCallback((a: AccountFilter) => {
     setSelectedAccountRaw(a);
@@ -225,7 +228,7 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [commit]);
 
   const replaceAccount = useCallback((account: string, incoming: Holding[]) => {
-    commit(prev => [...prev.filter(h => h.account !== account), ...incoming]);
+    commit(prev => [...baseFor(prev, incoming).filter(h => h.account !== account), ...incoming]);
   }, [commit]);
 
   const importAccounts = useCallback((imports: { account: string; holdings: Holding[] }[]) => {
@@ -234,9 +237,10 @@ export function usePortfolio(): UsePortfolioReturn {
       diff: diffAccount(holdingsRef.current.filter(h => h.account === account && !isDemoHolding(h)), incoming),
     }));
     const accounts = new Set(imports.map(i => i.account));
+    const incoming = imports.flatMap(i => i.holdings);
     recordChange(describeImport(diffs), prev => [
-      ...prev.filter(h => !accounts.has(h.account)),
-      ...imports.flatMap(i => i.holdings),
+      ...baseFor(prev, incoming).filter(h => !accounts.has(h.account)),
+      ...incoming,
     ]);
   }, [recordChange]);
 
@@ -263,7 +267,9 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [recordEntries]);
 
   const saveScreenshot = useCallback((account: string, rows: ScreenshotHolding[]) => {
-    recordEntries(screenshotEntries(holdingsRef.current, account, rows, Date.now()), prev => applyScreenshot(prev, account, rows, newId), undefined, 'changes');
+    // Rows from a picture are real, so they never build on demo rows.
+    const own = (hs: Holding[]) => baseFor(hs, rows);
+    recordEntries(screenshotEntries(own(holdingsRef.current), account, rows, Date.now()), prev => applyScreenshot(own(prev), account, rows, newId), undefined, 'changes');
   }, [recordEntries]);
 
   const updateHoldingByTickerAccount = useCallback((ticker: string, account: string, patch: Partial<Holding>) => {

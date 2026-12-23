@@ -15,6 +15,29 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-23
+
+### Added
+- Members can press "Help me fill this out" in the profile, answer four short questions and get a draft to edit. Only those answers go to the AI, after you agree, and nothing changes until you press Save. Up to 5 drafts a day.
+- The investment profile has tap-to-pick choices that write a sentence you can edit, so you don't have to start from a blank box.
+- A small reminder on Portfolio asks members with a blank profile to fill it in. "Not now" hides it for two weeks, and a second time for good.
+- New members with no holdings yet see three steps: profile, holdings, then the buddy and Ideas.
+- A screenshot from Robinhood, Fidelity or another brokerage is now the first import choice. It can create a new account, including your first one.
+- The site owner can copy a ready-made invite message next to a new code.
+
+### Changed
+- The front page tells people with an invitation where to sign in, and account setup is three numbered steps.
+- Setup warns you if this browser already holds holdings or a profile that would go into the new account.
+- The first real holding you add removes the demo.
+- The profile window saves as you type, shows one main form, and folds the per-account boxes away.
+- Import shows how to download your file first, says which brokers work which way, and calls "dry powder" cash to invest. Adding cash by hand asks only for the amount.
+- With a blank profile, the buddy and Ideas offer to add one instead of a tick box. Ideas avoids what your profile says to avoid, as far as the AI follows it.
+
+### Fixed
+- Closing the profile window with Escape no longer loses what you just typed.
+- The note for having no cash in Ideas now points to Record buy/sell, which can't replace an account by mistake.
+- The import window no longer jumps back to its first step after your first import.
+
 ## [4.4.0] - 2026-12-23
 
 ### Added
@@ -259,6 +282,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.5.0]: docs/iterations/v4.5.0.md
 [4.4.0]: docs/iterations/v4.4.0.md
 [4.3.0]: docs/iterations/v4.3.0.md
 [4.2.0]: docs/iterations/v4.2.0.md

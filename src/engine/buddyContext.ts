@@ -39,8 +39,15 @@ function boardLines(buckets: Record<string, HoldingBucket>): string[] {
   });
 }
 
-/** Per-account profile text is relabelled "Account N" so real account names never leave the device. */
+/** True when no box, shared or for one of these accounts, has any text. */
+export function isProfileBlank(profile: UserProfile, accounts: string[]): boolean {
+  return [profile.global, ...accounts.map(a => profile.accounts[a])]
+    .every(a => !a || ![a.goal, a.style, a.rules, a.other].some(t => t?.trim()));
+}
+
+/** Per-account profile text is relabelled "Account N" so real account names never leave the device. Empty when blank. */
 export function profileText(profile: UserProfile, accounts: string[]): string {
+  if (isProfileBlank(profile, accounts)) return '';
   const labels = accounts.map((_, i) => `Account ${i + 1}`);
   const relabelled: UserProfile = {
     global: profile.global,

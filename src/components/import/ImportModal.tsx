@@ -17,7 +17,7 @@ interface Props {
   importAccounts: (imports: { account: string; holdings: Holding[] }[]) => void;
   existingAccounts: string[];
   onManualEntry?: () => void;
-  /** The last three are what the screenshot import needs; absent before the first account. */
+  /** The last three are what the screenshot import needs. */
   holdings?: Holding[];
   selectedAccount?: string;
   onSaveScreenshot?: (account: string, rows: ScreenshotHolding[]) => void;
@@ -171,7 +171,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
   const selectedCount = selected.size;
   const found = parseResult?.accounts.length ?? 0;
   const title = {
-    upload: 'Import CSV',
+    upload: 'Import holdings',
     select: found === 1 ? '1 account found' : `${found} accounts found`,
     cash: 'How should we handle cash?',
     'drypowder-detail': 'How much cash per account?',
@@ -196,7 +196,8 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           onFileChange={e => processFile(e.target.files?.[0])}
           onCancel={onClose}
           onManualEntry={onManualEntry}
-          onScreenshot={member && onSaveScreenshot && existingAccounts.length > 0 ? () => setStep('screenshot') : undefined}
+          member={member}
+          onScreenshot={() => setStep('screenshot')}
         />}
 
         {step === 'screenshot' && onSaveScreenshot && <ScreenshotImport
@@ -278,15 +279,40 @@ interface UploadStepProps {
   onFileChange: React.ChangeEventHandler<HTMLInputElement>;
   onCancel: () => void;
   onManualEntry?: () => void;
-  onScreenshot?: () => void;
+  member: boolean;
+  onScreenshot: () => void;
 }
 
-function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, onScreenshot }: UploadStepProps) {
+function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, member, onScreenshot }: UploadStepProps) {
   return (
     <div>
-      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        Drop a Fidelity positions export or a papergains backup CSV below.
+      {member ? (
+        <div style={{ marginBottom: '24px' }}>
+          <button onClick={onScreenshot} className="btn btn-primary" style={{ width: '100%' }}>From a screenshot (Robinhood, Fidelity and others)</button>
+          <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+            The picture is read by Anthropic's Claude. Crop out account numbers and names first.
+          </p>
+        </div>
+      ) : (
+        <p style={{ margin: '0 0 16px', fontSize: '14px', lineHeight: 1.5 }}>
+          Importing from a screenshot (Robinhood, Fidelity and others) is for invited members.
+        </p>
+      )}
+
+      <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+        {member ? 'Or drop' : 'Drop'} a Fidelity positions export or a papergains backup CSV below.
       </p>
+
+      {/* Format hint */}
+      <div style={{ marginBottom: '20px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.7 }}>
+        <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>Accepted formats — auto-detected</div>
+        <div style={{ marginBottom: '4px' }}>
+          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontSize: '13px' }}>⬇ Download</span> — do not open in Excel first.
+        </div>
+        <div>
+          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontSize: '13px' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
+        </div>
+      </div>
 
       {/* Drop zone */}
       <div
@@ -297,7 +323,7 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         style={{
           border: `1.5px dashed ${isDragging ? 'var(--accent)' : 'var(--border)'}`,
           borderRadius: '10px',
-          padding: '48px 24px',
+          padding: '32px 24px',
           textAlign: 'center',
           cursor: 'pointer',
           background: isDragging ? 'var(--accent-dim)' : 'var(--bg-elevated)',
@@ -324,10 +350,6 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         />
       </div>
 
-      {onScreenshot && (
-        <button onClick={onScreenshot} className="btn" style={{ width: '100%', marginBottom: '20px' }}>Import from a screenshot</button>
-      )}
-
       {/* Error */}
       {error && (
         <div style={{ marginBottom: '16px', padding: '10px 14px', background: 'var(--loss-dim)', border: '1px solid var(--loss-dim)', borderRadius: '8px', fontSize: '14px', color: 'var(--loss)', lineHeight: 1.5 }}>
@@ -336,19 +358,8 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
       )}
 
       {/* Broker quick-links */}
-      <div style={{ marginBottom: '16px' }}>
+      <div style={{ marginBottom: '24px' }}>
         <BrokerLinks />
-      </div>
-
-      {/* Format hint */}
-      <div style={{ marginBottom: '28px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.7 }}>
-        <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>Accepted formats — auto-detected</div>
-        <div style={{ marginBottom: '4px' }}>
-          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontSize: '13px' }}>⬇ Download</span> — do not open in Excel first.
-        </div>
-        <div>
-          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontSize: '13px' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
-        </div>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -574,7 +585,7 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
         <input type="radio" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>Record dry powder only</span>
+            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>Record only the cash to invest</span>
             <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid var(--accent-dim)' }}>Recommended</span>
           </div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>

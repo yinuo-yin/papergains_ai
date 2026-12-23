@@ -1,6 +1,8 @@
-import { useState } from 'react';
 import type { ProfileAnswers, UserProfile } from '../../types';
 import { ProfileSection } from './ProfileSection';
+import { ProfileHelper } from './ProfileHelper';
+import { buddyAccess } from '../../engine/buddyChat';
+import { useVaultController } from '../../vault/VaultContext';
 import { Modal } from '../ui/Modal';
 
 interface Props {
@@ -13,58 +15,30 @@ interface Props {
 
 const EMPTY: ProfileAnswers = { goal: '', style: '', rules: '', other: '', updatedAt: 0 };
 
-const SECTION_TITLE: React.CSSProperties = {
-  fontSize: '14px',
-  fontWeight: 700,
-  color: 'var(--text-bright)',
-  margin: '0 0 12px',
-};
-
 export function ProfileModal({ profile, accounts, onUpdateGlobal, onUpdateAccount, onClose }: Props) {
-  const [globalDraft, setGlobalDraft] = useState<ProfileAnswers>(profile.global ?? EMPTY);
-  const [accountDrafts, setAccountDrafts] = useState<Record<string, ProfileAnswers>>(() => {
-    const d: Record<string, ProfileAnswers> = {};
-    for (const acct of accounts) d[acct] = profile.accounts[acct] ?? EMPTY;
-    return d;
-  });
-
+  const member = buddyAccess(useVaultController().phase.kind) === 'member';
   return (
     <Modal title="Investment profile" maxWidth={560} onClose={onClose}>
-        <div>
-          <p style={{ margin: '0 0 20px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-            Included verbatim in every Claude prompt. Edit anytime — saved automatically on blur.
-          </p>
-        </div>
+      <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+        Helps the buddy and Ideas fit you. Everything is optional and saved as you type.
+      </p>
 
-        <div>
-          <p style={SECTION_TITLE}>Global (cross-account)</p>
-          <ProfileSection
-            title="Philosophy & style"
-            answers={globalDraft}
-            showStyle
-            onChange={patch => setGlobalDraft(prev => ({ ...prev, ...patch }))}
-            onBlur={patch => onUpdateGlobal(patch)}
-          />
+      {member && <ProfileHelper current={profile.global ?? EMPTY} onSave={onUpdateGlobal} />}
 
-          {accounts.length > 0 && (
-            <>
-              <p style={{ ...SECTION_TITLE, marginTop: '20px' }}>Per account</p>
-              {accounts.map(acct => (
-                <ProfileSection
-                  key={acct}
-                  title={acct}
-                  answers={accountDrafts[acct] ?? EMPTY}
-                  onChange={patch => setAccountDrafts(prev => ({ ...prev, [acct]: { ...prev[acct], ...patch } }))}
-                  onBlur={patch => onUpdateAccount(acct, patch)}
-                />
-              ))}
-            </>
-          )}
+      <ProfileSection title="About you" answers={profile.global ?? EMPTY} showStyle picks onChange={onUpdateGlobal} />
 
-          <p style={{ marginTop: '8px', fontSize: '13px', color: 'var(--text-dim)' }}>
-            Profile is stored only in your browser and is never cleared when you update or remove accounts.
-          </p>
-        </div>
+      {accounts.length > 0 && (
+        <details>
+          <summary style={{ cursor: 'pointer', fontSize: '14px', fontWeight: 600, marginBottom: '12px' }}>Different for one account? (optional)</summary>
+          {accounts.map(acct => (
+            <ProfileSection key={acct} title={acct} answers={profile.accounts[acct] ?? EMPTY} onChange={patch => onUpdateAccount(acct, patch)} />
+          ))}
+        </details>
+      )}
+
+      <p style={{ marginTop: '8px', fontSize: '13px', color: 'var(--text-dim)' }}>
+        Saved in this browser, and in your encrypted cloud copy if sync is on. Removing accounts doesn't clear it.
+      </p>
     </Modal>
   );
 }

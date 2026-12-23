@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, check fo
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 4.4.0** (2026-12-23) · [What's new](CHANGELOG.md#440---2026-12-23)
+**Current version: 4.5.0** (2026-12-23) · [What's new](CHANGELOG.md#450---2026-12-23)
 
 ---
 
@@ -43,11 +43,19 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 
 ## Screenshot import (members only, opt-in)
 
-**Import from a screenshot** in the import window reads your holdings from a picture of your brokerage's table. You are asked once per device before first use.
+**From a screenshot (Robinhood, Fidelity and others)**, the first choice in the import window, reads your holdings from a picture of your brokerage's table, into an existing or a new account. Crypto and cash lines are not imported. You are asked once per device before first use.
 
 - **The picture goes to Anthropic's Claude**, through this site's server (`/api/import-screenshot`). Claude sees everything in it, **including share counts and dollar amounts**, so crop out account numbers and names first.
 - The app stores and logs neither the picture nor the reply. Nothing is saved until you check the rows and press **Save**, and holdings missing from the picture are never deleted.
 - Up to 10 screenshots a day per member.
+
+## Help with your investment profile (members only, opt-in)
+
+**Help me fill this out** in the profile window asks four short questions and drafts the profile boxes from your answers, through `/api/profile-draft`.
+
+- **Only your typed answers go to Anthropic's Claude.** Nothing about your holdings, amounts, accounts or who you are. Answers with a "$" or 6 or more digits in a row are not sent. You agree once per device first.
+- The draft is editable and changes nothing until you press **Save**. The app stores and logs neither the answers nor the reply.
+- Up to 5 drafts a day per member.
 
 ---
 
@@ -57,9 +65,9 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 2. Click **Sign in** (top of the page) and choose your Google account.
 3. Enter the invitation code the owner gave you (one use only).
 4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
-5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade, on the day it happened (today unless you change it). Prices and earnings load by themselves.
+5. Click **Import screenshot or CSV** (a screenshot from Robinhood or another brokerage, or a Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade, on the day it happened (today unless you change it). Prices and earnings load by themselves.
 6. In **Backup and sync** (bottom of the left menu) add a **passkey** for one-tap unlock on this device.
-7. Fill in your **Investment profile** (left menu), then open **Buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
+7. Fill in your **Investment profile** (left menu; tap the ready-made choices or type your own), then open **Buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
 
 **New device:** sign in with the same Google account, then unlock with your passkey, passphrase or recovery key. Your holdings load. Passkeys work on one web address only, so add one per device and address.
 

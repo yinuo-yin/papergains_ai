@@ -62,12 +62,12 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
   // ── Quick-add ───────────────────────────────────────────────────────────────
 
   function addHolding() {
-    const t = ticker.trim().toUpperCase();
+    const t = isCash ? 'CASH' : ticker.trim().toUpperCase();
     const s = parseFloat(shares.replace(/[^0-9.]/g, ''));
-    const c = cost.trim() ? parseFloat(cost.replace(/[^0-9.]/g, '')) : undefined;
+    const c = !isCash && cost.trim() ? parseFloat(cost.replace(/[^0-9.]/g, '')) : undefined;
 
     if (!t) { setAddError('Enter a ticker.'); return; }
-    if (isNaN(s) || s <= 0) { setAddError('Shares must be > 0.'); return; }
+    if (isNaN(s) || s <= 0) { setAddError(isCash ? 'Enter an amount.' : 'Shares must be > 0.'); return; }
     if (c !== undefined && (isNaN(c) || c < 0)) { setAddError('Invalid cost basis.'); return; }
 
     setAddError(null);
@@ -83,6 +83,8 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
     setCost('');
     tickerRef.current?.focus();
   }
+
+  const isCash = assetType === 'cash';
 
   function handleKeyDown(e: React.KeyboardEvent, next: 'shares' | 'cost' | 'add') {
     if (e.key !== 'Enter') return;
@@ -110,7 +112,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
       ticker: p.ticker,
       shares: p.shares,
       costBasis: p.costBasis,
-      // Cash is always $1/share; stocks default to costBasis until ↻ Refresh
+      // Cash is always $1/share; others start at cost until prices load
       lastPrice: p.assetType === 'cash' ? 1 : (p.costBasis ?? 0),
       account: name,
       assetType: p.assetType,
@@ -150,7 +152,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
 
             {/* Quick-add row */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: '8px', marginBottom: addError ? '6px' : '20px', alignItems: 'end' }}>
-              <div>
+              {!isCash && <div>
                 <label htmlFor="manual-ticker" className="field-label">Ticker</label>
                 <input
                   ref={tickerRef}
@@ -161,20 +163,20 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                   placeholder="AAPL"
                   className="field"
                 />
-              </div>
+              </div>}
               <div>
-                <label htmlFor="manual-shares" className="field-label">Shares</label>
+                <label htmlFor="manual-shares" className="field-label">{isCash ? 'Amount ($)' : 'Shares'}</label>
                 <input
                   id="manual-shares"
                   value={shares}
                   onChange={e => setShares(e.target.value)}
-                  onKeyDown={e => handleKeyDown(e, 'cost')}
-                  placeholder="10"
+                  onKeyDown={e => handleKeyDown(e, isCash ? 'add' : 'cost')}
+                  placeholder={isCash ? '1000' : '10'}
                   inputMode="decimal"
                   className="field"
                 />
               </div>
-              <div>
+              {!isCash && <div>
                 <label htmlFor="manual-cost" className="field-label">Avg cost <span style={{ opacity: 0.5 }}>(opt.)</span></label>
                 <input
                   id="manual-cost"
@@ -185,7 +187,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                   inputMode="decimal"
                   className="field"
                 />
-              </div>
+              </div>}
               <div>
                 <label htmlFor="manual-type" className="field-label">Type</label>
                 <select
@@ -233,8 +235,8 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
                         onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                       >
                         <span style={{ fontWeight: 500, fontSize: '14px', color: 'var(--text-bright)' }}>{p.ticker}</span>
-                        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{p.shares.toLocaleString()} shares</span>
-                        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{p.costBasis !== undefined ? `$${p.costBasis.toFixed(2)} avg` : 'no cost'}</span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{p.assetType === 'cash' ? `$${p.shares.toLocaleString()}` : `${p.shares.toLocaleString()} shares`}</span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{p.costBasis !== undefined ? `$${p.costBasis.toFixed(2)} avg` : p.assetType === 'cash' ? '' : 'no cost'}</span>
                         <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--bg-elevated)', color: 'var(--text-dim)', border: '1px solid var(--border)' }}>{p.assetType}</span>
                         <button onClick={() => setConfirmUid(p.uid)} className="icon-btn" aria-label={`Remove ${p.ticker}`}>×</button>
                       </div>
@@ -249,7 +251,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
             )}
 
             <p style={{ margin: '0 0 4px', fontSize: '13px', color: 'var(--text-dim)' }}>
-              {pending.length} holding{pending.length !== 1 ? 's' : ''} · prices update after ↻ Refresh
+              {pending.length} holding{pending.length !== 1 ? 's' : ''}
             </p>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px' }}>

@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import type { Holding, Position, UserProfile, WatchItem } from '../../types';
 import { buddyAccess } from '../../engine/buddyChat';
+import { isProfileBlank } from '../../engine/buddyContext';
 import { localISODate } from '../../engine/earnings';
 import { FUNDS, SECTORS, isCompany } from '../../engine/health';
 import { beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, isRefreshDue, sectorShares } from '../../engine/ideas';
@@ -22,6 +23,7 @@ interface Props {
   watchItems: WatchItem[];
   onWatch: (ticker: string) => void;
   onAsk: (ticker: string, button: HTMLElement) => void;
+  onEditProfile: () => void;
 }
 
 const pct = (v: number) => `${v.toFixed(1)}%`;
@@ -31,7 +33,7 @@ const DIM: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--te
 const CARD: React.CSSProperties = { padding: '16px 20px' };
 const H2: React.CSSProperties = { margin: '0 0 8px', fontSize: '16px' };
 
-export function IdeasView({ holdings, positions, profile, accounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk }: Props) {
+export function IdeasView({ holdings, positions, profile, accounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk, onEditProfile }: Props) {
   const vault = useVaultController();
   const access = buddyAccess(vault.phase.kind);
   const { industries, loading: sectorsLoading } = useIndustries(positions.filter(isCompany).map(p => p.ticker), finnhubKey, hasMarketData);
@@ -62,10 +64,13 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [due, inFlight]);
 
-  const profileChoice = (
+  const profileChoice = isProfileBlank(profile, accounts) ? (
+    <button className="link-btn" onClick={onEditProfile}>Add your investment profile</button>
+  ) : (
     <label style={{ display: 'inline-flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
       <input type="checkbox" checked={useProfileText} onChange={e => { setUseProfileText(e.target.checked); saveIdeasProfile(e.target.checked); }} />
       Also use my profile text
+      <span style={{ color: 'var(--text-dim)' }}>Sent as you wrote it.</span>
     </label>
   );
 
@@ -85,7 +90,7 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
         </>
       );
     }
-    if (cash.value === 0) return <p>No cash is recorded. To add it, choose Import, enter by hand, and pick the type Cash.</p>;
+    if (cash.value === 0) return <p>No cash is recorded. To add it, use Record buy/sell: choose Buy, ticker CASH, put the amount under shares and leave the price empty.</p>;
     return null;
   }
   const lock = locked();

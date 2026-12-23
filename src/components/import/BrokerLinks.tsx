@@ -30,6 +30,7 @@ export function BrokerLinks() {
           )}
         </span>
       ))}
+      <span style={{ flexBasis: '100%', fontSize: '13px', color: 'var(--text-dim)' }}>Robinhood and others: screenshot (invited members). Fidelity: screenshot or CSV. Or type them in.</span>
     </div>
   );
 }

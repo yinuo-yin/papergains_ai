@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
-import { buildBuddyContext, buddyPreview, type BuddyContextInput } from '../../engine/buddyContext';
+import { buildBuddyContext, buddyPreview, isProfileBlank, type BuddyContextInput } from '../../engine/buddyContext';
 import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, GEMINI_TEST_NOTE, type AiChoice, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
 import type { Buddy } from '../../hooks/useBuddy';
 import { BuddyAnswer } from './BuddyAnswer';
@@ -67,6 +67,7 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
   const owner = useIsOwner();
   const context = buildBuddyContext({ ...input, includeProfile });
   const busy = pending !== null || buddy.cooling;
+  const blank = isProfileBlank(input.profile, input.accounts);
 
   useEffect(() => {
     if (log.current && (turns.length || pending !== null || error)) log.current.scrollTop = log.current.scrollHeight;
@@ -125,13 +126,16 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
           </label>
         )}
         <p style={{ ...SMALL, marginTop: '8px', ...(ai === 'gemini' && { color: 'var(--loss)' }) }}>{ai === 'gemini' ? GEMINI_TEST_NOTE : BUDDY_NOTE}</p>
-        <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
-          <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
-          Also share my investment profile text
-        </label>
+        {!blank && (
+          <label style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
+            <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
+            Also share my investment profile text
+            <span style={{ color: 'var(--text-dim)' }}>Sent as you wrote it.</span>
+          </label>
+        )}
         <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
           <button className="link-btn" onClick={() => setShowSees(v => !v)} aria-expanded={showSees}>{showSees ? 'Hide what the buddy sees' : 'What the buddy sees'}</button>
-          <button className="link-btn" onClick={onEditProfile}>Edit investment profile</button>
+          <button className="link-btn" onClick={onEditProfile}>{blank ? 'Add your investment profile' : 'Edit investment profile'}</button>
         </div>
         {showSees && <textarea readOnly value={buddyPreview(context)} style={{ ...PRE, marginTop: '8px', minHeight: '140px' }} />}
       </div>

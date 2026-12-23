@@ -9,6 +9,21 @@ export const SCREENSHOT_ACK_KEY = 'pg:screenshot-ack';
 export const hasScreenshotConsent = (storage: Pick<Storage, 'getItem'> = localStorage) => storage.getItem(SCREENSHOT_ACK_KEY) === '1';
 export const giveScreenshotConsent = (storage: Pick<Storage, 'setItem'> = localStorage) => storage.setItem(SCREENSHOT_ACK_KEY, '1');
 
+export const DEFAULT_SCREENSHOT_ACCOUNT = 'Robinhood';
+
+/** The account to save into: a typed name that differs only in case is the existing account. */
+export function screenshotAccount(name: string, accounts: string[]): string {
+  const clean = name.trim();
+  return accounts.find(a => a.toLowerCase() === clean.toLowerCase()) ?? clean;
+}
+
+/** What to tell someone about the name typed under "New account", if anything. */
+export function newAccountNote(name: string, accounts: string[]): string | null {
+  const account = screenshotAccount(name, accounts);
+  if (!account) return 'Enter a name for the account.';
+  return accounts.includes(account) ? `You already have ${account}. These rows will update it.` : null;
+}
+
 /** A review row. Numbers stay as text so they can be edited. */
 export interface ScreenshotDraft {
   id: number;

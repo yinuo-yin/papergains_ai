@@ -59,7 +59,7 @@ export function OwnAiPrompt({ snapshot, profile, accounts, dryPowder, watchItems
     <div>
       {dryPowder !== null && Object.keys(dryPowder).length > 0 && (
         <div style={{ marginBottom: '4px', padding: '7px 12px', background: 'var(--accent-dim)', border: '1px solid var(--accent-dim)', borderRadius: '6px', fontSize: '13px', color: 'var(--accent)' }}>
-          Dry powder: {Object.entries(dryPowder).map(([acct, amt]) => `${acct} $${amt.toLocaleString()}`).join(' · ')} — included in prompt
+          Cash to invest: {Object.entries(dryPowder).map(([acct, amt]) => `${acct} $${amt.toLocaleString()}`).join(' · ')} — included in prompt
         </div>
       )}
 

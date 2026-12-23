@@ -44,3 +44,14 @@ describe('batch of trades', () => {
     expect(tradeEntries([row('seed-a', 'AAA', 1)], [trade('AAA', 1)], 100)).toEqual([]);
   });
 });
+
+describe('adding cash with Record buy/sell', () => {
+  const held: Holding[] = [{ id: '1', ticker: 'AAPL', shares: 2, costBasis: 100, lastPrice: 150, account: 'A', assetType: 'stock' }];
+
+  it('buying CASH with no price adds cash and leaves the rest alone', () => {
+    const once = applyTrade(held, 'CASH', 'A', 500, 0, 'new');
+    expect(once[0]).toEqual(held[0]);
+    expect(once[1]).toMatchObject({ ticker: 'CASH', shares: 500, lastPrice: 1, assetType: 'cash' });
+    expect(applyTrade(once, 'CASH', 'A', 100, 0, 'x')[1]).toMatchObject({ shares: 600, lastPrice: 1 });
+  });
+});
