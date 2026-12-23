@@ -1,7 +1,7 @@
 /**
- * Per-member limits for /api/chat so a few members cannot drain the free Gemini quota: one request at a
- * time, 20 an hour, 60 a day. Memory is per serverless instance, so this is best-effort; Gemini's own free
- * quota is the hard backstop. Counts are keyed by the verified uid and hold no message text.
+ * Per-member limits for /api/chat so a few members cannot drain the prepaid AI credit: one request at a
+ * time, 20 an hour, 60 a day. Memory is per serverless instance, so this is best-effort; the prepaid
+ * balance (auto-reload off) is the hard backstop. Counts are keyed by the verified uid and hold no message text.
  */
 export const CHAT_LIMITS = { perHour: 20, perDay: 60 };
 

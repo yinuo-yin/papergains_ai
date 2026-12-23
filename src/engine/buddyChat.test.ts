@@ -7,6 +7,8 @@ import {
 describe('buddy chat helpers', () => {
   it('builds the request with context, history and the trimmed new question', () => {
     const turns = [{ role: 'user' as const, content: 'hi' }, { role: 'assistant' as const, content: 'hello' }];
+    expect(buildChatRequest('ctx', turns, 'q', 'gemini')).toMatchObject({ ai: 'gemini' });
+    expect(buildChatRequest('ctx', turns, 'q')).not.toHaveProperty('ai');
     expect(buildChatRequest('ctx', turns, '  next? ')).toEqual({
       context: 'ctx',
       messages: [...turns, { role: 'user', content: 'next?' }],
@@ -17,6 +19,7 @@ describe('buddy chat helpers', () => {
     for (const code of ['sign-in-required', 'members-only', 'rate-limited', 'buddy-unavailable', 'too-long', 'bad-request']) {
       expect(buddyErrorMessage(code)).not.toContain(code);
     }
+    expect(buddyErrorMessage('budget-used')).toMatch(/this month's budget/);
     expect(buddyErrorMessage('rate-limited')).toMatch(/resting/);
     expect(buddyErrorMessage('rate-limited', 40 * 60)).toMatch(/in 40 minutes/);
     expect(buddyErrorMessage('rate-limited', 5)).toMatch(/in 1 minute\./);

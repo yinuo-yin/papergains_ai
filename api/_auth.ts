@@ -101,6 +101,15 @@ export async function isMember(uid: string, token: string, projectId: string, no
   return member;
 }
 
+/** The site owner: FIREBASE_OWNER_UID, else whoever the rules let list invites. `uid` must already be a verified member. */
+export async function isOwner(req: VercelRequest, uid: string): Promise<boolean> {
+  if (uid === process.env.FIREBASE_OWNER_UID) return true;
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1];
+  if (!projectId || !token) return false;
+  return await firestoreGet(projectId, 'invites?pageSize=1', token).catch(() => 0) === 200;
+}
+
 export type Access =
   /** `shared`: same answer for everyone, so a CDN may cache it (demo tickers, or auth is off). */
   | { ok: true; shared: boolean }

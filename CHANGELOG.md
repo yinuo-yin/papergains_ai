@@ -15,6 +15,18 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-23
+
+### Changed
+- The investment buddy now runs on Anthropic's Claude Haiku 5.5 instead of Google's free Gemini models, so it is no longer turned away when Google is busy. What it is sent is unchanged: percentages and tickers, plus profile text only if you opt in.
+- The one-time notice now describes Anthropic, so members see it once more.
+
+### Added
+- When the buddy's prepaid AI credit runs out, it says its budget is used up instead of a generic error.
+
+- The site owner can switch the buddy to free Gemini for testing, to save credit. Members never see the switch, and the server refuses Gemini for anyone else. A warning says Google may keep and read those chats; New chat switches back to Claude.
+- New settings: `ANTHROPIC_API_KEY` (required for the buddy) and optional `ANTHROPIC_MODEL`. `GEMINI_API_KEY` is now optional, for the owner's testing only.
+
 ## [4.0.0] - 2026-12-23
 
 ### Added
@@ -213,6 +225,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.1.0]: docs/iterations/v4.1.0.md
 [4.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v4.0.0
 [3.2.0]: docs/iterations/v3.2.0.md
 [3.1.0]: docs/iterations/v3.1.0.md

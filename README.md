@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 4.0.0** (2026-12-23) · [What's new](CHANGELOG.md#400---2026-12-23)
+**Current version: 4.1.0** (2026-12-23) · [What's new](CHANGELOG.md#410---2026-12-23)
 
 ---
 
@@ -27,9 +27,9 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 ## Investment buddy (members only)
 
-A chat inside the app that answers questions about your portfolio, such as "Where am I most concentrated?". It is for signed-in, invited members only: signed-out visitors, the demo and non-members never reach it, and a member's questions are limited to 20 an hour and 60 a day, one at a time, so the free quota lasts.
+A chat inside the app that answers questions about your portfolio, such as "Where am I most concentrated?". It is for signed-in, invited members only: signed-out visitors, the demo and non-members never reach it, and a member's questions are limited to 20 an hour and 60 a day, one at a time, so the prepaid AI credit lasts.
 
-- **It goes to Google.** Questions and the summary below are sent through this site's server (`/api/chat`) to Google's free Gemini service. Google may keep chats, use them to improve its products, and people may read them. You are asked to acknowledge this once per device. The app stores and logs no chat text, and nothing is saved: the chat stays while the app is open, until you press "New chat", reload, lock, sign out or forget the device.
+- **It goes to Anthropic.** Questions and the summary below are sent through this site's server (`/api/chat`) to Anthropic's Claude (Haiku). Anthropic doesn't use them to train its models and keeps them only for a limited time. You are asked to acknowledge this once per device. The app stores and logs no chat text, and nothing is saved: the chat stays while the app is open, until you press "New chat", reload, lock, sign out or forget the device.
 - **What is sent:** tickers, asset type, each holding's weight and gain/loss as a percentage, sector mix, concentration flags, your Decision Board labels, tickers you watch, public earnings facts, and the questions you type. Your investment profile text is sent only if you tick the box. "What the buddy sees" shows the exact text before you send anything.
 - **Never sent:** dollar amounts, share counts, cost basis, account names or numbers, cash balances, your activity log, or your notes. Please do not type those into your questions either.
 - It is not financial advice, and it only sees percentages.
@@ -67,7 +67,7 @@ You can run your own copy with your own Firebase project and Vercel deployment. 
 
 1. Create a free Firebase project: turn on Google sign-in, create a Firestore database, add a web app.
 2. Put your own Firebase uid as `ownerUid()` in `firestore.rules` and publish the rules.
-3. In Vercel set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FINNHUB_API_KEY` and, for the investment buddy, `GEMINI_API_KEY` (Production and Preview), then redeploy. `FIREBASE_OWNER_UID` and `VITE_OWNER_UID` are optional. See [.env.example](.env.example).
+3. In Vercel set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FINNHUB_API_KEY` and, for the investment buddy, `ANTHROPIC_API_KEY` (Production and Preview), then redeploy. `FIREBASE_OWNER_UID` and `VITE_OWNER_UID` are optional. See [.env.example](.env.example).
 4. Add your Vercel domain under Firebase Authentication authorized domains, sign in, and create invitation codes in **Backup and sync → Invites**.
 
 Without the Firebase variables the app still works locally with encrypted backup files. Without `FINNHUB_API_KEY` each user pastes their own free [Finnhub](https://finnhub.io/dashboard) key and the browser calls Finnhub directly (ticker symbols only).

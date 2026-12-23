@@ -6,7 +6,7 @@ import { BUDDY_RULES } from './_buddyRules';
 import { CHAT_LIMITS, makeChatLimiter } from './_chatLimits';
 
 const auth = vi.hoisted(() => ({ result: { ok: true, shared: false, uid: 'member-1' } as MemberAccess }));
-vi.mock('./_auth.js', () => ({ authorizeMember: async () => auth.result }));
+vi.mock('./_auth.js', () => ({ authorizeMember: async () => auth.result, isOwner: async () => false }));
 
 const ask = (content = 'Am I too concentrated?') => ({ messages: [{ role: 'user', content }] });
 
@@ -132,10 +132,28 @@ describe('/api/chat handler', () => {
     expect(JSON.stringify([down, boom])).not.toContain('sekret');
   });
 
+  it('tells the app when the prepaid credit is used up', async () => {
+    const out = await run(makeHandler(() => fakeProvider('', new ProviderError('budget-used'))), ask());
+    expect(out).toMatchObject({ status: 503, body: { error: 'budget-used' } });
+  });
+
   it('answers buddy-unavailable when no key is set, and logs no message text', async () => {
     const logs = [vi.spyOn(console, 'log'), vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
     expect(await run(makeHandler(() => null), ask('private question'))).toMatchObject({ status: 503, body: { error: 'buddy-unavailable', reason: 'no-key' } });
     await run(makeHandler(() => ({ send: async () => { throw new Error('private question'); } })), ask('private question'));
     logs.forEach(spy => expect(spy).not.toHaveBeenCalled());
+  });
+
+  it('lets only the owner pick the free Gemini tier, checked on the server', async () => {
+    const claude = fakeProvider('from claude'), gemini = fakeProvider('from gemini');
+    const pick = (ai: string) => (ai === 'gemini' ? gemini : claude);
+    const notOwner = makeHandler(pick, makeChatLimiter(), async () => false);
+    const owner = makeHandler(pick, makeChatLimiter(), async () => true);
+
+    expect(await run(notOwner, { ...ask(), ai: 'gemini' })).toMatchObject({ status: 403, body: { error: 'owner-only' } });
+    expect(gemini.calls).toHaveLength(0);
+    expect((await run(notOwner, ask())).body).toEqual({ answer: 'from claude' });
+    expect((await run(owner, { ...ask(), ai: 'gemini' })).body).toEqual({ answer: 'from gemini' });
+    expect((await run(owner, { ...ask(), ai: 'other' })).status).toBe(400);
   });
 });

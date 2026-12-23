@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
 import { buildBuddyContext, buddyPreview, type BuddyContextInput } from '../../engine/buddyContext';
-import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
+import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, GEMINI_TEST_NOTE, type AiChoice, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
 import type { Buddy } from '../../hooks/useBuddy';
 import { BuddyAnswer } from './BuddyAnswer';
 
@@ -33,7 +33,7 @@ function Notice({ onAccept }: { onAccept: () => void }) {
     <div style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--bg-elevated)' }}>
       <p style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 600, color: 'var(--text-bright)' }}>Before you chat</p>
       <p style={{ ...SMALL, color: 'var(--text)', marginBottom: '10px' }}>
-        Chats go to Google's free Gemini service. Google may keep them, use them to improve its products, and people may read them.
+        Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time.
         We send only percentages and tickers, never amounts or account details. Please don't type names, account numbers or dollar amounts in your questions.
       </p>
       <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '10px' }}>
@@ -44,12 +44,27 @@ function Notice({ onAccept }: { onAccept: () => void }) {
   );
 }
 
+/** True for the site owner, who may test on the free Gemini tier. The server checks this again. */
+function useIsOwner(): boolean {
+  const vault = useVaultController();
+  const uid = 'user' in vault.phase ? vault.phase.user?.uid : undefined;
+  const [owner, setOwner] = useState<{ uid: string; owner: boolean } | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let live = true;
+    void import('../../services/cloudVault').then(c => c.isOwner(uid)).then(o => { if (live) setOwner({ uid, owner: o }); }, () => {});
+    return () => { live = false; };
+  }, [uid]);
+  return !!owner && owner.uid === uid && owner.owner;
+}
+
 type ContextInput = Omit<BuddyContextInput, 'includeProfile'>;
 
 function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void }) {
   const [showSees, setShowSees] = useState(false);
   const log = useRef<HTMLDivElement>(null);
-  const { turns, draft, includeProfile, pending, error, failed } = buddy.chat;
+  const { turns, draft, includeProfile, ai, pending, error, failed } = buddy.chat;
+  const owner = useIsOwner();
   const context = buildBuddyContext({ ...input, includeProfile });
   const busy = pending !== null || buddy.cooling;
 
@@ -100,7 +115,16 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
           <input data-question aria-label="Your question" value={draft} onChange={e => buddy.setDraft(e.target.value)} maxLength={1000} placeholder="Ask about your portfolio…" className="field" style={{ flex: 1, minWidth: 0 }} />
           <button type="submit" disabled={busy || !draft.trim()} className="btn btn-primary">Send</button>
         </form>
-        <p style={{ ...SMALL, marginTop: '8px' }}>{BUDDY_NOTE}</p>
+        {owner && (
+          <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
+            AI (owner only):
+            <select className="field" value={ai} onChange={e => buddy.setAi(e.target.value as AiChoice)} style={{ width: 'auto' }}>
+              <option value="claude">Claude Haiku (members use this)</option>
+              <option value="gemini">Free Gemini (for testing)</option>
+            </select>
+          </label>
+        )}
+        <p style={{ ...SMALL, marginTop: '8px', ...(ai === 'gemini' && { color: 'var(--loss)' }) }}>{ai === 'gemini' ? GEMINI_TEST_NOTE : BUDDY_NOTE}</p>
         <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
           <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
           Also share my investment profile text

@@ -56,7 +56,7 @@ function section(title: string, lines: string[]): string | null {
 }
 
 /**
- * De-identified portfolio summary for the built-in buddy (Gemini free tier). Percentages and tickers only:
+ * De-identified portfolio summary for the built-in buddy (sent to the AI provider). Percentages and tickers only:
  * no dollar amounts, share counts, cost basis, account names, cash, or the activity log.
  * Pure function; the investor profile (free text) is included only when `includeProfile` is set.
  */
