@@ -40,6 +40,10 @@ export function appendActivity(log: ActivityEntry[], entry: ActivityEntry): Acti
   return [entry, ...log].slice(0, MAX_ACTIVITY);
 }
 
+export function removeActivity(log: ActivityEntry[], entries: ActivityEntry[]): ActivityEntry[] {
+  return log.filter(e => !entries.some(x => x.at === e.at && x.text === e.text));
+}
+
 // Anything earlier is a typo, such as a two-digit year.
 export const MIN_TRADE_DATE = '1970-01-01';
 

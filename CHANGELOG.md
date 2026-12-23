@@ -15,6 +15,12 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- "Record buy/sell" has a "Type it" choice: write one trade per line, such as "bought 10 AAPL at 190 in Roth", check each row, then save them all with one Undo. It works entirely in your browser, with no AI, and the text you type never leaves it.
+
+### Fixed
+- Recording a buy without a price no longer lowers the average cost.
+
 ## [4.1.0] - 2026-12-23
 
 ### Changed

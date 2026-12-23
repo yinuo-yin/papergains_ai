@@ -11,10 +11,10 @@ import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
-import { applyTrade, upsertHolding } from '../engine/trade';
+import { applyTrade, applyTrades, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
 import {
-  appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename, redateActivity,
+  appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename, redateActivity, removeActivity,
   type ActivityEntry,
 } from '../engine/activity';
 import { loadActivity, saveActivity, clearActivity } from '../storage/activityStorage';
@@ -32,7 +32,8 @@ export type RenameResult = { ok: true } | { ok: false; message: string };
 export const UNDO_BLOCKED = "These holdings changed since, so this can't be undone.";
 
 interface LastChange {
-  at: number;
+  /** The log lines this change added. */
+  entries: ActivityEntry[];
   text: string;
   snapshot: ChangeSnapshot;
   rename?: { from: string; to: string; aliasesBefore: AccountAliases };
@@ -54,6 +55,7 @@ export interface UsePortfolioReturn {
   deleteHolding: (id: string) => void;
   deleteHoldingsByTicker: (ticker: string, account: string | null) => void;
   addSharesToHolding: (ticker: string, account: string, deltaShares: number, pricePerShare: number, date?: string) => void;
+  saveTrades: (trades: Trade[]) => void;
   updateHoldingByTickerAccount: (ticker: string, account: string, patch: Partial<Holding>) => void;
   editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
@@ -192,16 +194,21 @@ export function usePortfolio(): UsePortfolioReturn {
     void refreshQuotes();
   }, [holdings, quotes, hasMarketData, refreshQuotes]);
 
-  // Demo holdings are made-up, so changes to them are not logged (text null).
-  const recordChange = useCallback((text: string | null, update: (prev: Holding[]) => Holding[], rename?: LastChange['rename'], date?: string) => {
+  // One change, one Undo, however many log lines it adds.
+  const recordEntries = useCallback((entries: ActivityEntry[], update: (prev: Holding[]) => Holding[], rename?: LastChange['rename']) => {
     const { prev, next } = commit(update);
-    if (!text || next === prev) return;
-    const at = Date.now();
-    const log = appendActivity(loadActivity(), { at, text, date });
+    if (entries.length === 0 || next === prev) return;
+    const log = entries.reduce(appendActivity, loadActivity());
     saveActivity(log);
     setActivity(log);
-    setLastChange({ at, text, snapshot: snapshotChange(prev, next), rename });
+    const text = entries.length === 1 ? entries[0].text : `${entries.length} trades`;
+    setLastChange({ entries, text, snapshot: snapshotChange(prev, next), rename });
   }, [commit]);
+
+  // Demo holdings are made-up, so changes to them are not logged (text null).
+  const recordChange = useCallback((text: string | null, update: (prev: Holding[]) => Holding[], rename?: LastChange['rename'], date?: string) => {
+    recordEntries(text ? [{ at: Date.now(), text, date }] : [], update, rename);
+  }, [recordEntries]);
 
   const setActivityDate = useCallback((entry: ActivityEntry, date: string) => {
     const log = redateActivity(loadActivity(), entry, date);
@@ -247,6 +254,10 @@ export function usePortfolio(): UsePortfolioReturn {
     recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId()), undefined, date);
   }, [recordChange]);
 
+  const saveTrades = useCallback((trades: Trade[]) => {
+    recordEntries(tradeEntries(holdingsRef.current, trades, Date.now()), prev => applyTrades(prev, trades, newId));
+  }, [recordEntries]);
+
   const updateHoldingByTickerAccount = useCallback((ticker: string, account: string, patch: Partial<Holding>) => {
     commit(prev => upsertHolding(prev, ticker, account, patch, newId()));
   }, [commit]);
@@ -286,7 +297,7 @@ export function usePortfolio(): UsePortfolioReturn {
     if (!lastChange) return { ok: false, message: 'Nothing to undo.' };
     if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: UNDO_BLOCKED };
     commit(prev => undoChange(prev, lastChange.snapshot));
-    const log = loadActivity().filter(e => e.at !== lastChange.at || e.text !== lastChange.text);
+    const log = removeActivity(loadActivity(), lastChange.entries);
     saveActivity(log);
     setActivity(log);
     setLastChange(null);
@@ -322,7 +333,7 @@ export function usePortfolio(): UsePortfolioReturn {
     holdings, quotes, snapshot, allSnapshot, accounts,
     selectedAccount, setSelectedAccount,
     addHolding, replaceAccount, importAccounts, deleteHolding, deleteHoldingsByTicker,
-    addSharesToHolding, updateHoldingByTickerAccount, editHolding, updateHolding,
+    addSharesToHolding, saveTrades, updateHoldingByTickerAccount, editHolding, updateHolding,
     clearAccount, renameAccount, clearAllData, activity, setActivityDate, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,

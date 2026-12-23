@@ -62,6 +62,7 @@ export default function App() {
     clearDemo,
     deleteHoldingsByTicker,
     addSharesToHolding,
+    saveTrades,
     updateHoldingByTickerAccount,
     editHolding,
     activity,
@@ -464,7 +465,9 @@ export default function App() {
           accounts={accounts}
           initialAccount={pageAccount}
           holdings={holdings}
+          selectedAccount={selectedAccount}
           onTrade={addSharesToHolding}
+          onSaveTrades={saveTrades}
           onClose={() => setShowTrade(false)}
         />
       )}
