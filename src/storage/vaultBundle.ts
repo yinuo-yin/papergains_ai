@@ -30,6 +30,8 @@ export const CACHE_KEYS = [
   'pg:me:earnings',
   'pg:me:earnings-v2',
   'pg:me:watch-data',      // prices for watched tickers
+  'pg:me:metrics',         // company snapshot figures
+  'pg:me:sectors',         // company industries for the health check
   'pg:draft:manual-entry', // half-typed manual entry holding
 ] as const;
 

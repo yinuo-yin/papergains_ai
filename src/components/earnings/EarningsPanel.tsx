@@ -4,6 +4,8 @@ import {
   localISODate, daysBetween, formatHour, formatEps, formatRevenue, formatPct,
   beatRecord, consensusScore, consensusLabel, surprisePct,
 } from '../../engine/earnings';
+import { earningsVerdict, SURPRISE_NOTE } from '../../engine/verdict';
+import { CompanySnapshot } from './CompanySnapshot';
 import { EpsHistoryChart } from './EpsHistoryChart';
 import { AnalystMix } from './AnalystMix';
 import { Icon } from '../ui/Icon';
@@ -32,6 +34,7 @@ interface Props {
   error: string | null;
   lastUpdated: number | null;
   hasApiKey: boolean;
+  finnhubKey: string | null;
   watch: WatchEarningsView;
   onRefresh: (force?: boolean) => void;
   onRetry: () => void;
@@ -51,7 +54,7 @@ function timeAgo(ms: number): string {
 
 export function EarningsPanel({
   positions, tickers, entries, buckets, earningsWindowDays,
-  loading, progress, error, lastUpdated, hasApiKey, watch, onRefresh, onRetry,
+  loading, progress, error, lastUpdated, hasApiKey, finnhubKey, watch, onRefresh, onRetry,
 }: Props) {
   const weightOf = useMemo(() => {
     const m: Record<string, Position> = {};
@@ -114,6 +117,7 @@ export function EarningsPanel({
           weightOf={weightOf}
           buckets={buckets}
           earningsWindowDays={earningsWindowDays}
+          finnhubKey={finnhubKey}
         />
       )}
 
@@ -121,12 +125,12 @@ export function EarningsPanel({
         Source: Finnhub free tier. Consensus is for the upcoming quarter only; EPS history covers the last 4 quarters. Dates refresh daily, history and ratings weekly.
       </p>
     </Section>
-    {watch.tickers.length > 0 && <WatchingSection watch={watch} buckets={buckets} earningsWindowDays={earningsWindowDays} />}
+    {watch.tickers.length > 0 && <WatchingSection watch={watch} buckets={buckets} earningsWindowDays={earningsWindowDays} finnhubKey={finnhubKey} />}
     </>
   );
 }
 
-function WatchingSection({ watch, buckets, earningsWindowDays }: { watch: WatchEarningsView; buckets: Record<string, HoldingBucket>; earningsWindowDays: number }) {
+function WatchingSection({ watch, buckets, earningsWindowDays, finnhubKey }: { watch: WatchEarningsView; buckets: Record<string, HoldingBucket>; earningsWindowDays: number; finnhubKey: string | null }) {
   const hasData = watch.tickers.some(t => watch.entries[t]);
   return (
     <Section
@@ -152,6 +156,7 @@ function WatchingSection({ watch, buckets, earningsWindowDays }: { watch: WatchE
           nameOf={t => watch.names[t]}
           buckets={buckets}
           earningsWindowDays={earningsWindowDays}
+          finnhubKey={finnhubKey}
         />
       ) : (
         <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
@@ -169,9 +174,10 @@ interface TableProps {
   weightOf?: Record<string, Position>;   // held positions only; watched tickers have no weight
   buckets: Record<string, HoldingBucket>;
   earningsWindowDays: number;
+  finnhubKey: string | null;
 }
 
-function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWindowDays }: TableProps) {
+function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWindowDays, finnhubKey }: TableProps) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const today = localISODate();
 
@@ -187,7 +193,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
   }, [tickers, entries, today]);
 
   return (
-    <div style={{ position: 'relative', overflowX: 'auto' }}>
+    <div style={{ position: 'relative', overflowX: 'auto', containerType: 'inline-size' }}>
       <table className="data-table">
         <thead>
           <tr>
@@ -198,6 +204,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
             <th>EPS est.</th>
             <th>Revenue est.</th>
             <th>Last 4 qtrs</th>
+            <th className="left">Latest result</th>
             <th>Analysts</th>
             <th><span className="sr-only">Details</span></th>
           </tr>
@@ -207,6 +214,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
             const pos = weightOf?.[ticker];
             const tag = buckets[ticker] !== 'hold' && decisionFor(buckets[ticker]);
             const rec = e ? beatRecord(e.history) : null;
+            const verdict = e ? earningsVerdict(e.history) : null;
             const score = e?.analyst[0] ? consensusScore(e.analyst[0]) : null;
             const soon = days != null && days <= earningsWindowDays;
             const isOpen = expanded === ticker;
@@ -251,6 +259,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                       <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: 2 }}>{rec.beats}/{rec.total} beats</div>
                     )}
                   </td>
+                  <td className="left">{verdict?.short ?? <span style={{ color: 'var(--text-dim)' }}>—</span>}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {score != null ? (
                       <>
@@ -265,10 +274,14 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                     </button>
                   </td>
                 </tr>
-                {isOpen && e && (
+                {isOpen && (
                   <tr>
-                    <td colSpan={weightOf ? 9 : 8} className="left" style={{ padding: '16px 20px', background: 'var(--bg-elevated)' }}>
-                      <TickerDetail e={e} />
+                    <td colSpan={weightOf ? 10 : 9} className="left" style={{ padding: '16px 20px', background: 'var(--bg-elevated)' }}>
+                      {/* Stays as wide as what's visible, so it reads on a phone without scrolling the table sideways. */}
+                      <div style={{ position: 'sticky', left: 20, maxWidth: 'calc(100cqw - 40px)', whiteSpace: 'normal' }}>
+                        {e && <TickerDetail e={e} />}
+                        <CompanySnapshot key={ticker} ticker={ticker} finnhubKey={finnhubKey} />
+                      </div>
                     </td>
                   </tr>
                 )}
@@ -299,9 +312,19 @@ function BeatDots({ history }: { history: TickerEarnings['history'] }) {
   );
 }
 
-function TickerDetail({ e }: { e: TickerEarnings }) {
+export function TickerDetail({ e }: { e: TickerEarnings }) {
   const last = e.last;
+  const verdict = earningsVerdict(e.history);
+  const hasRevenue = last?.revenueActual != null && last.revenueEstimate != null;
   return (
+    <>
+    {verdict && (
+      <div style={{ marginBottom: '18px', whiteSpace: 'normal' }}>
+        <SectionLabel>Latest quarter</SectionLabel>
+        <p style={{ margin: 0 }}>{verdict.detail}</p>
+        <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-dim)' }}>{SURPRISE_NOTE}</p>
+      </div>
+    )}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '28px' }}>
       <div>
         <SectionLabel>EPS: reported vs consensus</SectionLabel>
@@ -323,8 +346,14 @@ function TickerDetail({ e }: { e: TickerEarnings }) {
             </table>
           </div>
         )}
+        {!hasRevenue && (
+          <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-dim)', whiteSpace: 'normal' }}>
+            Revenue against estimates: not available on the free data plan, except for about 10 days after a report.
+          </p>
+        )}
       </div>
     </div>
+    </>
   );
 }
 

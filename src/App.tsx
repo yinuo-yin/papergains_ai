@@ -12,7 +12,9 @@ import { Icon } from './components/ui/Icon';
 import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
-import { ConcentrationChart } from './components/charts/ConcentrationChart';
+import { PortfolioHealth } from './components/analytics/PortfolioHealth';
+import { StandOut } from './components/holdings/StandOut';
+import { CompanyModal } from './components/earnings/CompanyModal';
 import { EmptyState } from './components/import/EmptyState';
 import { ImportModal } from './components/import/ImportModal';
 import { ManualEntryModal } from './components/import/ManualEntryModal';
@@ -121,6 +123,7 @@ export default function App() {
   const [showManualEntry, setShowManualEntry] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
   const [editPosition, setEditPosition] = useState<string | null>(null);
+  const [snapshotTicker, setSnapshotTicker] = useState<string | null>(null);
   // The button that opened the buddy panel (focus returns to it); null while closed.
   const [chatOpener, setChatOpener] = useState<HTMLElement | null>(null);
   const { chatSession } = useVaultController();
@@ -239,6 +242,16 @@ export default function App() {
 
   // ── Dashboard ───────────────────────────────────────────────────────────────
 
+  function openHealthCheck() {
+    updateLayout(p => ({
+      ...p,
+      hidden: p.hidden.filter(id => id !== 'concentration'),
+      collapsed: p.collapsed.filter(id => id !== 'concentration'),
+    }));
+    setActiveTab('analytics');
+    window.scrollTo(0, 0);
+  }
+
   // Below 1024px the buddy is a full-screen sheet, so everything behind it is switched off.
   const behindSheet = chatOpener !== null && !wide;
   const boardInPanel = wide && activeTab === 'portfolio';
@@ -313,6 +326,14 @@ export default function App() {
 
             {activeTab === 'portfolio' && (
               <>
+                <StandOut
+                  positions={displaySnapshot.positions}
+                  allPositions={displayAllSnapshot.positions}
+                  earnings={earnings.entries}
+                  onOpenHealth={openHealthCheck}
+                  onOpenSnapshot={setSnapshotTicker}
+                />
+
                 <Section
                   id="holdings"
                   meta={`${displaySnapshot.positions.length} positions${excludeCash ? ', excluding cash' : ''}`}
@@ -331,6 +352,7 @@ export default function App() {
                     onSetBucket={setBucket}
                     onDragStart={(e, ticker) => board.start(e, { ticker, from: buckets[ticker.toUpperCase()] ?? null })}
                     onAsk={(ticker, button) => { buddy.prefill(ticker); setChatOpener(button); }}
+                    onSnapshot={setSnapshotTicker}
                     earningsDays={earningsDays}
                     earningsWindowDays={signalConfig.earningsWindowDays}
                   />
@@ -354,6 +376,7 @@ export default function App() {
                 error={earnings.error}
                 lastUpdated={earnings.lastUpdated}
                 hasApiKey={hasMarketData}
+                finnhubKey={finnhubKey}
                 watch={{
                   tickers: watchEarningsTickers,
                   entries: watchEarnings.entries,
@@ -370,6 +393,15 @@ export default function App() {
 
             {activeTab === 'analytics' && (
               <>
+                <Section id="concentration" meta="concentration, sectors and overlap">
+                  <PortfolioHealth
+                    positions={displaySnapshot.positions}
+                    allPositions={displayAllSnapshot.positions}
+                    finnhubKey={finnhubKey}
+                    hasMarketData={hasMarketData}
+                  />
+                </Section>
+
                 {/* Signals */}
                 <SignalsPanel
                   positions={displaySnapshot.positions}
@@ -392,19 +424,6 @@ export default function App() {
                 />
 
                 <WatchSignals tickers={watch.tickers} data={watch.data} signals={watchSignals} config={signalConfig} />
-
-                <Section id="concentration" meta="share of your portfolio by sector">
-                  <div style={{ padding: '4px 20px 20px' }}>
-                    {displaySnapshot.concentrationFlags.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                        {displaySnapshot.concentrationFlags.map(flag => (
-                          <span key={flag} className="chip" style={{ background: 'var(--loss-dim)', color: 'var(--loss)', whiteSpace: 'normal' }}>⚠ {flag}</span>
-                        ))}
-                      </div>
-                    )}
-                    <ConcentrationChart sectorWeights={displaySnapshot.sectorWeights} />
-                  </div>
-                </Section>
               </>
             )}
 
@@ -484,6 +503,15 @@ export default function App() {
           holdings={holdings}
           onDirectEdit={editHolding}
           onClose={() => setEditPosition(null)}
+        />
+      )}
+
+      {snapshotTicker !== null && (
+        <CompanyModal
+          ticker={snapshotTicker}
+          earnings={earnings.entries[snapshotTicker.toUpperCase()]}
+          finnhubKey={finnhubKey}
+          onClose={() => setSnapshotTicker(null)}
         />
       )}
 

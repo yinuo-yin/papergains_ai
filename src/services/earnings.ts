@@ -1,7 +1,8 @@
 import type { AnalystTrend, EarningsEvent, EpsQuarter } from '../types';
 import { parseCalendar, parseEpsHistory, parseRecommendations } from '../engine/earnings';
+import { parseMetrics, type Metrics } from '../engine/snapshot';
 import { RateLimiter } from './rateLimiter';
-import { finnhubFetch } from './marketData';
+import { finnhubFetch, NoKeyError } from './marketData';
 import { watchLimiter } from './watchData';
 import type { FinnhubEndpoint } from '../../api/_finnhubRequest';
 
@@ -36,6 +37,13 @@ async function finnhubGet(endpoint: FinnhubEndpoint, params: Record<string, stri
   throw new FinnhubError(429, 'Finnhub rate limit reached — try again in a minute');
 }
 
+/** A short message for a failed on-demand load. */
+export function loadErrorMessage(err: unknown): string {
+  if (err instanceof NoKeyError) return err.message;
+  if (err instanceof FinnhubError && err.status === 429) return 'Finnhub is busy, try again in a minute.';
+  return 'Couldn’t load from Finnhub.';
+}
+
 function isoDaysFromToday(today: string, days: number): string {
   const d = new Date(`${today}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
@@ -65,4 +73,15 @@ export async function fetchEpsHistory(ticker: string, token: string | null, watc
 /** Monthly analyst rating counts, newest first. */
 export async function fetchAnalystTrends(ticker: string, token: string | null, watch = false): Promise<AnalystTrend[]> {
   return parseRecommendations(await finnhubGet('recommendation', { symbol: ticker }, token, watch));
+}
+
+/** Growth, margin and valuation figures for one company. */
+export async function fetchMetrics(ticker: string, token: string | null): Promise<Metrics> {
+  return parseMetrics(await finnhubGet('metric', { symbol: ticker }, token, false));
+}
+
+/** Finnhub's industry for one company, or null when it has none. */
+export async function fetchIndustry(ticker: string, token: string | null): Promise<string | null> {
+  const json = await finnhubGet('profile', { symbol: ticker }, token, false) as { finnhubIndustry?: unknown } | null;
+  return typeof json?.finnhubIndustry === 'string' && json.finnhubIndustry ? json.finnhubIndustry : null;
 }

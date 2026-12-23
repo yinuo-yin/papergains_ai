@@ -2,11 +2,11 @@
 
 > **Built by AI agents.** This app is developed by a three-agent team (Poppy plans, Ivy builds, Rose tests and reviews), with a human approving every plan and merge. See [docs/agent-team.md](docs/agent-team.md) and [CHANGELOG.md](CHANGELOG.md).
 
-A private investment dashboard: merge holdings from several brokerages, see sector concentration, P&L and earnings, and turn it all into a structured prompt for talking decisions through with an AI. Your data is encrypted on your device, and sign-in lets it follow you across devices without the server ever being able to read it.
+A private investment dashboard: merge holdings from several brokerages, check for too much in one place, follow P&L and earnings in plain words, and turn it all into a structured prompt for talking decisions through with an AI. Your data is encrypted on your device, and sign-in lets it follow you across devices without the server ever being able to read it.
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 4.2.0** (2026-12-23) · [What's new](CHANGELOG.md#420---2026-12-23)
+**Current version: 4.3.0** (2026-12-23) · [What's new](CHANGELOG.md#430---2026-12-23)
 
 ---
 

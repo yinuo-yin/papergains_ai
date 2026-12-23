@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Position, HoldingBucket } from '../../types';
 import type { AccountFilter } from '../../hooks/usePortfolio';
+import { isCompany } from '../../engine/health';
 import { Icon } from '../ui/Icon';
 import { DecisionSelect } from '../watchlist/DecisionSelect';
 
@@ -13,6 +14,7 @@ interface Props {
   onSetBucket: (ticker: string, bucket: HoldingBucket | null) => void;
   onDragStart: (e: React.PointerEvent, ticker: string) => void;
   onAsk: (ticker: string, button: HTMLElement) => void;
+  onSnapshot: (ticker: string) => void;
   earningsDays: Record<string, number>;   // ticker → days until next report
   earningsWindowDays: number;             // show the badge when within this many days
 }
@@ -47,6 +49,7 @@ function fmtUsd(n: number): string {
 
 const TYPE_LABELS: Partial<Record<Position['assetType'], string>> = { stock: 'Stock', etf: 'ETF', cash: 'Cash' };
 const SUB: React.CSSProperties = { fontSize: '12.5px', color: 'var(--text-dim)' };
+const ROW_LINK: React.CSSProperties = { padding: '2px 4px', border: 0, borderRadius: '6px', background: 'none', color: 'var(--accent)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' };
 
 /** A gain or loss with an arrow, so it never relies on color alone. */
 function Signed({ value, children }: { value: number; children: React.ReactNode }) {
@@ -143,13 +146,13 @@ function ConfirmRow({ text, onConfirm, onCancel }: { text: string; onConfirm: ()
   );
 }
 
-function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays, onRemove, onEditPosition, onSetBucket, onDragStart, onAsk }: {
+function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays, onRemove, onEditPosition, onSetBucket, onDragStart, onAsk, onSnapshot }: {
   pos: Position;
   showAccounts: boolean;
   bucket: HoldingBucket | undefined;
   reportsIn: number | undefined;
   onRemove: () => void;
-} & Pick<Props, 'earningsWindowDays' | 'onEditPosition' | 'onSetBucket' | 'onDragStart' | 'onAsk'>) {
+} & Pick<Props, 'earningsWindowDays' | 'onEditPosition' | 'onSetBucket' | 'onDragStart' | 'onAsk' | 'onSnapshot'>) {
   const isCash = pos.assetType === 'cash';
   return (
     <tr
@@ -162,7 +165,12 @@ function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays,
           <strong style={{ fontSize: '15px' }}>{pos.ticker}</strong>
           <span style={SUB}>{TYPE_LABELS[pos.assetType] ?? pos.assetType}</span>
           {!isCash && (
-            <button className="tap-target" onClick={e => onAsk(pos.ticker, e.currentTarget)} title={`Ask the buddy about ${pos.ticker}`} style={{ padding: '2px 4px', border: 0, borderRadius: '6px', background: 'none', color: 'var(--accent)', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Ask</button>
+            <span style={{ display: 'inline-flex', gap: '8px' }}>
+              <button className="tap-target" onClick={e => onAsk(pos.ticker, e.currentTarget)} title={`Ask the buddy about ${pos.ticker}`} style={ROW_LINK}>Ask</button>
+              {isCompany(pos) && (
+                <button className="tap-target" onClick={() => onSnapshot(pos.ticker)} aria-label={`Snapshot of ${pos.ticker}`} title={`Company snapshot for ${pos.ticker}`} style={ROW_LINK}>Snapshot</button>
+              )}
+            </span>
           )}
           {reportsIn !== undefined && reportsIn >= 0 && reportsIn <= earningsWindowDays && (
             <span className="chip" style={{ background: 'var(--warn-dim)', color: 'var(--warn)' }}>Reports {reportsIn === 0 ? 'today' : `in ${reportsIn}d`}</span>

@@ -6,6 +6,7 @@ export const TAB_LABELS: Record<TabId, string> = { portfolio: 'Portfolio', earni
 
 export const SECTION_LABELS = {
   summary: 'Summary',
+  standout: 'What stands out',
   holdings: 'Holdings',
   board: 'Decision board',
   recent: 'Recent changes',
@@ -13,15 +14,15 @@ export const SECTION_LABELS = {
   'earnings-watching': 'Watching',
   signals: 'Signals',
   'signals-watching': 'Watching',
-  concentration: 'Concentration',
+  concentration: 'Portfolio health check',
 } as const;
 
 export type SectionId = keyof typeof SECTION_LABELS;
 
 export const TAB_SECTIONS: Record<TabId, SectionId[]> = {
-  portfolio: ['summary', 'holdings', 'board', 'recent'],
+  portfolio: ['summary', 'standout', 'holdings', 'board', 'recent'],
   earnings: ['summary', 'earnings', 'earnings-watching'],
-  analytics: ['summary', 'signals', 'signals-watching', 'concentration'],
+  analytics: ['summary', 'concentration', 'signals', 'signals-watching'],
 };
 
 export interface LayoutPrefs {

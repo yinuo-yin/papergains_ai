@@ -21,6 +21,7 @@ import {
 import { loadActivity, saveActivity, clearActivity } from '../storage/activityStorage';
 import { clearWatchItems } from '../storage/watchlistStorage';
 import { clearWatchData } from '../storage/watchDataStorage';
+import { clearCompanyCaches } from '../storage/companyStorage';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
 
@@ -332,6 +333,7 @@ export function usePortfolio(): UsePortfolioReturn {
     clearAccountAliases();
     clearWatchItems();
     clearWatchData();
+    clearCompanyCaches();
     window.location.reload();
   }, []);
 

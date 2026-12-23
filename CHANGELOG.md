@@ -15,6 +15,19 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-23
+
+### Added
+- The Earnings tab says in plain words how each company's latest quarter went against analysts' estimates, and whether it is worth a look.
+- Opening a row there shows a company snapshot: growth, margins and valuation, each with a one-line explanation. Figures the free data plan doesn't have say so.
+- A portfolio health check on the Analytics tab flags one company at 20% or more, your five largest at 50% or more, or one sector at 40% or more, and lists what you hold in more than one account. It runs in your browser.
+- A "What stands out" card on the Portfolio tab lists up to four points from the health check and recently loaded earnings, each with a link to the details. You can hide it in Customize.
+- A "Snapshot" button on each company's row in Holdings opens its snapshot and latest earnings result.
+
+### Changed
+- The portfolio health check is at the top of the Analytics tab.
+- "Concentration" is now "Portfolio health check", with broader sector names taken from each company's industry.
+
 ## [4.2.0] - 2026-12-23
 
 ### Added
@@ -237,6 +250,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.3.0]: docs/iterations/v4.3.0.md
 [4.2.0]: docs/iterations/v4.2.0.md
 [4.1.0]: docs/iterations/v4.1.0.md
 [4.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v4.0.0

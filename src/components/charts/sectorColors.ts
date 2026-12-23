@@ -5,6 +5,12 @@ const CASH_COLOR = '#B4BBB7';
 // Fixed color per sector, so a sector keeps its color when weights change.
 // Every sector gets a clearly different hue; the legend names each slice and its %.
 const SECTOR_COLORS: Record<string, string> = {
+  'Technology':         '#1D6FE0', // blue
+  'Communication':      '#0E9F9A', // teal
+  'Utilities':          '#4E5D6C', // slate
+  'Real Estate':        '#9C755F', // tan
+  'Funds (not broken down)': '#7C3AED', // purple
+  'Unknown':            '#6B7280', // gray
   'Tech / Software':    '#1D6FE0', // blue
   'Tech / Semis':       '#0E9F9A', // teal
   'Tech ETF':           '#1E2F6B', // navy
