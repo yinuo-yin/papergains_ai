@@ -42,3 +42,7 @@ export function seatSummary(memberCount: number, openInviteCount: number): SeatS
   const used = 1 + memberCount + openInviteCount;
   return { used, total: MAX_SEATS, full: used >= MAX_SEATS };
 }
+
+/** What the owner sends along with a new code. */
+export const inviteMessage = (site: string, code: string) =>
+  `You're invited to Paper Gains: ${site}\nYour invitation code: ${code}\nOpen it in Safari or Chrome. It works best on a computer for now.`;

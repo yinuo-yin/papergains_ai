@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBuddyContext, buddyPreview, BUDDY_RULES, type BuddyContextInput } from './buddyContext';
+import { buildBuddyContext, buddyPreview, BUDDY_RULES, type BuddyContextInput, isProfileBlank, profileText } from './buddyContext';
 import { BUDDY_RULES as SERVER_RULES } from '../../api/_buddyRules';
 import { emptyTickerEarnings, parseEpsHistory } from './earnings';
 import type { PortfolioSnapshot, TickerEarnings } from '../types';
@@ -87,5 +87,16 @@ describe('buildBuddyContext', () => {
     expect(empty).toMatch(/VTI \(etf\): 38.8% of portfolio$/);
     expect(empty).not.toContain('WATCHING');
     expect(buildBuddyContext({ ...input, snapshot: { ...snapshot, positions: [], sectorWeights: [], concentrationFlags: [] }, buckets: {}, watchItems: [], earnings: {} })).toContain('HOLDINGS');
+  });
+});
+
+describe('a blank profile', () => {
+  const blank = { goal: ' ', style: '', rules: '', other: '', updatedAt: 1 };
+
+  it('has no text in any box, so nothing is sent', () => {
+    const profile = { global: blank, accounts: { A: blank } };
+    expect(isProfileBlank(profile, ['A'])).toBe(true);
+    expect(profileText(profile, ['A'])).toBe('');
+    expect(isProfileBlank({ global: null, accounts: { A: { ...blank, rules: 'No tobacco.' } } }, ['A'])).toBe(false);
   });
 });

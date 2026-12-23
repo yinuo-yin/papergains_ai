@@ -4,6 +4,10 @@ const DEMO_ID_PREFIX = 'seed-';
 
 export const isDemoHolding = (h: Holding): boolean => h.id.startsWith(DEMO_ID_PREFIX);
 
+/** What an addition builds on: the first real holding added pushes the demo out. Real rows are never removed. */
+export const baseFor = (holdings: Holding[], incoming: (Holding | { ticker: string })[]): Holding[] =>
+  incoming.some(h => !('id' in h && isDemoHolding(h))) ? holdings.filter(h => !isDemoHolding(h)) : holdings;
+
 // Tickers held only through demo holdings (not also held for real), upper-cased.
 export function demoOnlyTickers(holdings: Holding[]): string[] {
   const real = new Set(holdings.filter(h => !isDemoHolding(h)).map(h => h.ticker.toUpperCase()));

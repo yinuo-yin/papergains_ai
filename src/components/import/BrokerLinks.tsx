@@ -30,6 +30,7 @@ export function BrokerLinks() {
           )}
         </span>
       ))}
+      <span style={{ flexBasis: '100%', fontSize: '13px', color: 'var(--text-dim)' }}>Fidelity CSV; others by screenshot or by hand.</span>
     </div>
   );
 }

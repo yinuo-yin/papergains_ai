@@ -6,7 +6,11 @@ import { downloadText } from './useVault';
 import type { BundleSummary } from '../storage/vaultBundle';
 import { syncStatus, type StatusTone } from './syncStatus';
 import { isOwner, MAX_LABEL_LENGTH, listInvites, listMembers, createInvite, revokeInvite, removeMember, type InviteRow, type MemberRow } from '../services/cloudVault';
-import { MAX_SEATS, formatCode, generateCode, hashCode, normalizeCode, seatSummary, CODE_LENGTH } from './inviteCode';
+import { MAX_SEATS, formatCode, generateCode, hashCode, inviteMessage, normalizeCode, seatSummary, CODE_LENGTH } from './inviteCode';
+import { loadHoldings } from '../storage/portfolioStorage';
+import { loadProfile } from '../storage/profileStorage';
+import { isDemoHolding } from '../data/seed';
+import { isProfileBlank } from '../engine/buddyContext';
 import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
 
@@ -67,14 +71,14 @@ function InviteCodeSection() {
 
   async function go() {
     setBusy(true); setErr(null);
-    try { if (!await v.redeemInvite(code)) setErr("That code doesn't work (or the site's rules aren't set up yet)."); }
+    try { if (!await v.redeemInvite(code)) setErr("That code doesn't work. Check the code or ask for a new one."); }
     catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }
 
   return (
     <>
-      <p style={note}>Paper Gains accounts are by invitation only. Please ask the owner for an invitation, then enter your code here. You can keep using the demo and local mode without one.</p>
+      <p style={note}>Step 2 of 3: Paper Gains accounts are by invitation only. Please ask the owner for an invitation, then enter your code here. You can keep using the demo and local mode without one.</p>
       <label className="field-label mt-3">Enter your invitation code</label>
       <input
         value={code}
@@ -146,7 +150,8 @@ function OwnerInvites() {
       {seats.full && <p style={{ ...note, marginTop: '8px' }}>All seats are taken. Revoke an open invite or remove a member to make room.</p>}
       {fresh && (
         <p style={{ ...note, marginTop: '10px' }}>
-          New code (shown once; only its hash is stored): <code style={{ userSelect: 'all', fontSize: '0.95rem', color: 'var(--text-bright)' }}>{fresh}</code>
+          New code (shown once; only its hash is stored): <code style={{ userSelect: 'all', fontSize: '0.95rem', color: 'var(--text-bright)' }}>{fresh}</code>{' '}
+          <Btn onClick={() => { void navigator.clipboard.writeText(inviteMessage(window.location.origin, fresh)); }}>Copy invite message</Btn>
         </p>
       )}
       {open.map(i => (
@@ -174,6 +179,14 @@ function SetupSection() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const [holds] = useState(() => {
+    const profile = loadProfile();
+    return {
+      holdings: loadHoldings().some(h => !isDemoHolding(h)),
+      profile: !isProfileBlank(profile, Object.keys(profile.accounts)),
+    };
+  });
+
   async function create() {
     if (!pass) return;
     setBusy(true); setErr(null);
@@ -185,9 +198,15 @@ function SetupSection() {
   return (
     <>
       <p style={note}>
-        Step 2 of 2: choose a passphrase. Your data is encrypted with it in this browser before upload, so nobody else, including the site owner, can read it.
+        Step 3 of 3: choose a passphrase. Your data is encrypted with it in this browser before upload, so nobody else, including the site owner, can read it.
         <strong> If you lose both the passphrase and the recovery key, the cloud copy cannot be recovered by anyone.</strong>
       </p>
+      {(holds.holdings || holds.profile) && (
+        <p role="alert" style={{ ...note, padding: '10px 14px', borderRadius: '8px', background: 'var(--warn-dim)', color: 'var(--text)' }}>
+          This browser already holds {holds.holdings && 'holdings'}{holds.holdings && holds.profile && ' and '}{holds.profile && 'an investment profile'}, which will go into your new account.
+          If these aren't yours, use your own device or browser profile.
+        </p>
+      )}
       <NewPassphrase onChange={setPass} />
       <label className="field-label mt-3">Recovery key (shown once): save it somewhere safe, like a password manager or paper</label>
       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -403,7 +422,7 @@ function CloudSection() {
     case 'signed-out':
       return (
         <>
-          <p style={note}>Step 1 of 2: sign in with Google. Google only identifies you. Your data is encrypted in this browser with a passphrase only you know, then synced to your other devices.</p>
+          <p style={note}>Step 1 of 3: sign in with Google. Google only identifies you. Your data is encrypted in this browser with a passphrase only you know, then synced to your other devices.</p>
           <Btn primary onClick={() => { void v.signIn(); }}>Sign in with Google</Btn>
         </>
       );
@@ -520,14 +539,21 @@ function BackupSection() {
 // ── modal + header button ────────────────────────────────────────────────────
 
 export function VaultModal({ onClose }: { onClose: () => void }) {
+  const { phase } = useVaultController();
+  // Until the account is set up, the window shows only the next step.
+  const settingUp = phase.kind === 'invite' || phase.kind === 'setup';
   return (
-    <Modal title="Backup and sync" maxWidth={560} onClose={onClose}>
-        <h3 style={sectionTitle}>Encrypted cloud vault</h3>
+    <Modal title={settingUp ? 'Set up your account' : 'Backup and sync'} maxWidth={560} onClose={onClose}>
+        {!settingUp && <h3 style={sectionTitle}>Encrypted cloud vault</h3>}
         <CloudSection />
-        <InvitesSection />
-        <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
-        <h3 style={sectionTitle}>Backup file</h3>
-        <BackupSection />
+        {!settingUp && (
+          <>
+            <InvitesSection />
+            <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
+            <h3 style={sectionTitle}>Backup file</h3>
+            <BackupSection />
+          </>
+        )}
     </Modal>
   );
 }
@@ -585,30 +611,36 @@ export function SidebarVaultItem({ expanded }: { expanded: boolean }) {
   );
 }
 
-/** Front-page card: sign in to restore from the cloud vault (or a backup file). */
+/** Front-page card: sign in, or take the next step of signing in (or open a backup file). */
 export function RestoreFromCloudCard() {
   const v = useVaultController();
   const cloudOn = v.phase.kind !== 'off';
   const signedOut = v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user);
+  const [title, detail] = signedOut ? ['Sign in with Google', 'New members: have your invitation code ready.']
+    : v.phase.kind === 'off' ? ['Restore from a backup', 'Open an encrypted backup file.']
+    : v.phase.kind === 'invite' ? ['Enter your invitation code', "You're signed in. One more code, then a passphrase."]
+    : v.phase.kind === 'setup' ? ['Finish setting up your account', 'Choose a passphrase to protect your data.']
+    : v.phase.kind === 'locked' ? ['Unlock your data', 'Enter your vault passphrase and your data loads.']
+    : ['Backup and sync', 'See the status of your account.'];
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '13px' }}>
-        <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />already use Paper Gains?<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
-      </div>
+      {v.phase.kind === 'synced' ? <div style={{ height: '28px' }} /> : (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '13px' }}>
+          <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />{cloudOn ? 'Have an invitation or an account?' : 'already use Paper Gains?'}<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+        </div>
+      )}
       <button
         onClick={() => { if (signedOut) void v.signIn(); else v.showModal(); }}
         style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%', maxWidth: '420px', padding: '18px 20px', borderRadius: '14px', border: '1px solid var(--border)', background: 'var(--bg-subtle)', cursor: 'pointer', textAlign: 'left' }}
       >
         <span style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'var(--accent-dim)', color: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', flexShrink: 0 }}><Icon name="cloud" size={22} /></span>
         <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', flex: 1 }}>
-          <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>{signedOut ? 'Sign in with Google' : 'Restore from cloud'}</span>
-          <span style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.45 }}>
-            {cloudOn ? 'Then enter your vault passphrase and your data loads.' : 'Open an encrypted backup file.'}
-          </span>
+          <span style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-bright)' }}>{title}</span>
+          <span style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.45 }}>{detail}</span>
         </span>
         <span style={{ color: 'var(--accent)', fontSize: '1.1rem' }}>→</span>
       </button>
-      {cloudOn && (
+      {cloudOn && signedOut && (
         <button onClick={v.showModal} className="link-btn" style={{ marginTop: '10px' }}>
           or restore from a backup file
         </button>

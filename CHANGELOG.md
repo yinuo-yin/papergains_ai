@@ -15,6 +15,26 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- The investment profile has tap-to-pick choices that write a sentence you can edit, so you don't have to start from a blank box.
+- A small reminder on Portfolio asks members with a blank profile to fill it in. "Not now" hides it for two weeks, and a second time for good.
+- New members with no holdings yet see three steps: profile, holdings, then the buddy and Ideas.
+- Your first account can now come from a screenshot.
+- The site owner can copy a ready-made invite message next to a new code.
+
+### Changed
+- The front page tells people with an invitation where to sign in, and account setup is three numbered steps.
+- Setup warns you if this browser already holds holdings or a profile that would go into the new account.
+- The first real holding you add removes the demo.
+- The profile window saves as you type, shows one main form, and folds the per-account boxes away.
+- Import shows how to download your file first, says which brokers work which way, and calls "dry powder" cash to invest. Adding cash by hand asks only for the amount.
+- With a blank profile, the buddy and Ideas offer to add one instead of a tick box. Ideas avoids what your profile says to avoid, as far as the AI follows it.
+
+### Fixed
+- Closing the profile window with Escape no longer loses what you just typed.
+- The note for having no cash in Ideas now points to Record buy/sell, which can't replace an account by mistake.
+- The import window no longer jumps back to its first step after your first import.
+
 ## [4.4.0] - 2026-12-23
 
 ### Added

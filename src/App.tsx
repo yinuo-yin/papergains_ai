@@ -38,6 +38,9 @@ import { useWatchlist } from './hooks/useWatchlist';
 import { useWatchData } from './hooks/useWatchData';
 import { tickersNeedingQuotes } from './engine/quotes';
 import { demoOnlyTickers, isDemoHolding } from './data/seed';
+import { isProfileBlank } from './engine/buddyContext';
+import { buddyAccess } from './engine/buddyChat';
+import { ProfileReminder } from './components/profile/ProfileReminder';
 import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
 import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
@@ -99,6 +102,15 @@ export default function App() {
     [accounts, holdings],
   );
 
+  const ownHoldings = useMemo(() => holdings.filter(h => !isDemoHolding(h)), [holdings]);
+  const profileBlank = isProfileBlank(profile, accounts);
+
+  // Real holdings push the demo out, so its board marks go too.
+  function unmarkDemo(added: { ticker: string }[]) {
+    const kept = new Set(added.map(h => h.ticker.toUpperCase()));
+    demoOnlyTickers(holdings).filter(t => !kept.has(t)).forEach(t => setBucket(t, null));
+  }
+
   const pageAccount = defaultAccount(selectedAccount, accounts);
 
   function handleRename(from: string, to: string): string | null {
@@ -129,7 +141,7 @@ export default function App() {
   const [snapshotTicker, setSnapshotTicker] = useState<string | null>(null);
   // The button that opened the buddy panel (focus returns to it); null while closed.
   const [chatOpener, setChatOpener] = useState<HTMLElement | null>(null);
-  const { chatSession } = useVaultController();
+  const { chatSession, phase } = useVaultController();
   const buddy = useBuddy(chatSession);
   const wide = useMediaQuery('(min-width: 1024px)');
   const [showProfile, setShowProfile] = useState(false);
@@ -223,27 +235,56 @@ export default function App() {
     return { ...own, positions: buildSnapshot(own.holdings, quotes).positions };
   }, [holdings, quotes]);
 
+  // ── Dialogs ─────────────────────────────────────────────────────────────────
+  // Rendered in the same place with or without holdings, so a window stays open when the first ones arrive.
+
+  const dialogs = (
+    <>
+      {showImport && (
+        <ImportModal
+          onClose={() => setShowImport(false)}
+          importAccounts={imports => { unmarkDemo(imports.flatMap(i => i.holdings)); importAccounts(imports); }}
+          existingAccounts={renamableAccounts}
+          holdings={ownHoldings}
+          selectedAccount={selectedAccount}
+          onSaveScreenshot={(account, rows) => { unmarkDemo(rows); saveScreenshot(account, rows); }}
+          onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
+        />
+      )}
+
+      {showManualEntry && (
+        <ManualEntryModal
+          existingAccounts={renamableAccounts}
+          replaceAccount={(account, added) => { unmarkDemo(added); replaceAccount(account, added); }}
+          onClose={() => setShowManualEntry(false)}
+        />
+      )}
+
+      {showProfile && (
+        <ProfileModal
+          profile={profile}
+          accounts={accounts}
+          onUpdateGlobal={updateGlobal}
+          onUpdateAccount={updateAccount}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
+    </>
+  );
+
   // ── Empty state ─────────────────────────────────────────────────────────────
 
   if (holdings.length === 0) {
     return (
       <>
-        <EmptyState onImport={() => setShowImport(true)} onManualEntry={() => setShowManualEntry(true)} onDemo={loadDemo} />
-        {showImport && (
-          <ImportModal
-            onClose={() => setShowImport(false)}
-            importAccounts={importAccounts}
-            existingAccounts={[]}
-            onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
-          />
-        )}
-        {showManualEntry && (
-          <ManualEntryModal
-            existingAccounts={[]}
-            replaceAccount={replaceAccount}
-            onClose={() => setShowManualEntry(false)}
-          />
-        )}
+        <EmptyState
+          onImport={() => setShowImport(true)}
+          onManualEntry={() => setShowManualEntry(true)}
+          onDemo={loadDemo}
+          onProfile={() => setShowProfile(true)}
+          profileFilled={!profileBlank}
+        />
+        {dialogs}
       </>
     );
   }
@@ -349,6 +390,13 @@ export default function App() {
 
             {activeTab === 'portfolio' && (
               <>
+                <ProfileReminder
+                  member={buddyAccess(phase.kind) === 'member'}
+                  holdings={holdings}
+                  profileBlank={profileBlank}
+                  onFill={() => setShowProfile(true)}
+                />
+
                 <StandOut
                   positions={displaySnapshot.positions}
                   allPositions={displayAllSnapshot.positions}
@@ -428,6 +476,7 @@ export default function App() {
                 watchItems={watchItems}
                 onWatch={addWatchItem}
                 onAsk={(ticker, button) => { buddy.prefill(ticker, false); setChatOpener(button); }}
+                onEditProfile={() => setShowProfile(true)}
               />
             )}
 
@@ -499,28 +548,10 @@ export default function App() {
         </main>
       </div>
 
+      {dialogs}
+
       {board.drag && (
         <div aria-hidden="true" className="card" style={{ position: 'fixed', left: board.drag.x + 12, top: board.drag.y + 8, zIndex: 95, padding: '6px 12px', fontSize: '14px', fontWeight: 700, boxShadow: 'var(--shadow)', pointerEvents: 'none' }}>{board.drag.item.ticker}</div>
-      )}
-
-      {showImport && (
-        <ImportModal
-          onClose={() => setShowImport(false)}
-          importAccounts={importAccounts}
-          existingAccounts={accounts}
-          holdings={holdings}
-          selectedAccount={selectedAccount}
-          onSaveScreenshot={saveScreenshot}
-          onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
-        />
-      )}
-
-      {showManualEntry && (
-        <ManualEntryModal
-          existingAccounts={accounts}
-          replaceAccount={replaceAccount}
-          onClose={() => setShowManualEntry(false)}
-        />
       )}
 
       {showTrade && (
@@ -560,16 +591,6 @@ export default function App() {
           currentKey={finnhubKey}
           onSave={key => { setFinnhubKey(key); }}
           onClose={() => setShowApiKey(false)}
-        />
-      )}
-
-      {showProfile && (
-        <ProfileModal
-          profile={profile}
-          accounts={accounts}
-          onUpdateGlobal={updateGlobal}
-          onUpdateAccount={updateAccount}
-          onClose={() => setShowProfile(false)}
         />
       )}
 

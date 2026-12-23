@@ -43,6 +43,7 @@ export const DEVICE_KEYS = [
   'pg:ideas-ack',          // consent to ask the AI for ideas
   'pg:ideas-profile',      // whether that sends the profile text
   'pg:layout',             // open, collapsed and hidden sections
+  'pg:profile-reminder',   // how often "Not now" was pressed on the profile reminder
 ] as const;
 
 export interface VaultBundle {

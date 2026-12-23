@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CODE_ALPHABET, CODE_LENGTH, formatCode, generateCode, hashCode, normalizeCode, seatSummary } from './inviteCode';
+import { CODE_ALPHABET, CODE_LENGTH, formatCode, generateCode, hashCode, normalizeCode, seatSummary, inviteMessage } from './inviteCode';
 
 describe('invite codes', () => {
   it('has 12 characters, shown as ABCD-EFGH-JKLM', () => {
@@ -42,5 +42,12 @@ describe('seatSummary', () => {
     expect(seatSummary(1, 1)).toEqual({ used: 3, total: 5, full: false });
     expect(seatSummary(2, 2)).toEqual({ used: 5, total: 5, full: true });
     expect(seatSummary(0, 0).used).toBe(1);
+  });
+});
+
+describe('inviteMessage', () => {
+  it('gives the address, the code and how to open it', () => {
+    const text = inviteMessage('https://example.test', 'AAAA-BBBB-CCCC');
+    for (const part of ['https://example.test', 'AAAA-BBBB-CCCC', 'Safari or Chrome', 'computer']) expect(text).toContain(part);
   });
 });

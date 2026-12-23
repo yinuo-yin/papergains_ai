@@ -17,7 +17,7 @@ interface Props {
   importAccounts: (imports: { account: string; holdings: Holding[] }[]) => void;
   existingAccounts: string[];
   onManualEntry?: () => void;
-  /** The last three are what the screenshot import needs; absent before the first account. */
+  /** The last three are what the screenshot import needs. */
   holdings?: Holding[];
   selectedAccount?: string;
   onSaveScreenshot?: (account: string, rows: ScreenshotHolding[]) => void;
@@ -196,7 +196,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           onFileChange={e => processFile(e.target.files?.[0])}
           onCancel={onClose}
           onManualEntry={onManualEntry}
-          onScreenshot={member && onSaveScreenshot && existingAccounts.length > 0 ? () => setStep('screenshot') : undefined}
+          onScreenshot={member && onSaveScreenshot ? () => setStep('screenshot') : undefined}
         />}
 
         {step === 'screenshot' && onSaveScreenshot && <ScreenshotImport
@@ -288,6 +288,17 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         Drop a Fidelity positions export or a papergains backup CSV below.
       </p>
 
+      {/* Format hint */}
+      <div style={{ marginBottom: '20px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.7 }}>
+        <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>Accepted formats — auto-detected</div>
+        <div style={{ marginBottom: '4px' }}>
+          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontSize: '13px' }}>⬇ Download</span> — do not open in Excel first.
+        </div>
+        <div>
+          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontSize: '13px' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
+        </div>
+      </div>
+
       {/* Drop zone */}
       <div
         onDragOver={onDragOver}
@@ -336,19 +347,8 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
       )}
 
       {/* Broker quick-links */}
-      <div style={{ marginBottom: '16px' }}>
+      <div style={{ marginBottom: '24px' }}>
         <BrokerLinks />
-      </div>
-
-      {/* Format hint */}
-      <div style={{ marginBottom: '28px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.7 }}>
-        <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>Accepted formats — auto-detected</div>
-        <div style={{ marginBottom: '4px' }}>
-          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontSize: '13px' }}>⬇ Download</span> — do not open in Excel first.
-        </div>
-        <div>
-          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontSize: '13px' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
-        </div>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -574,7 +574,7 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
         <input type="radio" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>Record dry powder only</span>
+            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>Record only the cash to invest</span>
             <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid var(--accent-dim)' }}>Recommended</span>
           </div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>

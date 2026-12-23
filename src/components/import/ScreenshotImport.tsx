@@ -5,6 +5,7 @@ import {
   type ScreenshotDraft, type ScreenshotHolding,
 } from '../../engine/screenshot';
 import { ScreenshotError, sendScreenshot, toJpeg } from '../../services/screenshot';
+import { MAX_ACCOUNT_NAME } from '../../engine/accountNames';
 
 interface Props {
   accounts: string[];
@@ -60,11 +61,15 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
 
   const accountPicker = (
     <label style={{ display: 'block', marginBottom: '16px' }}>
-      <span className="field-label">Account</span>
-      <select value={account} onChange={e => setAccount(e.target.value)} className="field">
-        <option value="" disabled>Pick account</option>
-        {accounts.map(a => <option key={a} value={a}>{a}</option>)}
-      </select>
+      <span className="field-label">{accounts.length ? 'Account' : 'Account name'}</span>
+      {accounts.length ? (
+        <select value={account} onChange={e => setAccount(e.target.value)} className="field">
+          <option value="" disabled>Pick account</option>
+          {accounts.map(a => <option key={a} value={a}>{a}</option>)}
+        </select>
+      ) : (
+        <input value={account} maxLength={MAX_ACCOUNT_NAME} onChange={e => setAccount(e.target.value)} placeholder="e.g. Robinhood" className="field" />
+      )}
     </label>
   );
 
@@ -74,14 +79,14 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
         {accountPicker}
         <label style={{ display: 'block', marginBottom: '16px' }}>
           <span className="field-label">Screenshot of your holdings (PNG, JPEG or WebP)</span>
-          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!account || reading} onChange={e => void read(e.target.files?.[0])} className="field" />
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!account.trim() || reading} onChange={e => void read(e.target.files?.[0])} className="field" />
           {file && <span style={{ display: 'block', marginTop: '4px', fontSize: '13px', color: 'var(--text-dim)' }}>Chosen: {file.name}</span>}
         </label>
         {reading && <p role="status" style={{ fontSize: '14px', color: 'var(--text-dim)' }}>Reading the picture…</p>}
         {error && <p role="alert" style={{ fontSize: '14px', color: 'var(--loss)' }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <button onClick={onBack} className="btn">Back</button>
-          {error && file && !reading && <button onClick={() => void read(file)} disabled={!account} className="btn btn-primary">Try again</button>}
+          {error && file && !reading && <button onClick={() => void read(file)} disabled={!account.trim()} className="btn btn-primary">Try again</button>}
         </div>
       </>
     );
@@ -96,7 +101,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     setReview({ skippedCash, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
 
   function save() {
-    onSave(account, found);
+    onSave(account.trim(), found);
     onClose();
   }
 
@@ -129,7 +134,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
       </ul>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <button onClick={() => setReview(null)} className="btn">Back</button>
-        <button onClick={save} disabled={!account || changes === 0 || errors.some(Boolean)} className="btn btn-primary">Save</button>
+        <button onClick={save} disabled={!account.trim() || changes === 0 || errors.some(Boolean)} className="btn btn-primary">Save</button>
       </div>
     </>
   );

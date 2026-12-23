@@ -59,7 +59,7 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
 5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade, on the day it happened (today unless you change it). Prices and earnings load by themselves.
 6. In **Backup and sync** (bottom of the left menu) add a **passkey** for one-tap unlock on this device.
-7. Fill in your **Investment profile** (left menu), then open **Buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
+7. Fill in your **Investment profile** (left menu; tap the ready-made choices or type your own), then open **Buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
 
 **New device:** sign in with the same Google account, then unlock with your passkey, passphrase or recovery key. Your holdings load. Passkeys work on one web address only, so add one per device and address.
 
