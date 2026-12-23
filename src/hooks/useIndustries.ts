@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react';
+import { cachedIndustries, loadIndustries } from '../services/company';
+
+/** Finnhub industries for held companies, fetched while the caller is on screen. */
+export function useIndustries(tickers: string[], finnhubKey: string | null, canFetch: boolean) {
+  const [result, setResult] = useState<{ error: string | null }>({ error: null });
+  const [attempt, setAttempt] = useState(0);
+  const tickerKey = [...tickers].sort().join(',');
+
+  useEffect(() => {
+    if (!canFetch || !tickerKey) return;
+    let cancelled = false;
+    void loadIndustries(tickerKey.split(','), finnhubKey, () => cancelled).then(message => {
+      // A new object always re-renders, which re-reads the cache.
+      if (!cancelled) setResult({ error: message });
+    });
+    return () => { cancelled = true; };
+  }, [tickerKey, finnhubKey, canFetch, attempt]);
+
+  return {
+    industries: cachedIndustries(tickers),
+    error: result.error,
+    retry: () => { setResult({ error: null }); setAttempt(n => n + 1); },
+  };
+}

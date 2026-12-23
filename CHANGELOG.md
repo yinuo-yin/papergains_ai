@@ -18,6 +18,10 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Added
 - The Earnings tab says in plain words how each company's latest quarter went against analysts' estimates, and whether it is worth a look.
 - Opening a row there shows a company snapshot: growth, margins and valuation, each with a one-line explanation. Figures the free data plan doesn't have say so.
+- A portfolio health check on the Analytics tab flags one company at 20% or more, your five largest at 50% or more, or one sector at 40% or more, and lists what you hold in more than one account. It runs in your browser.
+
+### Changed
+- "Concentration" is now "Portfolio health check", with broader sector names taken from each company's industry.
 
 ## [4.2.0] - 2026-12-23
 

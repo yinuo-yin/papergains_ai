@@ -13,7 +13,7 @@ export const SECTION_LABELS = {
   'earnings-watching': 'Watching',
   signals: 'Signals',
   'signals-watching': 'Watching',
-  concentration: 'Concentration',
+  concentration: 'Portfolio health check',
 } as const;
 
 export type SectionId = keyof typeof SECTION_LABELS;

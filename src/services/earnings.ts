@@ -79,3 +79,9 @@ export async function fetchAnalystTrends(ticker: string, token: string | null, w
 export async function fetchMetrics(ticker: string, token: string | null): Promise<Metrics> {
   return parseMetrics(await finnhubGet('metric', { symbol: ticker }, token, false));
 }
+
+/** Finnhub's industry for one company, or null when it has none. */
+export async function fetchIndustry(ticker: string, token: string | null): Promise<string | null> {
+  const json = await finnhubGet('profile', { symbol: ticker }, token, false) as { finnhubIndustry?: unknown } | null;
+  return typeof json?.finnhubIndustry === 'string' && json.finnhubIndustry ? json.finnhubIndustry : null;
+}

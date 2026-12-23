@@ -1,6 +1,8 @@
 import type { Metrics } from '../engine/snapshot';
-import { METRICS_CACHE, readCached, writeCached } from '../storage/companyStorage';
-import { fetchMetrics } from './earnings';
+import { METRICS_CACHE, SECTORS_CACHE, readCached, writeCached } from '../storage/companyStorage';
+import { fetchIndustry, fetchMetrics, loadErrorMessage, FinnhubError } from './earnings';
+import { NoKeyError, SignInRequiredError } from './marketData';
+import { DEMO_TICKERS } from '../data/seed';
 
 const pending = new Map<string, Promise<unknown>>();
 
@@ -21,4 +23,29 @@ function cachedFetch<T>(cache: typeof METRICS_CACHE, ticker: string, fetcher: ()
 
 export function loadMetrics(ticker: string, token: string | null): Promise<Metrics> {
   return cachedFetch(METRICS_CACHE, ticker, () => fetchMetrics(ticker, token));
+}
+
+export function cachedIndustries(tickers: string[]): Record<string, string | null> {
+  return Object.fromEntries(tickers.map(t => [t, readCached<string | null>(SECTORS_CACHE, t) ?? null]));
+}
+
+/**
+ * Fetch the industries not in the cache, one at a time. Returns a message if any could not load.
+ * A busy Finnhub or a missing key stops everything; after a sign-in refusal only demo tickers go on.
+ */
+export async function loadIndustries(tickers: string[], token: string | null, isCancelled: () => boolean): Promise<string | null> {
+  let message: string | null = null;
+  let signedOut = false;
+  for (const ticker of tickers) {
+    if (isCancelled()) break;
+    if (signedOut && !DEMO_TICKERS.has(ticker)) continue;
+    try {
+      await cachedFetch(SECTORS_CACHE, ticker, () => fetchIndustry(ticker, token));
+    } catch (err) {
+      message = loadErrorMessage(err);
+      if (err instanceof SignInRequiredError) signedOut = true;
+      else if (err instanceof NoKeyError || (err instanceof FinnhubError && err.status === 429)) break;
+    }
+  }
+  return message;
 }

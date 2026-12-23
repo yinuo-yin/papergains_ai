@@ -1,6 +1,7 @@
 // Re-downloadable company data, cache only (not synced): { ticker → { at, value } }.
 
 export const METRICS_CACHE = { key: 'pg:me:metrics', maxAgeMs: 86_400_000 };
+export const SECTORS_CACHE = { key: 'pg:me:sectors', maxAgeMs: 30 * 86_400_000 };
 
 type Cache = typeof METRICS_CACHE;
 type Entries<T> = Record<string, { at: number; value: T }>;
@@ -21,4 +22,5 @@ export function writeCached<T>(cache: Cache, ticker: string, value: T, now = Dat
 
 export function clearCompanyCaches(): void {
   localStorage.removeItem(METRICS_CACHE.key);
+  localStorage.removeItem(SECTORS_CACHE.key);
 }

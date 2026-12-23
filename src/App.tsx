@@ -12,7 +12,7 @@ import { Icon } from './components/ui/Icon';
 import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
-import { ConcentrationChart } from './components/charts/ConcentrationChart';
+import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { EmptyState } from './components/import/EmptyState';
 import { ImportModal } from './components/import/ImportModal';
 import { ManualEntryModal } from './components/import/ManualEntryModal';
@@ -394,17 +394,13 @@ export default function App() {
 
                 <WatchSignals tickers={watch.tickers} data={watch.data} signals={watchSignals} config={signalConfig} />
 
-                <Section id="concentration" meta="share of your portfolio by sector">
-                  <div style={{ padding: '4px 20px 20px' }}>
-                    {displaySnapshot.concentrationFlags.length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
-                        {displaySnapshot.concentrationFlags.map(flag => (
-                          <span key={flag} className="chip" style={{ background: 'var(--loss-dim)', color: 'var(--loss)', whiteSpace: 'normal' }}>⚠ {flag}</span>
-                        ))}
-                      </div>
-                    )}
-                    <ConcentrationChart sectorWeights={displaySnapshot.sectorWeights} />
-                  </div>
+                <Section id="concentration" meta="concentration, sectors and overlap">
+                  <PortfolioHealth
+                    positions={displaySnapshot.positions}
+                    allPositions={displayAllSnapshot.positions}
+                    finnhubKey={finnhubKey}
+                    hasMarketData={hasMarketData}
+                  />
                 </Section>
               </>
             )}
