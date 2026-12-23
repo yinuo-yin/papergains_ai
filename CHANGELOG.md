@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-23
+
 ### Added
 - "Record buy/sell" has a "Trade date" field, today by default. Future, empty and pre-1970 dates are refused.
 - Tap a date in "Recent changes" to change it. Only the date changes, and the list keeps its order.
@@ -192,6 +194,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[3.2.0]: docs/iterations/v3.2.0.md
 [3.1.0]: docs/iterations/v3.1.0.md
 [3.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v3.0.0
 [2.3.0]: docs/iterations/v2.3.0.md
