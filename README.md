@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 3.1.0** (2026-12-22) · [What's new](CHANGELOG.md#310---2026-12-22)
+**Current version: 3.2.0** (2026-12-23) · [What's new](CHANGELOG.md#320---2026-12-23)
 
 ---
 
@@ -42,7 +42,7 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 2. Click **Sign in** (header) and choose your Google account.
 3. Enter the invitation code the owner gave you (one use only).
 4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
-5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade. Prices and earnings load by themselves.
+5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade, on the day it happened (today unless you change it). Prices and earnings load by themselves.
 6. In **Backup & sync** (bottom of the sidebar) add a **passkey** for one-tap unlock on this device.
 7. Fill in your **Investment profile** (sidebar → ◈), then open **Chat with the buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
 
@@ -50,7 +50,7 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 
 ## Backing up your data
 
-**Backup & sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings. The backup also includes your **Recent changes** list (trades, edits, removals and CSV import summaries, up to 200 entries); **Undo last change** works for the newest change only and is not kept after a reload or restore.
+**Backup & sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings. The backup also includes your **Recent changes** list (trades, edits, removals and CSV import summaries, up to 200 entries); **Undo last change** works for the newest change only and is not kept after a reload or restore. Tap an entry's date there to correct it; the list keeps the order you entered things.
 
 ---
 

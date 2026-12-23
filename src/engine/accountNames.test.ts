@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkAccountName, addAlias, resolveAlias, MAX_ACCOUNT_NAME } from './accountNames';
+import { checkAccountName, addAlias, resolveAlias, defaultAccount, MAX_ACCOUNT_NAME } from './accountNames';
 
 const accounts = ['Individual - TOD', 'Roth IRA'];
 
@@ -46,5 +46,14 @@ describe('resolveAlias', () => {
   it('ignores an alias pointing at a missing account, and unknown names', () => {
     expect(resolveAlias('Old', { Old: 'Gone' }, ['Taxable'])).toBe('Old');
     expect(resolveAlias('Other', { Old: 'Taxable' }, ['Taxable'])).toBe('Other');
+  });
+});
+
+describe('defaultAccount', () => {
+  it('picks the page account, else the first', () => {
+    expect(defaultAccount('Roth IRA', accounts)).toBe('Roth IRA');
+    expect(defaultAccount('all', accounts)).toBe('Individual - TOD');
+    expect(defaultAccount('Gone', accounts)).toBe('Individual - TOD');
+    expect(defaultAccount('all', [])).toBe('');
   });
 });

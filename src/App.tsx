@@ -32,6 +32,7 @@ import { useWatchSignals } from './hooks/useWatchSignals';
 import { WatchSignals } from './components/signals/WatchSignals';
 import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
+import { defaultAccount } from './engine/accountNames';
 
 export default function App() {
   const {
@@ -55,6 +56,7 @@ export default function App() {
     updateHoldingByTickerAccount,
     editHolding,
     activity,
+    setActivityDate,
     undoText,
     undoLastChange,
     dryPowder,
@@ -81,6 +83,8 @@ export default function App() {
     () => accounts.filter(a => holdings.some(h => h.account === a && !isDemoHolding(h))),
     [accounts, holdings],
   );
+
+  const pageAccount = defaultAccount(selectedAccount, accounts);
 
   function handleRename(from: string, to: string): string | null {
     const result = renameAccount(from, to);
@@ -320,7 +324,7 @@ export default function App() {
                   />
                 </div>
 
-                <RecentChanges entries={activity} undoText={undoText} onUndo={handleUndo} />
+                <RecentChanges entries={activity} undoText={undoText} onUndo={handleUndo} onSetDate={setActivityDate} />
 
                 {/* Decision board */}
                 <WatchlistZone
@@ -455,6 +459,7 @@ export default function App() {
       {showTrade && (
         <TradeModal
           accounts={accounts}
+          initialAccount={pageAccount}
           holdings={holdings}
           onTrade={addSharesToHolding}
           onClose={() => setShowTrade(false)}
@@ -464,7 +469,7 @@ export default function App() {
       {editPosition !== null && (
         <PositionEditModal
           initialTicker={editPosition.ticker}
-          initialAccount={editPosition.account ?? (accounts[0] ?? '')}
+          initialAccount={editPosition.account ?? pageAccount}
           accounts={accounts}
           holdings={holdings}
           onAddShares={addSharesToHolding}
