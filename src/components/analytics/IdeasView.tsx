@@ -16,8 +16,6 @@ interface Props {
   positions: Position[];
   profile: UserProfile;
   accounts: string[];
-  /** Uninvested amounts entered at import, by account; counted as cash here. */
-  dryPowder: Record<string, number> | null;
   demo: boolean;
   finnhubKey: string | null;
   hasMarketData: boolean;
@@ -33,7 +31,7 @@ const DIM: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--te
 const CARD: React.CSSProperties = { padding: '16px 20px' };
 const H2: React.CSSProperties = { margin: '0 0 8px', fontSize: '16px' };
 
-export function IdeasView({ holdings, positions, profile, accounts, dryPowder, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk }: Props) {
+export function IdeasView({ holdings, positions, profile, accounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk }: Props) {
   const vault = useVaultController();
   const access = buddyAccess(vault.phase.kind);
   const { industries, loading: sectorsLoading } = useIndustries(positions.filter(isCompany).map(p => p.ticker), finnhubKey, hasMarketData);
@@ -43,7 +41,7 @@ export function IdeasView({ holdings, positions, profile, accounts, dryPowder, d
   const [sector, setSector] = useState(() => loadIdeas().set?.sector ?? 'best');
   const [share, setShare] = useState(100);
 
-  const cash = cashSummary(positions, dryPowder);
+  const cash = cashSummary(positions);
   const moved = (cash.pct * share) / 100;
   const { set, tried } = loadIdeas();
   const day = localISODate();
@@ -54,7 +52,7 @@ export function IdeasView({ holdings, positions, profile, accounts, dryPowder, d
   const busy = due || inFlight !== null;
 
   const ask = () => fetchIdeas(
-    buildIdeaRequest(positions, industries, sector, useProfileText ? { profile, accounts } : null, dryPowder), day, key,
+    buildIdeaRequest(positions, industries, sector, useProfileText ? { profile, accounts } : null), day, key,
   ).then(rerender);
 
   useEffect(() => {

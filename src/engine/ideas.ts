@@ -27,18 +27,16 @@ export const isCashLike = (p: { assetType: string; ticker: string }) =>
   p.assetType === 'cash' || MONEY_MARKET.has(p.ticker.replace(/\*/g, '').toUpperCase());
 
 /**
- * Cash per account, as dollars (screen only) and as a share of the whole portfolio. Counts cash positions,
- * money market funds and the "dry powder" amounts entered at import, which sit outside the holdings.
+ * Cash per account, as dollars (screen only) and as a share of the whole portfolio. Counts cash positions
+ * and money market funds. The amount to invest entered at import is already saved as a CASH position.
  */
-export function cashSummary(positions: Position[], dryPowder: Record<string, number> | null = null): { accounts: AccountCash[]; value: number; pct: number } {
-  const extra = Object.entries(dryPowder ?? {}).filter(([, v]) => Number.isFinite(v) && v > 0);
-  const total = positions.reduce((s, p) => s + p.marketValue, 0) + extra.reduce((s, [, v]) => s + v, 0);
+export function cashSummary(positions: Position[]): { accounts: AccountCash[]; value: number; pct: number } {
+  const total = positions.reduce((s, p) => s + p.marketValue, 0);
   const share = (v: number) => (total > 0 ? (v / total) * 100 : 0);
   const byAccount = new Map<string, number>();
   for (const p of positions.filter(isCashLike)) {
     for (const a of p.accounts) byAccount.set(a.account, (byAccount.get(a.account) ?? 0) + a.marketValue);
   }
-  for (const [account, v] of extra) byAccount.set(account, (byAccount.get(account) ?? 0) + v);
   const accounts = [...byAccount].filter(([, v]) => v > 0).map(([account, value]) => ({ account, value, pct: share(value) }));
   const value = accounts.reduce((s, a) => s + a.value, 0);
   return { accounts, value, pct: share(value) };
@@ -62,11 +60,10 @@ export function buildIdeaRequest(
   industries: Record<string, string | null>,
   sector: string,
   profile: { profile: UserProfile; accounts: string[] } | null,
-  dryPowder: Record<string, number> | null = null,
 ): IdeaRequest {
   const text = profile ? profileText(profile.profile, profile.accounts) : '';
   return {
-    cashPct: round(cashSummary(positions, dryPowder).pct),
+    cashPct: round(cashSummary(positions).pct),
     sector,
     sectors: healthCheck(positions, positions, industries).sectorWeights.map(s => ({ sector: s.sector, pct: round(s.weightPct) })),
     holdings: positions

@@ -355,7 +355,7 @@ export default function App() {
                   earnings={earnings.entries}
                   onOpenHealth={openHealthCheck}
                   onOpenSnapshot={setSnapshotTicker}
-                  cashPct={cashSummary(ideas.positions, ideas.demo ? null : dryPowder).pct}
+                  cashPct={cashSummary(ideas.positions).pct}
                   onOpenIdeas={() => openAnalytics('ideas')}
                 />
 
@@ -422,7 +422,6 @@ export default function App() {
                 positions={ideas.positions}
                 profile={profile}
                 accounts={accounts}
-                dryPowder={ideas.demo ? null : dryPowder}
                 demo={ideas.demo}
                 finnhubKey={finnhubKey}
                 hasMarketData={hasMarketData}
