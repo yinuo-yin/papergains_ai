@@ -1,11 +1,11 @@
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 
 /** Bump when the notice wording changes so members are asked again. */
-export const BUDDY_NOTICE_VERSION = 1;
+export const BUDDY_NOTICE_VERSION = 2;
 
 export const BUDDY_ACK_KEY = 'pg:buddy-ack';
 
-export const BUDDY_NOTE = 'Chats go to Google\'s free Gemini service and may be kept and read. Only percentages and tickers are sent. Please don\'t type names, account numbers or dollar amounts. Not financial advice.';
+export const BUDDY_NOTE = 'Chats go to Anthropic\'s Claude, which doesn\'t train on them. Only percentages and tickers are sent. Please don\'t type names, account numbers or dollar amounts. Not financial advice.';
 
 export const BUDDY_QUESTIONS = [
   { label: 'Concentration risks', q: 'Where am I most concentrated, and what is one rebalancing idea?' },
@@ -20,6 +20,7 @@ const ERROR_TEXT: Record<string, string> = {
   'members-only': 'The buddy is for invited members. Ask the owner for an invitation.',
   'rate-limited': 'The buddy is resting. Please try again in a few minutes.',
   'buddy-unavailable': 'The buddy is unavailable right now. Please try again later.',
+  'budget-used': "The buddy has used this month's budget. It's back once the owner adds credit.",
   'too-long': 'That question is too long. Please shorten it.',
   'bad-request': 'Something went wrong with that question. Please try again.',
 };

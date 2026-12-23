@@ -33,7 +33,7 @@ function Notice({ onAccept }: { onAccept: () => void }) {
     <div style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--bg-elevated)' }}>
       <p style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 600, color: 'var(--text-bright)' }}>Before you chat</p>
       <p style={{ ...SMALL, color: 'var(--text)', marginBottom: '10px' }}>
-        Chats go to Google's free Gemini service. Google may keep them, use them to improve its products, and people may read them.
+        Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time.
         We send only percentages and tickers, never amounts or account details. Please don't type names, account numbers or dollar amounts in your questions.
       </p>
       <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '10px' }}>

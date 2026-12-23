@@ -15,6 +15,16 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Changed
+- The investment buddy now runs on Anthropic's Claude Haiku 5.5 instead of Google's free Gemini models, so it is no longer turned away when Google is busy. What it is sent is unchanged: percentages and tickers, plus profile text only if you opt in.
+- The one-time notice now describes Anthropic, so members see it once more.
+
+### Added
+- When the buddy's prepaid AI credit runs out, it says its budget is used up instead of a generic error.
+
+### Removed
+- The Gemini settings `GEMINI_API_KEY`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODELS`. Use `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`).
+
 ## [4.0.0] - 2026-12-23
 
 ### Added

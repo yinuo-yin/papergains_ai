@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authorizeMember } from './_auth.js';
 import { BUDDY_RULES } from './_buddyRules.js';
 import { makeChatLimiter } from './_chatLimits.js';
-import { geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
+import { claudeProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
 
 export const LIMITS = { question: 1000, context: 8000, turnText: 6000, turns: 10, answer: 6000 };
 
@@ -25,7 +25,7 @@ function parseChatRequest(body: unknown): ChatRequest | 'bad-request' | 'too-lon
   return { context, turns };
 }
 
-/** Pass a provider to override the Gemini one, and a limiter for a fake clock (tests). */
+/** Pass a provider to override the Claude one, and a limiter for a fake clock (tests). */
 export function makeHandler(providerFor: () => ChatProvider | null, beginChat = makeChatLimiter()) {
   return async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Cache-Control', 'no-store');
@@ -51,6 +51,7 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
       return res.json({ answer: answer.length > LIMITS.answer ? answer.slice(0, LIMITS.answer - 1) + '…' : answer });
     } catch (e) {
       if (e instanceof ProviderError && e.code === 'rate-limited') return res.status(429).json({ error: 'rate-limited' });
+      if (e instanceof ProviderError && e.code === 'budget-used') return res.status(503).json({ error: 'budget-used' });
       return res.status(503).json({ error: 'buddy-unavailable', reason: e instanceof ProviderError ? e.reason : undefined });
     } finally {
       permit.done();
@@ -63,7 +64,7 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
  *
  * The investment buddy. Members only (a signed-in member's Firebase ID token as `Authorization: Bearer`),
  * and closed when FIREBASE_PROJECT_ID is unset, so the key is never reachable without a member check.
- * Uses GEMINI_API_KEY (server-side only) and optional GEMINI_MODEL / GEMINI_FALLBACK_MODELS (comma-separated). Stores and logs nothing: no message text,
+ * Uses ANTHROPIC_API_KEY (server-side only) and optional ANTHROPIC_MODEL (default Claude Haiku 5.5). Stores and logs nothing: no message text,
  * answers or key are written anywhere, and the provider's error body never reaches the browser.
  *
  * The server prepends the buddy rules itself; `context` is only the portfolio summary. Each member gets
@@ -71,10 +72,9 @@ export function makeHandler(providerFor: () => ChatProvider | null, beginChat = 
  * `retryAfter` (seconds) and a Retry-After header.
  *
  * Errors: { error } with 'sign-in-required' (401), 'members-only' (403), 'rate-limited' (429),
- * 'buddy-unavailable' (503), plus 'bad-request' (400/405) and 'too-long' (413).
+ * 'buddy-unavailable' and 'budget-used' (503, the prepaid AI credit has run out), plus 'bad-request' (400/405) and 'too-long' (413).
  */
 export default makeHandler(() => {
-  const key = process.env.GEMINI_API_KEY;
-  const fallbacks = process.env.GEMINI_FALLBACK_MODELS?.split(',').map(m => m.trim()).filter(Boolean);
-  return key ? geminiProvider(key, process.env.GEMINI_MODEL || undefined, fallbacks?.length ? fallbacks : undefined) : null;
+  const key = process.env.ANTHROPIC_API_KEY;
+  return key ? claudeProvider(key, process.env.ANTHROPIC_MODEL || undefined) : null;
 });

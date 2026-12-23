@@ -1,10 +1,12 @@
+import Anthropic from '@anthropic-ai/sdk';
+
 /**
- * The AI behind /api/chat. Swapping provider (or moving to a paid Gemini key) means a new adapter here;
- * the route and the app do not change. The underscore keeps Vercel from making this file a function.
+ * The AI behind /api/chat. Swapping provider means a new adapter here; the route and the app do not
+ * change. The underscore keeps Vercel from making this file a function.
  */
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
-export type ProviderErrorCode = 'rate-limited' | 'buddy-unavailable';
+export type ProviderErrorCode = 'rate-limited' | 'buddy-unavailable' | 'budget-used';
 
 /** Carries only a short code, never the provider's error body, so nothing upstream can reach the browser. */
 export class ProviderError extends Error {
@@ -18,72 +20,49 @@ export interface ChatProvider {
   send(messages: ChatMessage[]): Promise<string>;
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
-export const DEFAULT_GEMINI_FALLBACKS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-/**
- * Gemini 3.x Flash models "think" before answering, and those hidden thinking tokens count against this
- * budget. At 1024 the thinking used most of it and answers stopped mid-sentence, so leave plenty of room.
- */
-export const MAX_OUTPUT_TOKENS = 8192;
+export const DEFAULT_MODEL = 'claude-haiku-5-5';
+/** Adaptive thinking counts against this too, so leave room; answers are trimmed to LIMITS.answer anyway. */
+export const MAX_OUTPUT_TOKENS = 8000;
 export const CUT_SHORT_NOTE = '\n\n*(The answer was cut short. Ask the buddy to continue.)*';
-const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-type GeminiResponse = { candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+/** Fits inside the 60s the route is given, with one SDK retry for overloads and network blips. */
+const TIMEOUT_MS = 25_000;
 
-/**
- * Free-tier Gemini models often answer 503 ("high demand") or hang for long spells, so a busy, slow or
- * missing model moves on to the next one in the list. Other errors (bad key, 400, 429) stop at once.
- */
-const TRY_NEXT = /^(upstream-(404|5\d\d)|timeout|network)$/;
-
-export function geminiProvider(apiKey: string, model = DEFAULT_GEMINI_MODEL, fallbacks: string[] = DEFAULT_GEMINI_FALLBACKS): ChatProvider {
-  const models = [model, ...fallbacks.filter(m => m && m !== model)];
+/** Claude through Anthropic's API. Low effort keeps answers quick and cheap, which suits chat. */
+export function claudeProvider(apiKey: string, model = DEFAULT_MODEL): ChatProvider {
+  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
   return {
     async send(messages) {
       const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
-      const body = JSON.stringify({
-        ...(system && { systemInstruction: { parts: [{ text: system }] } }),
-        contents: messages.filter(m => m.role !== 'system').map(m => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS },
-      });
-      const seen: string[] = [];
-      for (const m of models) {
-        try {
-          return await callGemini(apiKey, m, body);
-        } catch (e) {
-          const reason = e instanceof ProviderError ? e.reason ?? '' : '';
-          if (!TRY_NEXT.test(reason)) throw e;
-          seen.push(reason.replace('upstream-', ''));
-        }
+      let res: Anthropic.Message;
+      try {
+        res = await client.messages.create({
+          model,
+          max_tokens: MAX_OUTPUT_TOKENS,
+          output_config: { effort: 'low' },
+          ...(system && { system }),
+          messages: messages.filter(m => m.role !== 'system').map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+        });
+      } catch (e) {
+        throw toProviderError(e);
       }
-      // e.g. "tried-503-503-404": one short status per model, nothing from Google's reply
-      throw new ProviderError('buddy-unavailable', `tried-${seen.join('-')}`.slice(0, 30));
+      if (res.stop_reason === 'refusal') throw new ProviderError('buddy-unavailable', 'declined');
+      const text = res.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim();
+      if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer');
+      return res.stop_reason === 'max_tokens' ? text + CUT_SHORT_NOTE : text;
     },
   };
 }
 
-async function callGemini(apiKey: string, model: string, body: string): Promise<string> {
-  let res: Response;
-  try {
-    res = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-      body,
-      signal: AbortSignal.timeout(9_000),
-    });
-  } catch (e) {
-    throw new ProviderError('buddy-unavailable', (e as Error)?.name === 'TimeoutError' ? 'timeout' : 'network');
-  }
-  if (res.status === 429) throw new ProviderError('rate-limited');
-  if (!res.ok) throw new ProviderError('buddy-unavailable', `upstream-${res.status}`);
-  const data = await res.json().catch(() => null) as GeminiResponse | null;
-  const candidate = data?.candidates?.[0];
-  const text = candidate?.content?.parts?.filter(p => !p.thought).map(p => p.text ?? '').join('').trim();
-  if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer'); // blocked or empty answer
-  return candidate?.finishReason === 'MAX_TOKENS' ? text + CUT_SHORT_NOTE : text;
+/** Maps SDK errors to short codes; the API's error text never leaves the server. */
+function toProviderError(e: unknown): ProviderError {
+  if (e instanceof Anthropic.RateLimitError) return new ProviderError('rate-limited');
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return new ProviderError('buddy-unavailable', 'timeout');
+  if (e instanceof Anthropic.APIConnectionError) return new ProviderError('buddy-unavailable', 'network');
+  // The prepaid credit has run out (402 billing_error); it comes back when the owner adds more.
+  if (e instanceof Anthropic.APIError && (e.status === 402 || e.type === 'billing_error')) return new ProviderError('budget-used');
+  if (e instanceof Anthropic.APIError) return new ProviderError('buddy-unavailable', `upstream-${e.status ?? 'error'}`);
+  return new ProviderError('buddy-unavailable', 'network');
 }
 
 /** For tests: records what it was sent and replies with `reply`, or throws `error`. */
