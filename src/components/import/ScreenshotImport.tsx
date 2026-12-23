@@ -22,6 +22,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
   const [account, setAccount] = useState(accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : '');
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [review, setReview] = useState<ReturnType<typeof toDrafts> | null>(null);
   const abort = useRef<AbortController>(null);
 
@@ -29,6 +30,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
 
   async function read(file: File | undefined) {
     if (!file) return;
+    setFile(file);
     setError(null);
     setReading(true);
     abort.current = new AbortController();
@@ -72,11 +74,15 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
         {accountPicker}
         <label style={{ display: 'block', marginBottom: '16px' }}>
           <span className="field-label">Screenshot of your holdings (PNG, JPEG or WebP)</span>
-          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!account || reading} onChange={e => { void read(e.target.files?.[0]); e.target.value = ''; }} className="field" />
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!account || reading} onChange={e => void read(e.target.files?.[0])} className="field" />
+          {file && <span style={{ display: 'block', marginTop: '4px', fontSize: '13px', color: 'var(--text-dim)' }}>Chosen: {file.name}</span>}
         </label>
         {reading && <p role="status" style={{ fontSize: '14px', color: 'var(--text-dim)' }}>Reading the picture…</p>}
         {error && <p role="alert" style={{ fontSize: '14px', color: 'var(--loss)' }}>{error}</p>}
-        <button onClick={onBack} className="btn">Back</button>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <button onClick={onBack} className="btn">Back</button>
+          {error && file && !reading && <button onClick={() => void read(file)} disabled={!account} className="btn btn-primary">Try again</button>}
+        </div>
       </>
     );
   }
