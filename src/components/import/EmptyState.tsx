@@ -19,7 +19,7 @@ export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profile
   const setUp = phase.kind === 'synced';
   const addButtons = (
     <>
-      <button onClick={onImport} title="Supports Fidelity positions CSV and papergains backup CSV" className="btn btn-primary">{member ? 'Import a file or screenshot' : 'Import from CSV'}</button>
+      <button onClick={onImport} className="btn btn-primary">{member ? 'Import screenshot or CSV' : 'Import from CSV'}</button>
       <button onClick={onManualEntry} className="btn">Add manually</button>
     </>
   );
@@ -44,7 +44,7 @@ export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profile
           </li>
           <li className="card" style={{ padding: '16px 20px' }}>
             <strong>2. Add holdings</strong>
-            <p style={DIM}>From your brokerage, or type them in.</p>
+            <p style={DIM}>A Robinhood screenshot, a Fidelity CSV, or type them in.</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
               {addButtons}
               <button onClick={onDemo} title={demoTitle} className="link-btn">or explore a demo</button>

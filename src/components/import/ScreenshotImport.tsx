@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Holding } from '../../types';
 import {
-  checkDrafts, findHeld, giveScreenshotConsent, hasScreenshotConsent, rowStatus, toDrafts, toHolding,
+  DEFAULT_SCREENSHOT_ACCOUNT, checkDrafts, findHeld, giveScreenshotConsent, hasScreenshotConsent, rowStatus, screenshotAccount, toDrafts, toHolding,
   type ScreenshotDraft, type ScreenshotHolding,
 } from '../../engine/screenshot';
 import { ScreenshotError, sendScreenshot, toJpeg } from '../../services/screenshot';
@@ -17,10 +17,14 @@ interface Props {
 }
 
 const STATUS_LABEL = { new: 'New', changed: 'Changed', unchanged: 'Unchanged' };
+// Account names are trimmed, so the leading space cannot clash with one.
+const NEW_ACCOUNT = ' new';
 
 export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, onBack, onClose }: Props) {
   const [consent, setConsent] = useState(() => hasScreenshotConsent());
-  const [account, setAccount] = useState(accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : '');
+  const [choice, setChoice] = useState(accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : accounts.length ? '' : NEW_ACCOUNT);
+  const [newName, setNewName] = useState(accounts.some(a => a.toLowerCase() === DEFAULT_SCREENSHOT_ACCOUNT.toLowerCase()) ? '' : DEFAULT_SCREENSHOT_ACCOUNT);
+  const account = choice === NEW_ACCOUNT ? screenshotAccount(newName, accounts) : choice;
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -60,17 +64,24 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
   }
 
   const accountPicker = (
-    <label style={{ display: 'block', marginBottom: '16px' }}>
-      <span className="field-label">{accounts.length ? 'Account' : 'Account name'}</span>
-      {accounts.length ? (
-        <select value={account} onChange={e => setAccount(e.target.value)} className="field">
-          <option value="" disabled>Pick account</option>
-          {accounts.map(a => <option key={a} value={a}>{a}</option>)}
-        </select>
-      ) : (
-        <input value={account} maxLength={MAX_ACCOUNT_NAME} onChange={e => setAccount(e.target.value)} placeholder="e.g. Robinhood" className="field" />
+    <div style={{ marginBottom: '16px' }}>
+      {accounts.length > 0 && (
+        <label style={{ display: 'block', marginBottom: '8px' }}>
+          <span className="field-label">Account</span>
+          <select value={choice} onChange={e => setChoice(e.target.value)} className="field">
+            <option value="" disabled>Pick account</option>
+            {accounts.map(a => <option key={a} value={a}>{a}</option>)}
+            <option value={NEW_ACCOUNT}>New account…</option>
+          </select>
+        </label>
       )}
-    </label>
+      {choice === NEW_ACCOUNT && (
+        <label style={{ display: 'block' }}>
+          <span className="field-label">New account name</span>
+          <input value={newName} maxLength={MAX_ACCOUNT_NAME} onChange={e => setNewName(e.target.value)} placeholder="e.g. Robinhood" className="field" />
+        </label>
+      )}
+    </div>
   );
 
   if (!review) {
@@ -79,14 +90,14 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
         {accountPicker}
         <label style={{ display: 'block', marginBottom: '16px' }}>
           <span className="field-label">Screenshot of your holdings (PNG, JPEG or WebP)</span>
-          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!account.trim() || reading} onChange={e => void read(e.target.files?.[0])} className="field" />
+          <input type="file" accept="image/png,image/jpeg,image/webp" disabled={!account || reading} onChange={e => void read(e.target.files?.[0])} className="field" />
           {file && <span style={{ display: 'block', marginTop: '4px', fontSize: '13px', color: 'var(--text-dim)' }}>Chosen: {file.name}</span>}
         </label>
         {reading && <p role="status" style={{ fontSize: '14px', color: 'var(--text-dim)' }}>Reading the picture…</p>}
         {error && <p role="alert" style={{ fontSize: '14px', color: 'var(--loss)' }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <button onClick={onBack} className="btn">Back</button>
-          {error && file && !reading && <button onClick={() => void read(file)} disabled={!account.trim()} className="btn btn-primary">Try again</button>}
+          {error && file && !reading && <button onClick={() => void read(file)} disabled={!account} className="btn btn-primary">Try again</button>}
         </div>
       </>
     );
@@ -101,7 +112,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     setReview({ skippedCash, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
 
   function save() {
-    onSave(account.trim(), found);
+    onSave(account, found);
     onClose();
   }
 
@@ -110,7 +121,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
       {accountPicker}
       <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--text-dim)' }}>
         Check each row against your brokerage. Holdings not listed here stay as they are.
-        {skippedCash > 0 && ' Cash lines were skipped.'}
+        {skippedCash > 0 && ' Cash lines were skipped.'} Crypto is not imported.
       </p>
       <ul style={{ listStyle: 'none', margin: '0 0 16px', padding: 0 }}>
         {rows.map((row, i) => {
@@ -134,7 +145,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
       </ul>
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <button onClick={() => setReview(null)} className="btn">Back</button>
-        <button onClick={save} disabled={!account.trim() || changes === 0 || errors.some(Boolean)} className="btn btn-primary">Save</button>
+        <button onClick={save} disabled={!account || changes === 0 || errors.some(Boolean)} className="btn btn-primary">Save</button>
       </div>
     </>
   );

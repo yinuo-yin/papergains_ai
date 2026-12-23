@@ -171,7 +171,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
   const selectedCount = selected.size;
   const found = parseResult?.accounts.length ?? 0;
   const title = {
-    upload: 'Import CSV',
+    upload: 'Import holdings',
     select: found === 1 ? '1 account found' : `${found} accounts found`,
     cash: 'How should we handle cash?',
     'drypowder-detail': 'How much cash per account?',
@@ -196,7 +196,8 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           onFileChange={e => processFile(e.target.files?.[0])}
           onCancel={onClose}
           onManualEntry={onManualEntry}
-          onScreenshot={member && onSaveScreenshot ? () => setStep('screenshot') : undefined}
+          member={member}
+          onScreenshot={() => setStep('screenshot')}
         />}
 
         {step === 'screenshot' && onSaveScreenshot && <ScreenshotImport
@@ -278,14 +279,28 @@ interface UploadStepProps {
   onFileChange: React.ChangeEventHandler<HTMLInputElement>;
   onCancel: () => void;
   onManualEntry?: () => void;
-  onScreenshot?: () => void;
+  member: boolean;
+  onScreenshot: () => void;
 }
 
-function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, onScreenshot }: UploadStepProps) {
+function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, member, onScreenshot }: UploadStepProps) {
   return (
     <div>
-      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        Drop a Fidelity positions export or a papergains backup CSV below.
+      {member ? (
+        <div style={{ marginBottom: '24px' }}>
+          <button onClick={onScreenshot} className="btn btn-primary" style={{ width: '100%' }}>From a screenshot (Robinhood, Fidelity and others)</button>
+          <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+            The picture is read by Anthropic's Claude. Crop out account numbers and names first.
+          </p>
+        </div>
+      ) : (
+        <p style={{ margin: '0 0 16px', fontSize: '14px', lineHeight: 1.5 }}>
+          Importing from a screenshot (Robinhood, Fidelity and others) is for invited members.
+        </p>
+      )}
+
+      <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+        {member ? 'Or drop' : 'Drop'} a Fidelity positions export or a papergains backup CSV below.
       </p>
 
       {/* Format hint */}
@@ -308,7 +323,7 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         style={{
           border: `1.5px dashed ${isDragging ? 'var(--accent)' : 'var(--border)'}`,
           borderRadius: '10px',
-          padding: '48px 24px',
+          padding: '32px 24px',
           textAlign: 'center',
           cursor: 'pointer',
           background: isDragging ? 'var(--accent-dim)' : 'var(--bg-elevated)',
@@ -334,10 +349,6 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
           onChange={onFileChange}
         />
       </div>
-
-      {onScreenshot && (
-        <button onClick={onScreenshot} className="btn" style={{ width: '100%', marginBottom: '20px' }}>Import from a screenshot</button>
-      )}
 
       {/* Error */}
       {error && (

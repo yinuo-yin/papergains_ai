@@ -20,7 +20,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - The investment profile has tap-to-pick choices that write a sentence you can edit, so you don't have to start from a blank box.
 - A small reminder on Portfolio asks members with a blank profile to fill it in. "Not now" hides it for two weeks, and a second time for good.
 - New members with no holdings yet see three steps: profile, holdings, then the buddy and Ideas.
-- Your first account can now come from a screenshot.
+- A screenshot from Robinhood, Fidelity or another brokerage is now the first import choice. It can create a new account, including your first one.
 - The site owner can copy a ready-made invite message next to a new code.
 
 ### Changed

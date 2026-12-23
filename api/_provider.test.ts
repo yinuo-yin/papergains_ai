@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { CUT_SHORT_NOTE, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL, ProviderError, claudeProvider, geminiProvider } from './_provider';
+import { CUT_SHORT_NOTE, DEFAULT_GEMINI_MODEL, DEFAULT_MODEL, ProviderError, claudeProvider, geminiProvider, readScreenshot } from './_provider';
 
 const fetchMock = vi.fn();
 beforeEach(() => { fetchMock.mockReset(); vi.stubGlobal('fetch', fetchMock); });
@@ -14,6 +14,15 @@ const message = (text: string, stop_reason = 'end_turn') => json({
 const apiError = (status: number, type: string, message = 'secret upstream detail') => json({ type: 'error', error: { type, message } }, status);
 const failure = (p: Promise<unknown>) => p.then(() => null, (e: ProviderError) => ({ code: e.code, reason: e.reason, message: e.message }));
 const ask = (key = 'sekret', model?: string) => claudeProvider(key, model).send([{ role: 'user', content: 'q' }]);
+
+describe('readScreenshot', () => {
+  it('tells the model how to read a Robinhood list, and to skip crypto', async () => {
+    fetchMock.mockResolvedValue(message('{"rows":[{"ticker":"AAPL","shares":2}]}'));
+    await readScreenshot('sekret', 'aGk=', 'image/png');
+    const { system } = JSON.parse(fetchMock.mock.calls[0][1].body);
+    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power']) expect(system).toContain(part);
+  });
+});
 
 describe('claudeProvider', () => {
   it('sends the key in a header, the rules as system text, and the turns in order', async () => {
