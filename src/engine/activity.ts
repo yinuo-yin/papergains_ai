@@ -40,9 +40,12 @@ export function appendActivity(log: ActivityEntry[], entry: ActivityEntry): Acti
   return [entry, ...log].slice(0, MAX_ACTIVITY);
 }
 
-/** A full calendar day that is not in the future. */
+// Anything earlier is a typo, such as a two-digit year.
+export const MIN_TRADE_DATE = '1970-01-01';
+
+/** A full calendar day from MIN_TRADE_DATE up to today. */
 export function isTradeDate(date: string, today = localISODate()): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today;
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= MIN_TRADE_DATE && date <= today;
 }
 
 // With a time part the day is read as local; a bare YYYY-MM-DD would be read as UTC.

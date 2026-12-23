@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { entryDay, isTradeDate, type ActivityEntry } from '../../engine/activity';
+import { entryDay, isTradeDate, MIN_TRADE_DATE, type ActivityEntry } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import type { UndoResult } from '../../hooks/usePortfolio';
 import { INPUT } from './formStyles';
@@ -44,10 +44,10 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
       onKeyDown={e => { if (e.key === 'Escape') setDraft(null); }}
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
     >
-      <input autoFocus type="date" aria-label="Date" value={draft} max={localISODate()} onChange={e => setDraft(e.target.value)} style={{ ...INPUT, width: 'auto', padding: '3px 6px', fontSize: '0.8rem' }} />
+      <input autoFocus type="date" aria-label="Date" value={draft} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDraft(e.target.value)} style={{ ...INPUT, width: 'auto', padding: '3px 6px', fontSize: '0.8rem' }} />
       <button type="submit" style={SMALL_BUTTON}>Save</button>
       <button type="button" onClick={() => setDraft(null)} style={SMALL_BUTTON}>Cancel</button>
-      {invalid && <span role="alert" style={{ color: 'var(--loss)' }}>Pick a date, today or earlier.</span>}
+      {invalid && <span role="alert" style={{ color: 'var(--loss)' }}>Pick a date from 1970 to today.</span>}
     </form>
   );
 }

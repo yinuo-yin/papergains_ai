@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Holding } from '../../types';
 import { cashChangeForTrade } from '../../engine/trade';
-import { isTradeDate } from '../../engine/activity';
+import { isTradeDate, MIN_TRADE_DATE } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import { INPUT, LABEL } from './formStyles';
 
@@ -44,7 +44,7 @@ export function TradeModal({ accounts, initialAccount, holdings, onTrade, onClos
       setError(held === 0 ? `You don't hold ${t} in ${account}.` : `You only hold ${held.toLocaleString()} shares of ${t} in ${account}.`);
       return;
     }
-    if (!isTradeDate(date)) { setError('Pick a trade date, today or earlier.'); return; }
+    if (!isTradeDate(date)) { setError('Pick a trade date from 1970 to today.'); return; }
     onTrade(t, account, delta, price, date);
     onClose();
   }
@@ -87,7 +87,7 @@ export function TradeModal({ accounts, initialAccount, holdings, onTrade, onClos
           </div>
           <div>
             <label htmlFor="trade-date" style={LABEL}>Trade date</label>
-            <input id="trade-date" type="date" value={date} max={localISODate()} onChange={e => setDate(e.target.value)} style={INPUT} />
+            <input id="trade-date" type="date" value={date} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDate(e.target.value)} style={INPUT} />
           </div>
         </div>
 

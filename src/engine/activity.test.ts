@@ -72,6 +72,9 @@ describe('trade dates', () => {
     expect(isTradeDate('2026-03-06', '2026-03-05')).toBe(false);
     expect(isTradeDate('', '2026-03-05')).toBe(false);
     expect(isTradeDate('20250-01-01', '2026-03-05')).toBe(false);
+    expect(isTradeDate('1970-01-01', '2026-03-05')).toBe(true);
+    expect(isTradeDate('1969-12-31', '2026-03-05')).toBe(false);
+    expect(isTradeDate('0025-03-05', '2026-03-05')).toBe(false);
   });
 
   it('shows the picked day in a US time zone, and the recorded day without one', () => {

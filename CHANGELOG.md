@@ -16,7 +16,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [Unreleased]
 
 ### Added
-- "Record buy/sell" has a "Trade date" field, today by default. Future or empty dates are refused.
+- "Record buy/sell" has a "Trade date" field, today by default. Future, empty and pre-1970 dates are refused.
 - Tap a date in "Recent changes" to change it. Only the date changes, and the list keeps its order.
 
 ### Fixed
