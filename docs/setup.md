@@ -71,7 +71,7 @@ read invites and list members. Until you do, nobody can join.
 
 ## Invites: create and revoke
 
-Signed in as the owner, open **Backup & sync → Invites**.
+Signed in as the owner, open **Backup and sync → Invites**.
 
 - **Create invitation code**: optionally label it (for example the person's name), click Create invitation code, and copy the
   12-character code now. It is shown once; only its hash is stored. Send it over a private channel.

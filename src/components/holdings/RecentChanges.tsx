@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { entryDay, isTradeDate, MIN_TRADE_DATE, type ActivityEntry } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import type { UndoResult } from '../../hooks/usePortfolio';
-import { INPUT } from './formStyles';
+import { Section } from '../ui/Section';
 
 interface Props {
   entries: ActivityEntry[];
@@ -10,8 +10,6 @@ interface Props {
   onUndo: () => UndoResult;
   onSetDate: (entry: ActivityEntry, date: string) => void;
 }
-
-const SMALL_BUTTON = { whiteSpace: 'nowrap', flexShrink: 0, background: 'transparent', border: '1px solid var(--border)', borderRadius: '6px', padding: '3px 10px', fontSize: '0.72rem', color: 'var(--text)', cursor: 'pointer' };
 
 function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Props['onSetDate'] }) {
   // null while not editing.
@@ -33,7 +31,7 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
         onClick={() => { setDraft(localISODate(entryDay(entry))); setInvalid(false); }}
         aria-label={`Change date ${shown} of: ${entry.text}`}
         title="Change date"
-        style={{ background: 'transparent', border: 'none', padding: 0, font: 'inherit', fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', textDecoration: 'underline dotted', cursor: 'pointer', flexShrink: 0 }}
+        className="link-btn"
       >
         {shown}
       </button>
@@ -52,9 +50,9 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
       onKeyDown={e => { if (e.key === 'Escape') close(); }}
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
     >
-      <input autoFocus type="date" aria-label="Date" value={draft} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDraft(e.target.value)} style={{ ...INPUT, width: 'auto', padding: '3px 6px', fontSize: '0.8rem' }} />
-      <button type="submit" style={SMALL_BUTTON}>Save</button>
-      <button type="button" onClick={close} style={SMALL_BUTTON}>Cancel</button>
+      <input autoFocus type="date" aria-label="Date" value={draft} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDraft(e.target.value)} className="field" style={{ width: 'auto', minHeight: '32px', padding: '3px 8px' }} />
+      <button type="submit" className="btn btn-sm">Save</button>
+      <button type="button" onClick={close} className="btn btn-sm">Cancel</button>
       {invalid && <span role="alert" style={{ color: 'var(--loss)' }}>Pick a date from 1970 to today.</span>}
     </form>
   );
@@ -70,36 +68,28 @@ export function RecentChanges({ entries, undoText, onUndo, onSetDate }: Props) {
   }
 
   return (
-    <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
-      <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px' }}>
-        <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Recent changes</span>
-        {undoText && (
-          <button
-            onClick={undo}
-            title={`Undo: ${undoText}`}
-            style={SMALL_BUTTON}
-          >
-            Undo last change
-          </button>
-        )}
-      </div>
+    <Section
+      id="recent"
+      meta={entries.length > 0 && `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
+      actions={undoText && <button onClick={undo} title={`Undo: ${undoText}`} className="btn btn-sm">Undo last change</button>}
+    >
       {blocked?.log === entries && (
-        <p style={{ margin: 0, padding: '10px 16px', fontSize: '0.78rem', color: 'var(--loss)' }}>{blocked.message}</p>
+        <p style={{ margin: 0, padding: '10px 20px', fontSize: '13px', color: 'var(--loss)' }}>{blocked.message}</p>
       )}
       {entries.length === 0 ? (
-        <p style={{ margin: 0, padding: '14px 16px', fontSize: '0.8rem', color: 'var(--text-dim)' }}>
+        <p style={{ margin: 0, padding: '4px 20px 20px', fontSize: '14px', color: 'var(--text-dim)' }}>
           Trades, edits, removals, renames and imports show up here.
         </p>
       ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: '260px', overflowY: 'auto' }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: '320px', overflowY: 'auto' }}>
           {entries.map(e => (
-            <li key={e.at + e.text} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', padding: '8px 16px', borderTop: '1px solid var(--border)', fontSize: '0.8rem', color: 'var(--text)' }}>
+            <li key={e.at + e.text} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px', padding: '10px 20px', borderTop: '1px solid var(--border-faint)', fontSize: '14px', color: 'var(--text)' }}>
               <EntryDate entry={e} onSetDate={onSetDate} />
               <span>{e.text}</span>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </Section>
   );
 }

@@ -39,18 +39,25 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 ## Getting started (invited member)
 
 1. Open [papergains-ai.vercel.app](https://papergains-ai.vercel.app). Click **Explore a demo portfolio** to look around first if you like.
-2. Click **Sign in** (header) and choose your Google account.
+2. Click **Sign in** (top of the page) and choose your Google account.
 3. Enter the invitation code the owner gave you (one use only).
 4. Choose a passphrase and save the recovery key shown (you must tick that you saved it). Your data is now encrypted and synced.
 5. Click **Import from CSV** (Fidelity positions CSV) or **Add manually**, or use **Record buy/sell** later for a trade, on the day it happened (today unless you change it). Prices and earnings load by themselves.
-6. In **Backup & sync** (bottom of the sidebar) add a **passkey** for one-tap unlock on this device.
-7. Fill in your **Investment profile** (sidebar → ◈), then open **Chat with the buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
+6. In **Backup and sync** (bottom of the left menu) add a **passkey** for one-tap unlock on this device.
+7. Fill in your **Investment profile** (left menu), then open **Buddy** to ask questions about your portfolio (see below), or press **Ask** on a stock or ETF holding to start with an editable question about that ticker (nothing is sent until you press Send), or **Copy prompt for your own AI** to take a structured prompt to the AI of your choice.
 
 **New device:** sign in with the same Google account, then unlock with your passkey, passphrase or recovery key. Your holdings load. Passkeys work on one web address only, so add one per device and address.
 
+## Finding your way around
+
+- **Left menu:** Portfolio, Earnings, Analytics and your accounts. Collapse it to icons with the button at the top.
+- **Side panel:** the decision board and the buddy share a panel beside your holdings. Mark a holding with the **Decision** menu on its row, or drag the row onto the board.
+- **Show less:** click a section's title to collapse it, or use **Customize** to hide it. Your choices are remembered on that device only.
+- **Settings** (left menu): the name shown in the menu, Export and Clear all data.
+
 ## Backing up your data
 
-**Backup & sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **⬇ Export** in the Holdings header still downloads a plain CSV of holdings. The backup also includes your **Recent changes** list (trades, edits, removals and CSV import summaries, up to 200 entries); **Undo last change** works for the newest change only and is not kept after a reload or restore. Tap an entry's date there to correct it; the list keeps the order you entered things.
+**Backup and sync → Download encrypted backup** gives a full backup (holdings, profile, watchlist, settings). Backups open with your passphrase, including files made by earlier versions. **Export** in the Holdings header, or in **Settings**, downloads a plain CSV of holdings. The backup also includes your **Recent changes** list (trades, edits, removals and CSV import summaries, up to 200 entries); **Undo last change** works for the newest change only and is not kept after a reload or restore. Tap an entry's date there to correct it; the list keeps the order you entered things.
 
 ---
 
@@ -61,7 +68,7 @@ You can run your own copy with your own Firebase project and Vercel deployment. 
 1. Create a free Firebase project: turn on Google sign-in, create a Firestore database, add a web app.
 2. Put your own Firebase uid as `ownerUid()` in `firestore.rules` and publish the rules.
 3. In Vercel set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `FINNHUB_API_KEY` and, for the investment buddy, `GEMINI_API_KEY` (Production and Preview), then redeploy. `FIREBASE_OWNER_UID` and `VITE_OWNER_UID` are optional. See [.env.example](.env.example).
-4. Add your Vercel domain under Firebase Authentication authorized domains, sign in, and create invitation codes in **Backup & sync → Invites**.
+4. Add your Vercel domain under Firebase Authentication authorized domains, sign in, and create invitation codes in **Backup and sync → Invites**.
 
 Without the Firebase variables the app still works locally with encrypted backup files. Without `FINNHUB_API_KEY` each user pastes their own free [Finnhub](https://finnhub.io/dashboard) key and the browser calls Finnhub directly (ticker symbols only).
 

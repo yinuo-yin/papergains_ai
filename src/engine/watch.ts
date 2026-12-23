@@ -1,4 +1,4 @@
-import type { PositionSignal, PricePoint, SignalConfig, WatchData, WatchItem } from '../types';
+import type { HoldingBucket, PositionSignal, PricePoint, SignalConfig, WatchData, WatchItem } from '../types';
 import { computeSignal } from './signals';
 import { QUOTE_MAX_AGE_MS } from './quotes';
 
@@ -42,3 +42,10 @@ export function watchSignal(d: WatchData, history: PricePoint[], daysToEarnings:
     currentPrice: d.price, history, daysToEarnings, fallbackHigh: d.high52,
   }, cfg);
 }
+
+export type BoardZone = HoldingBucket | 'add-watch';
+export interface BoardDragItem { ticker: string; from: BoardZone | null }
+
+/** Decision labels take holdings you own (never cash). Watching is for tickers you type in, so nothing drops there. */
+export const canDropOnBoard = (item: BoardDragItem, zone: BoardZone, markable: Set<string>): boolean =>
+  zone !== 'add-watch' && zone !== item.from && markable.has(item.ticker.toUpperCase());

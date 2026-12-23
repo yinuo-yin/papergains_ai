@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Holding } from '../../types';
 import { parseFidelityCSV, type FidelityParseResult } from '../../parsers/fidelity';
 import { isPaperGainsCSV, parsePaperGainsCSV } from '../../parsers/papergains';
@@ -6,6 +6,7 @@ import { saveDryPowder } from '../../storage/portfolioStorage';
 import { loadAccountAliases } from '../../storage/accountAliasStorage';
 import { resolveAlias } from '../../engine/accountNames';
 import { BrokerLinks } from './BrokerLinks';
+import { Modal } from '../ui/Modal';
 
 interface Props {
   onClose: () => void;
@@ -19,43 +20,6 @@ type DryPowderMode = 'flat' | 'pct';
 type CashChoice = 'keep' | 'exclude' | 'drypowder';
 
 interface ImportSummary { positions: number; accounts: number }
-
-// ── Styles ────────────────────────────────────────────────────────────────────
-
-const MODAL_CARD: React.CSSProperties = {
-  background: 'var(--bg-subtle)',
-  border: '1px solid var(--border)',
-  borderRadius: '14px',
-  width: '100%',
-  maxWidth: '540px',
-  maxHeight: '85vh',
-  overflowY: 'auto',
-  boxShadow: '0 16px 48px rgba(30,26,20,0.18)',
-  position: 'relative',
-};
-
-const BTN_PRIMARY: React.CSSProperties = {
-  background: 'var(--accent)',
-  color: '#fff',
-  border: 'none',
-  borderRadius: '8px',
-  padding: '10px 20px',
-  fontSize: '0.875rem',
-  fontWeight: 500,
-  cursor: 'pointer',
-  letterSpacing: '-0.01em',
-};
-
-const BTN_GHOST: React.CSSProperties = {
-  background: 'transparent',
-  color: 'var(--text-dim)',
-  border: '1px solid var(--border)',
-  borderRadius: '8px',
-  padding: '10px 20px',
-  fontSize: '0.875rem',
-  cursor: 'pointer',
-  letterSpacing: '-0.01em',
-};
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -73,12 +37,6 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
   const [isBackup, setIsBackup]               = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Lock body scroll while modal is open
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
 
   // ── File handling ──────────────────────────────────────────────────────────
 
@@ -202,46 +160,21 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
   }
 
   const selectedCount = selected.size;
+  const found = parseResult?.accounts.length ?? 0;
+  const title = {
+    upload: 'Import CSV',
+    select: found === 1 ? '1 account found' : `${found} accounts found`,
+    cash: 'How should we handle cash?',
+    'drypowder-detail': 'How much cash per account?',
+    confirm: 'Confirm update',
+    done: 'Imported successfully',
+  }[step];
   const canImport = selectedCount > 0 && parseResult !== null;
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(30,26,20,0.45)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 100,
-        padding: '24px',
-      }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={MODAL_CARD}>
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: '16px',
-            right: '16px',
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-dim)',
-            fontSize: '1.2rem',
-            cursor: 'pointer',
-            lineHeight: 1,
-            padding: '4px',
-          }}
-          aria-label="Close"
-        >
-          ×
-        </button>
-
+    <Modal title={title} maxWidth={560} onClose={onClose}>
         {step === 'upload' && <UploadStep
           isDragging={isDragging}
           error={error}
@@ -308,8 +241,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           summary={summary}
           onClose={onClose}
         />}
-      </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -330,11 +262,8 @@ interface UploadStepProps {
 
 function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry }: UploadStepProps) {
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        Import CSV
-      </h2>
-      <p style={{ margin: '0 0 24px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+    <div>
+      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
         Drop a Fidelity positions export or a papergains backup CSV below.
       </p>
 
@@ -356,13 +285,13 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         }}
       >
         <div style={{ fontSize: '1.75rem', marginBottom: '12px', color: 'var(--text-dim)' }}>↑</div>
-        <div style={{ fontSize: '0.9rem', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '4px' }}>
+        <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '4px' }}>
           {isDragging ? 'Drop to upload' : 'Drop your CSV here'}
         </div>
-        <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
+        <div style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
           or <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>click to browse</span>
         </div>
-        <div style={{ marginTop: '16px', fontSize: '0.72rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
+        <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-dim)' }}>
           Portfolio_Positions_*.csv · papergains-*.csv
         </div>
         <input
@@ -376,7 +305,7 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
 
       {/* Error */}
       {error && (
-        <div style={{ marginBottom: '16px', padding: '10px 14px', background: 'var(--loss-dim)', border: '1px solid rgba(184,50,37,0.2)', borderRadius: '8px', fontSize: '0.8rem', color: 'var(--loss)', lineHeight: 1.5 }}>
+        <div style={{ marginBottom: '16px', padding: '10px 14px', background: 'var(--loss-dim)', border: '1px solid var(--loss-dim)', borderRadius: '8px', fontSize: '14px', color: 'var(--loss)', lineHeight: 1.5 }}>
           {error}
         </div>
       )}
@@ -387,13 +316,13 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
       </div>
 
       {/* Format hint */}
-      <div style={{ marginBottom: '28px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.7 }}>
+      <div style={{ marginBottom: '28px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.7 }}>
         <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>Accepted formats — auto-detected</div>
         <div style={{ marginBottom: '4px' }}>
-          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}>⬇ Download</span> — do not open in Excel first.
+          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontSize: '13px' }}>⬇ Download</span> — do not open in Excel first.
         </div>
         <div>
-          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
+          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontSize: '13px' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
         </div>
       </div>
 
@@ -401,12 +330,12 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         {onManualEntry ? (
           <button
             onClick={onManualEntry}
-            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '0.78rem', cursor: 'pointer', padding: 0, textDecoration: 'underline', textDecorationStyle: 'dotted' }}
+            className="link-btn"
           >
             Enter manually instead →
           </button>
         ) : <span />}
-        <button onClick={onCancel} style={BTN_GHOST}>Cancel</button>
+        <button onClick={onCancel} className="btn">Cancel</button>
       </div>
     </div>
   );
@@ -430,11 +359,8 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
   const { accounts } = parseResult;
 
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        {accounts.length === 1 ? '1 account found' : `${accounts.length} accounts found`}
-      </h2>
-      <p style={{ margin: '0 0 24px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+    <div>
+      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
         Select which accounts to import and give them a name. Account numbers are hidden.
       </p>
 
@@ -471,11 +397,11 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
               {/* Middle: masked number + name input + tickers */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-dim)', letterSpacing: '0.05em', flexShrink: 0 }}>
+                  <span style={{ fontSize: '12.5px', color: 'var(--text-dim)', flexShrink: 0 }}>
                     {acct.maskedNumber}
                   </span>
                   {existingAccounts.includes(names[acct.accountNumber]?.trim() || acct.suggestedName) && (
-                    <span style={{ fontSize: '0.62rem', padding: '1px 6px', borderRadius: '3px', background: 'var(--loss-dim)', color: 'var(--loss)', border: '1px solid rgba(184,50,37,0.2)', flexShrink: 0 }}>
+                    <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--loss-dim)', color: 'var(--loss)', border: '1px solid var(--loss-dim)', flexShrink: 0 }}>
                       will update
                     </span>
                   )}
@@ -490,22 +416,21 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
                       border: 'none',
                       borderBottom: `1px solid ${isSelected ? 'var(--border)' : 'transparent'}`,
                       padding: '1px 2px',
-                      fontSize: '0.875rem',
+                      fontSize: '14px',
                       fontWeight: 500,
                       color: 'var(--text-bright)',
                       outline: 'none',
-                      letterSpacing: '-0.01em',
                     }}
                   />
                 </div>
                 <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                   {topTickers.map(t => (
-                    <span key={t} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', padding: '1px 6px', borderRadius: '3px', background: 'var(--bg-elevated)', border: '1px solid var(--border)', color: 'var(--text-dim)' }}>
+                    <span key={t} style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--bg-elevated)', border: '1px solid var(--border)', color: 'var(--text-dim)' }}>
                       {t}
                     </span>
                   ))}
                   {rest > 0 && (
-                    <span style={{ fontSize: '0.65rem', color: 'var(--text-dim)', alignSelf: 'center' }}>
+                    <span style={{ fontSize: '12px', color: 'var(--text-dim)', alignSelf: 'center' }}>
                       +{rest} more
                     </span>
                   )}
@@ -514,10 +439,10 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
 
               {/* Position count */}
               <div style={{ textAlign: 'right' }}>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: 500, color: 'var(--text-bright)' }}>
+                <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>
                   {acct.holdings.length}
                 </div>
-                <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)' }}>
+                <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
                   {acct.holdings.length === 1 ? 'position' : 'positions'}
                 </div>
               </div>
@@ -527,17 +452,17 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
       </div>
 
       {parseResult.skippedRows > 0 && (
-        <p style={{ margin: '0 0 20px', fontSize: '0.73rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
+        <p style={{ margin: '0 0 20px', fontSize: '13px', color: 'var(--text-dim)' }}>
           {parseResult.skippedRows} non-position rows skipped (cash sweeps, pending activity, footer).
         </p>
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} style={BTN_GHOST}>← Back</button>
+        <button onClick={onBack} className="btn">← Back</button>
         <button
           onClick={onImport}
           disabled={!canImport}
-          style={{ ...BTN_PRIMARY, opacity: canImport ? 1 : 0.45, cursor: canImport ? 'pointer' : 'not-allowed' }}
+          className="btn btn-primary"
         >
           Import selected →
         </button>
@@ -587,17 +512,14 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
   const canContinue = true; // detail page handles validation for drypowder
 
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        How should we handle cash?
-      </h2>
-      <p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+    <div>
+      <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
         Cash found in your import:
       </p>
       <div style={{ marginBottom: '20px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {cashAccounts.flatMap(a =>
           a.holdings.filter(h => h.assetType === 'cash').map((h, i) => (
-            <span key={`${a.accountNumber}-${i}`} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text)' }}>
+            <span key={`${a.accountNumber}-${i}`} style={{ fontSize: '13px', color: 'var(--text)' }}>
               {h.ticker} · {fmtUsd(h.shares)} <span style={{ color: 'var(--text-dim)' }}>({names[a.accountNumber]?.trim() || a.suggestedName})</span>
             </span>
           ))
@@ -608,8 +530,8 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
       <div style={optStyle('keep')} onClick={() => onChoiceChange('keep')}>
         <input type="radio" checked={cashChoice === 'keep'} onChange={() => onChoiceChange('keep')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
-          <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>Import cash as-is</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>Cash becomes part of your portfolio. The include/exclude toggle remains available on the dashboard.</div>
+          <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>Import cash as-is</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>Cash becomes part of your portfolio. The include/exclude toggle remains available on the dashboard.</div>
         </div>
       </div>
 
@@ -617,8 +539,8 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
       <div style={optStyle('exclude')} onClick={() => onChoiceChange('exclude')}>
         <input type="radio" checked={cashChoice === 'exclude'} onChange={() => onChoiceChange('exclude')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
-          <div style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>Exclude cash entirely</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>Cash positions are dropped — never stored, never counted. All weights recompute without cash.</div>
+          <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>Exclude cash entirely</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>Cash positions are dropped — never stored, never counted. All weights recompute without cash.</div>
         </div>
       </div>
 
@@ -627,21 +549,21 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
         <input type="radio" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-bright)' }}>Record dry powder only</span>
-            <span style={{ fontSize: '0.62rem', padding: '1px 6px', borderRadius: '3px', background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid rgba(13,128,104,0.2)' }}>Recommended</span>
+            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>Record dry powder only</span>
+            <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid var(--accent-dim)' }}>Recommended</span>
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
             Cash isn't imported. You specify how much per account you're willing to invest — shown as a cash position on the dashboard and excluded by the cash toggle.
           </div>
         </div>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
-        <button onClick={onBack} style={BTN_GHOST}>← Back</button>
+        <button onClick={onBack} className="btn">← Back</button>
         <button
           onClick={onContinue}
           disabled={!canContinue}
-          style={{ ...BTN_PRIMARY, opacity: canContinue ? 1 : 0.45, cursor: canContinue ? 'pointer' : 'not-allowed' }}
+          className="btn btn-primary"
         >
           Continue →
         </button>
@@ -661,22 +583,19 @@ interface ConfirmStepProps {
 
 function ConfirmStep({ conflictNames, newNames, onBack, onConfirm }: ConfirmStepProps) {
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 8px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        Confirm update
-      </h2>
-      <p style={{ margin: '0 0 24px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+    <div>
+      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
         Review what will change before importing.
       </p>
 
       {conflictNames.length > 0 && (
-        <div style={{ marginBottom: '16px', padding: '16px', background: 'var(--loss-dim)', border: '1px solid rgba(184,50,37,0.2)', borderRadius: '8px' }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--loss)', marginBottom: '8px' }}>
+        <div style={{ marginBottom: '16px', padding: '16px', background: 'var(--loss-dim)', border: '1px solid var(--loss-dim)', borderRadius: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--loss)', marginBottom: '8px' }}>
             ↻ Existing data will be replaced
           </div>
           {conflictNames.map(name => (
-            <div key={name} style={{ fontSize: '0.82rem', color: 'var(--text-bright)', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-dim)' }}>→</span>
+            <div key={name} style={{ fontSize: '14px', color: 'var(--text-bright)', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>→</span>
               {name}
             </div>
           ))}
@@ -684,13 +603,13 @@ function ConfirmStep({ conflictNames, newNames, onBack, onConfirm }: ConfirmStep
       )}
 
       {newNames.length > 0 && (
-        <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--gain-dim)', border: '1px solid rgba(26,122,70,0.2)', borderRadius: '8px' }}>
-          <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--gain)', marginBottom: '8px' }}>
+        <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--gain-dim)', border: '1px solid var(--gain-dim)', borderRadius: '8px' }}>
+          <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--gain)', marginBottom: '8px' }}>
             + New accounts will be added
           </div>
           {newNames.map(name => (
-            <div key={name} style={{ fontSize: '0.82rem', color: 'var(--text-bright)', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-dim)' }}>→</span>
+            <div key={name} style={{ fontSize: '14px', color: 'var(--text-bright)', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>→</span>
               {name}
             </div>
           ))}
@@ -698,8 +617,8 @@ function ConfirmStep({ conflictNames, newNames, onBack, onConfirm }: ConfirmStep
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} style={BTN_GHOST}>← Back</button>
-        <button onClick={onConfirm} style={BTN_PRIMARY}>Yes, update →</button>
+        <button onClick={onBack} className="btn">← Back</button>
+        <button onClick={onConfirm} className="btn btn-primary">Yes, update →</button>
       </div>
     </div>
   );
@@ -729,11 +648,8 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
   const canContinue = cashAccounts.every(a => (dryPowderInputs[a.accountNumber] ?? '').trim() !== '');
 
   return (
-    <div style={{ padding: '32px' }}>
-      <h2 style={{ margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em', paddingRight: '32px' }}>
-        How much cash per account?
-      </h2>
-      <p style={{ margin: '0 0 24px', fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: 1.5 }}>
+    <div>
+      <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
         Enter a flat dollar amount or a percentage of the cash in that account.
       </p>
 
@@ -749,30 +665,16 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
             <div key={a.accountNumber} style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '8px', border: '1px solid var(--border-faint)' }}>
               {/* Account name + CSV cash total */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
-                <span style={{ fontSize: '0.875rem', fontWeight: 500, color: 'var(--text-bright)' }}>{label}</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>{label}</span>
+                <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>
                   CSV cash: {fmtUsd(totalCash)}
                 </span>
               </div>
 
               {/* $/% toggle */}
-              <div style={{ display: 'flex', gap: '0', marginBottom: '10px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border)', width: 'fit-content' }}>
-                {(['flat', 'pct'] as DryPowderMode[]).map((m, i) => (
-                  <button
-                    key={m}
-                    onClick={() => onModeChange(a.accountNumber, m)}
-                    style={{
-                      padding: '5px 14px',
-                      fontSize: '0.75rem',
-                      fontWeight: mode === m ? 500 : 400,
-                      background: mode === m ? 'var(--accent)' : 'transparent',
-                      color: mode === m ? '#fff' : 'var(--text-dim)',
-                      border: 'none',
-                      borderRight: i === 0 ? '1px solid var(--border)' : 'none',
-                      cursor: 'pointer',
-                      transition: 'background 0.12s, color 0.12s',
-                    }}
-                  >
+              <div className="segmented" role="group" aria-label={`Amount type for ${label}`} style={{ marginBottom: '10px', background: 'var(--border)' }}>
+                {(['flat', 'pct'] as DryPowderMode[]).map(m => (
+                  <button key={m} aria-pressed={mode === m} onClick={() => onModeChange(a.accountNumber, m)}>
                     {m === 'flat' ? '$ amount' : '% of cash'}
                   </button>
                 ))}
@@ -781,7 +683,7 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
               {/* Input + live preview */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div style={{ position: 'relative', flex: 1 }}>
-                  <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', fontFamily: 'var(--font-mono)', fontSize: '0.82rem', color: 'var(--text-dim)', pointerEvents: 'none' }}>
+                  <span style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', fontSize: '14px', color: 'var(--text-dim)', pointerEvents: 'none' }}>
                     {mode === 'flat' ? '$' : '%'}
                   </span>
                   <input
@@ -790,11 +692,13 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
                     value={dryPowderInputs[a.accountNumber] ?? ''}
                     onChange={e => onInputChange(a.accountNumber, e.target.value)}
                     placeholder={mode === 'flat' ? '50000' : '100'}
-                    style={{ width: '100%', boxSizing: 'border-box', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '6px', padding: `6px 10px 6px ${mode === 'flat' ? '22px' : '22px'}`, fontSize: '0.82rem', color: 'var(--text-bright)', outline: 'none', fontFamily: 'var(--font-mono)' }}
+                    aria-label={`Cash for ${label}`}
+                    className="field"
+                    style={{ paddingLeft: '26px' }}
                   />
                 </div>
                 {mode === 'pct' && resolved !== null && (
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: '13px', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
                     = {fmtUsd(resolved)}
                   </span>
                 )}
@@ -805,11 +709,11 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} style={BTN_GHOST}>← Back</button>
+        <button onClick={onBack} className="btn">← Back</button>
         <button
           onClick={onContinue}
           disabled={!canContinue}
-          style={{ ...BTN_PRIMARY, opacity: canContinue ? 1 : 0.45, cursor: canContinue ? 'pointer' : 'not-allowed' }}
+          className="btn btn-primary"
         >
           Continue →
         </button>
@@ -822,16 +726,13 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
 
 function DoneStep({ summary, onClose }: { summary: ImportSummary; onClose: () => void }) {
   return (
-    <div style={{ padding: '48px 32px', textAlign: 'center' }}>
+    <div style={{ padding: '24px 0', textAlign: 'center' }}>
       <div style={{ fontSize: '2rem', marginBottom: '16px', color: 'var(--gain)' }}>✓</div>
-      <h2 style={{ margin: '0 0 8px', fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em' }}>
-        Imported successfully
-      </h2>
-      <p style={{ margin: '0 0 32px', fontSize: '0.85rem', color: 'var(--text-dim)' }}>
+      <p style={{ margin: '0 0 32px', fontSize: '14px', color: 'var(--text-dim)' }}>
         {summary.positions} position{summary.positions !== 1 ? 's' : ''} across{' '}
         {summary.accounts} account{summary.accounts !== 1 ? 's' : ''}
       </p>
-      <button onClick={onClose} style={BTN_PRIMARY}>
+      <button onClick={onClose} className="btn btn-primary">
         View portfolio
       </button>
     </div>

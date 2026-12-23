@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WATCH_CAP, canAddWatch, watchSignal, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
+  WATCH_CAP, canAddWatch, canDropOnBoard, watchSignal, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
 } from './watch';
 import { DEFAULT_SIGNAL_CONFIG, type WatchData, type WatchItem } from '../types';
 
@@ -76,5 +76,19 @@ describe('watchSignal', () => {
   it('warns about a high into earnings', () => {
     const s = watchSignal(wd('ZZZ', 0, { price: 99, high52: 100 }), [], 3, DEFAULT_SIGNAL_CONFIG);
     expect(s.chase).toBe('high_into_earnings');
+  });
+});
+
+describe('canDropOnBoard', () => {
+  const markable = new Set(['VTI']);
+  it('takes a holding on any other decision', () => {
+    expect(canDropOnBoard({ ticker: 'vti', from: null }, 'hold', markable)).toBe(true);
+    expect(canDropOnBoard({ ticker: 'VTI', from: 'add' }, 'hold', markable)).toBe(true);
+    expect(canDropOnBoard({ ticker: 'VTI', from: 'hold' }, 'hold', markable)).toBe(false);
+  });
+  it('refuses cash, tickers you do not own, and drops on Watching', () => {
+    expect(canDropOnBoard({ ticker: 'SPAXX', from: null }, 'hold', markable)).toBe(false);
+    expect(canDropOnBoard({ ticker: 'NVDA', from: 'add-watch' }, 'add', markable)).toBe(false);
+    expect(canDropOnBoard({ ticker: 'VTI', from: 'hold' }, 'add-watch', markable)).toBe(false);
   });
 });

@@ -149,8 +149,8 @@ export const DEFAULT_SIGNAL_CONFIG: SignalConfig = {
 
 /** Colors for the don't-chase signals. Every signal state has its own clearly different hue. */
 export const CHASE_COLORS = {
-  nearHigh:          '#1A9E3F', // green — at/near the local high
-  highIntoEarnings:  '#1D6FE0', // blue — near high AND earnings soon
+  nearHigh:          '#2F7A1F', // green — at/near the local high
+  highIntoEarnings:  '#1F5FBF', // blue — near high AND earnings soon
 } as const;
 
 export interface PricePoint {

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { Holding } from '../../types';
 import { cashChangeForTrade } from '../../engine/trade';
 import { isTradeDate, MIN_TRADE_DATE } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
-import { INPUT, LABEL } from './formStyles';
+import { Modal } from '../ui/Modal';
 
 interface Props {
   accounts: string[];
@@ -23,11 +23,6 @@ export function TradeModal({ accounts, initialAccount, holdings, onTrade, onClos
   const [sharesInput, setSharesInput] = useState('');
   const [priceInput, setPriceInput]   = useState('');
   const [error, setError]     = useState<string | null>(null);
-
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
 
   const t      = ticker.trim().toUpperCase();
   const shares = parseFloat(sharesInput.replace(/[^0-9.]/g, '')) || 0;
@@ -50,61 +45,51 @@ export function TradeModal({ accounts, initialAccount, holdings, onTrade, onClos
   }
 
   return (
-    <div
-      style={{ position: 'fixed', inset: 0, background: 'rgba(30,26,20,0.45)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 110, padding: '24px' }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
-      <div style={{ background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: '14px', width: '100%', maxWidth: '420px', padding: '28px', boxShadow: '0 16px 48px rgba(30,26,20,0.18)', position: 'relative' }}>
-        <button onClick={onClose} aria-label="Close" style={{ position: 'absolute', top: '14px', right: '14px', background: 'transparent', border: 'none', color: 'var(--text-dim)', fontSize: '1.2rem', cursor: 'pointer', padding: '4px', lineHeight: 1 }}>×</button>
-        <h2 style={{ margin: '0 0 20px', fontSize: '1rem', fontWeight: 600, color: 'var(--text-bright)', letterSpacing: '-0.02em' }}>Record buy/sell</h2>
-
-        <div style={{ display: 'flex', marginBottom: '20px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border)', width: 'fit-content' }}>
-          {(['buy', 'sell'] as const).map((s, i) => (
-            <button key={s} onClick={() => setSide(s)} style={{ padding: '6px 20px', fontSize: '0.78rem', fontWeight: side === s ? 500 : 400, background: side === s ? 'var(--accent)' : 'transparent', color: side === s ? '#fff' : 'var(--text-dim)', border: 'none', borderRight: i === 0 ? '1px solid var(--border)' : 'none', cursor: 'pointer' }}>
-              {s === 'buy' ? 'Buy' : 'Sell'}
-            </button>
+    <Modal title="Record buy/sell" maxWidth={440} onClose={onClose}>
+        <div className="segmented" role="group" aria-label="Buy or sell" style={{ marginBottom: '16px' }}>
+          {(['buy', 'sell'] as const).map(s => (
+            <button key={s} aria-pressed={side === s} onClick={() => setSide(s)}>{s === 'buy' ? 'Buy' : 'Sell'}</button>
           ))}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
           <div>
-            <label style={LABEL}>Ticker</label>
-            <input autoFocus value={ticker} onChange={e => setTicker(e.target.value.toUpperCase())} placeholder="AAPL" style={INPUT} />
+            <label htmlFor="trade-ticker" className="field-label">Ticker</label>
+            <input id="trade-ticker" autoFocus value={ticker} onChange={e => setTicker(e.target.value.toUpperCase())} placeholder="AAPL" className="field" />
           </div>
           <div>
-            <label style={LABEL}>Account</label>
-            <select value={account} onChange={e => setAccount(e.target.value)} style={{ ...INPUT, cursor: 'pointer' }}>
+            <label htmlFor="trade-account" className="field-label">Account</label>
+            <select id="trade-account" value={account} onChange={e => setAccount(e.target.value)} className="field" style={{ cursor: 'pointer' }}>
               {accounts.map(a => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
           <div>
-            <label style={LABEL}>Shares</label>
-            <input value={sharesInput} onChange={e => setSharesInput(e.target.value)} placeholder="5" inputMode="decimal" style={INPUT} />
+            <label htmlFor="trade-shares" className="field-label">Shares</label>
+            <input id="trade-shares" value={sharesInput} onChange={e => setSharesInput(e.target.value)} placeholder="5" inputMode="decimal" className="field" />
           </div>
           <div>
-            <label style={LABEL}>Price per share <span style={{ opacity: 0.5 }}>(opt.)</span></label>
-            <input value={priceInput} onChange={e => setPriceInput(e.target.value)} placeholder="$180.00" inputMode="decimal" style={INPUT} />
+            <label htmlFor="trade-price" className="field-label">Price per share (optional)</label>
+            <input id="trade-price" value={priceInput} onChange={e => setPriceInput(e.target.value)} placeholder="$180.00" inputMode="decimal" className="field" />
           </div>
           <div>
-            <label htmlFor="trade-date" style={LABEL}>Trade date</label>
-            <input id="trade-date" type="date" value={date} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDate(e.target.value)} style={INPUT} />
+            <label htmlFor="trade-date" className="field-label">Trade date</label>
+            <input id="trade-date" type="date" value={date} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDate(e.target.value)} className="field" />
           </div>
         </div>
 
         {cashChange !== 0 && (
-          <p style={{ margin: '0 0 16px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', fontSize: '0.78rem', color: 'var(--text-dim)' }}>
+          <p style={{ margin: '0 0 16px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-dim)' }}>
             Cash in this account {cashChange < 0 ? 'drops' : 'rises'} by {usd(cashChange)}.
           </p>
         )}
-        {error && <p style={{ margin: '0 0 12px', fontSize: '0.75rem', color: 'var(--loss)', fontFamily: 'var(--font-mono)' }}>{error}</p>}
+        {error && <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--loss)' }}>{error}</p>}
 
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <button onClick={onClose} style={{ background: 'transparent', color: 'var(--text-dim)', border: '1px solid var(--border)', borderRadius: '8px', padding: '9px 18px', fontSize: '0.875rem', cursor: 'pointer' }}>Cancel</button>
-          <button onClick={handleSave} style={{ background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: '8px', padding: '9px 18px', fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}>
+          <button onClick={onClose} className="btn">Cancel</button>
+          <button onClick={handleSave} className="btn btn-primary">
             Record {side}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
