@@ -2,7 +2,7 @@ import type { Holding } from '../types';
 import { isDemoHolding } from '../data/seed';
 import { describeTrade, type ActivityEntry } from './activity';
 
-const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
+export const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
 
 /**
  * Apply a buy (deltaShares > 0) or sell (< 0) to a holding list. Updates shares, average cost

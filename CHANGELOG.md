@@ -17,6 +17,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ### Added
 - "Record buy/sell" has a "Type it" choice: write one trade per line, such as "bought 10 AAPL at 190 in Roth", check each row, then save them all with one Undo. It works entirely in your browser, with no AI, and the text you type never leaves it.
+- Members can import holdings from a screenshot (opt-in, asked once per device). The picture goes to Anthropic's Claude; you check new and changed rows before saving, nothing is ever deleted, and one Undo reverses the save. Up to 10 a day.
 
 ### Fixed
 - Recording a buy without a price no longer lowers the average cost.

@@ -25,14 +25,14 @@ interface Context {
 }
 
 const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
-const TICKER = String.raw`[a-z]{1,5}(?:[.-][a-z])?`;
+export const TICKER = String.raw`[a-z]{1,5}(?:[.-][a-z])?`;
 const LINE = new RegExp(
   String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})(?:(?: at | ?@ ?)\$?(${NUM}))?(?: (?:in )?(.+))?$`,
   'i',
 );
 const ON_DATE = / on (\d[\d/-]*)/i;
 
-const toNumber = (s: string) => Number(s.replace(/,/g, ''));
+export const toNumber = (s: string) => Number(s.replace(/,/g, ''));
 
 /** The one account the typed words mean, or null. */
 function matchAccount(typed: string, { accounts, aliases }: Context): string | null {

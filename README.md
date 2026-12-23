@@ -34,6 +34,14 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 - **Never sent:** dollar amounts, share counts, cost basis, account names or numbers, cash balances, your activity log, or your notes. Please do not type those into your questions either.
 - It is not financial advice, and it only sees percentages.
 
+## Screenshot import (members only, opt-in)
+
+**Import from a screenshot** in the import window reads your holdings from a picture of your brokerage's table. You are asked once per device before first use.
+
+- **The picture goes to Anthropic's Claude**, through this site's server (`/api/import-screenshot`). Claude sees everything in it, **including share counts and dollar amounts**, so crop out account numbers and names first.
+- The app stores and logs neither the picture nor the reply. Nothing is saved until you check the rows and press **Save**, and holdings missing from the picture are never deleted.
+- Up to 10 screenshots a day per member.
+
 ---
 
 ## Getting started (invited member)

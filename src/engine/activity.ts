@@ -23,6 +23,10 @@ export function describeEdit(ticker: string, account: string, shares: number): s
   return `Edited ${ticker.toUpperCase()} in ${account}: now ${num(shares)} shares`;
 }
 
+export function describeAddition(ticker: string, account: string, shares: number): string {
+  return `Added ${ticker.toUpperCase()} to ${account}: ${num(shares)} shares`;
+}
+
 export function describeRemoval(ticker: string, account: string | null): string {
   return `Removed ${ticker.toUpperCase()} from ${account ?? 'all accounts'}`;
 }

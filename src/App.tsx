@@ -63,6 +63,7 @@ export default function App() {
     deleteHoldingsByTicker,
     addSharesToHolding,
     saveTrades,
+    saveScreenshot,
     updateHoldingByTickerAccount,
     editHolding,
     activity,
@@ -448,6 +449,9 @@ export default function App() {
           onClose={() => setShowImport(false)}
           importAccounts={importAccounts}
           existingAccounts={accounts}
+          holdings={holdings}
+          selectedAccount={selectedAccount}
+          onSaveScreenshot={saveScreenshot}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />
       )}

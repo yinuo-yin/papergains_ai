@@ -36,6 +36,7 @@ export const CACHE_KEYS = [
 /** Device-only keys: never synced or backed up, cleared when this browser's data is forgotten. */
 export const DEVICE_KEYS = [
   'pg:buddy-ack',          // version of the buddy privacy notice accepted on this device
+  'pg:screenshot-ack',     // consent to send screenshots to the AI, asked once per device
   'pg:layout',             // open, collapsed and hidden sections
 ] as const;
 

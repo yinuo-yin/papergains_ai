@@ -12,6 +12,7 @@ import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, isDemoHolding } from '../data/seed';
 import { applyTrade, applyTrades, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
+import { applyScreenshot, screenshotEntries, type ScreenshotHolding } from '../engine/screenshot';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
 import {
   appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename, redateActivity, removeActivity,
@@ -56,6 +57,7 @@ export interface UsePortfolioReturn {
   deleteHoldingsByTicker: (ticker: string, account: string | null) => void;
   addSharesToHolding: (ticker: string, account: string, deltaShares: number, pricePerShare: number, date?: string) => void;
   saveTrades: (trades: Trade[]) => void;
+  saveScreenshot: (account: string, rows: ScreenshotHolding[]) => void;
   updateHoldingByTickerAccount: (ticker: string, account: string, patch: Partial<Holding>) => void;
   editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
@@ -195,13 +197,13 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [holdings, quotes, hasMarketData, refreshQuotes]);
 
   // One change, one Undo, however many log lines it adds.
-  const recordEntries = useCallback((entries: ActivityEntry[], update: (prev: Holding[]) => Holding[], rename?: LastChange['rename']) => {
+  const recordEntries = useCallback((entries: ActivityEntry[], update: (prev: Holding[]) => Holding[], rename?: LastChange['rename'], noun = 'trades') => {
     const { prev, next } = commit(update);
     if (entries.length === 0 || next === prev) return;
     const log = entries.reduce(appendActivity, loadActivity());
     saveActivity(log);
     setActivity(log);
-    const text = entries.length === 1 ? entries[0].text : `${entries.length} trades`;
+    const text = entries.length === 1 ? entries[0].text : `${entries.length} ${noun}`;
     setLastChange({ entries, text, snapshot: snapshotChange(prev, next), rename });
   }, [commit]);
 
@@ -256,6 +258,10 @@ export function usePortfolio(): UsePortfolioReturn {
 
   const saveTrades = useCallback((trades: Trade[]) => {
     recordEntries(tradeEntries(holdingsRef.current, trades, Date.now()), prev => applyTrades(prev, trades, newId));
+  }, [recordEntries]);
+
+  const saveScreenshot = useCallback((account: string, rows: ScreenshotHolding[]) => {
+    recordEntries(screenshotEntries(holdingsRef.current, account, rows, Date.now()), prev => applyScreenshot(prev, account, rows, newId), undefined, 'changes');
   }, [recordEntries]);
 
   const updateHoldingByTickerAccount = useCallback((ticker: string, account: string, patch: Partial<Holding>) => {
@@ -333,7 +339,7 @@ export function usePortfolio(): UsePortfolioReturn {
     holdings, quotes, snapshot, allSnapshot, accounts,
     selectedAccount, setSelectedAccount,
     addHolding, replaceAccount, importAccounts, deleteHolding, deleteHoldingsByTicker,
-    addSharesToHolding, saveTrades, updateHoldingByTickerAccount, editHolding, updateHolding,
+    addSharesToHolding, saveTrades, saveScreenshot, updateHoldingByTickerAccount, editHolding, updateHolding,
     clearAccount, renameAccount, clearAllData, activity, setActivityDate, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,
