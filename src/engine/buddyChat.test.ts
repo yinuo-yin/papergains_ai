@@ -17,6 +17,7 @@ describe('buddy chat helpers', () => {
     for (const code of ['sign-in-required', 'members-only', 'rate-limited', 'buddy-unavailable', 'too-long', 'bad-request']) {
       expect(buddyErrorMessage(code)).not.toContain(code);
     }
+    expect(buddyErrorMessage('budget-used')).toMatch(/this month's budget/);
     expect(buddyErrorMessage('rate-limited')).toMatch(/resting/);
     expect(buddyErrorMessage('rate-limited', 40 * 60)).toMatch(/in 40 minutes/);
     expect(buddyErrorMessage('rate-limited', 5)).toMatch(/in 1 minute\./);

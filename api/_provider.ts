@@ -60,7 +60,10 @@ function toProviderError(e: unknown): ProviderError {
   if (e instanceof Anthropic.APIConnectionTimeoutError) return new ProviderError('buddy-unavailable', 'timeout');
   if (e instanceof Anthropic.APIConnectionError) return new ProviderError('buddy-unavailable', 'network');
   // The prepaid credit has run out (402 billing_error); it comes back when the owner adds more.
-  if (e instanceof Anthropic.APIError && (e.status === 402 || e.type === 'billing_error')) return new ProviderError('budget-used');
+  // An empty balance has also been reported as a 400 invalid_request_error, told apart only by its message.
+  if (e instanceof Anthropic.APIError && (e.status === 402 || e.type === 'billing_error' || (e.status === 400 && /credit balance is too low/i.test(e.message)))) {
+    return new ProviderError('budget-used');
+  }
   if (e instanceof Anthropic.APIError) return new ProviderError('buddy-unavailable', `upstream-${e.status ?? 'error'}`);
   return new ProviderError('buddy-unavailable', 'network');
 }

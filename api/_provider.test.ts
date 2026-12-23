@@ -11,7 +11,7 @@ const message = (text: string, stop_reason = 'end_turn') => json({
   content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text }],
   usage: { input_tokens: 10, output_tokens: 5 },
 });
-const apiError = (status: number, type: string) => json({ type: 'error', error: { type, message: 'secret upstream detail' } }, status);
+const apiError = (status: number, type: string, message = 'secret upstream detail') => json({ type: 'error', error: { type, message } }, status);
 const failure = (p: Promise<unknown>) => p.then(() => null, (e: ProviderError) => ({ code: e.code, reason: e.reason, message: e.message }));
 const ask = (key = 'sekret', model?: string) => claudeProvider(key, model).send([{ role: 'user', content: 'q' }]);
 
@@ -46,6 +46,8 @@ describe('claudeProvider', () => {
 
   it.each([
     ['a used-up prepaid balance', () => apiError(402, 'billing_error'), { code: 'budget-used' }],
+    ['an empty balance sent as a 400', () => apiError(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API. secret upstream detail'), { code: 'budget-used' }],
+    ['any other bad request', () => apiError(400, 'invalid_request_error'), { code: 'buddy-unavailable', reason: 'upstream-400' }],
     ['a rate limit', () => apiError(429, 'rate_limit_error'), { code: 'rate-limited' }],
     ['a bad key', () => apiError(401, 'authentication_error'), { code: 'buddy-unavailable', reason: 'upstream-401' }],
     ['a refusal', () => message('', 'refusal'), { code: 'buddy-unavailable', reason: 'declined' }],

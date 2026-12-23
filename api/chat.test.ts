@@ -132,6 +132,11 @@ describe('/api/chat handler', () => {
     expect(JSON.stringify([down, boom])).not.toContain('sekret');
   });
 
+  it('tells the app when the prepaid credit is used up', async () => {
+    const out = await run(makeHandler(() => fakeProvider('', new ProviderError('budget-used'))), ask());
+    expect(out).toMatchObject({ status: 503, body: { error: 'budget-used' } });
+  });
+
   it('answers buddy-unavailable when no key is set, and logs no message text', async () => {
     const logs = [vi.spyOn(console, 'log'), vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')];
     expect(await run(makeHandler(() => null), ask('private question'))).toMatchObject({ status: 503, body: { error: 'buddy-unavailable', reason: 'no-key' } });
