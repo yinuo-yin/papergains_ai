@@ -1,0 +1,72 @@
+// The sums behind the Ideas view: cash, thin and crowded sectors, what is sent, and when to ask again.
+import type { Holding, Position, UserProfile } from '../types';
+import type { IdeaRequest } from '../../api/_ideas';
+import { profileText } from './buddyContext';
+import { FUNDS, LIMITS, SECTORS, healthCheck } from './health';
+
+export const THIN_SECTOR = 5; // percent
+export const IDEAS_CASH_POINT = 1; // percent of cash at which "What stands out" mentions ideas
+
+export interface AccountCash { account: string; value: number; pct: number }
+
+/** Cash per account, as dollars (screen only) and as a share of the whole portfolio. */
+export function cashSummary(positions: Position[]): { accounts: AccountCash[]; value: number; pct: number } {
+  const total = positions.reduce((s, p) => s + p.marketValue, 0);
+  const share = (v: number) => (total > 0 ? (v / total) * 100 : 0);
+  const byAccount = new Map<string, number>();
+  for (const p of positions.filter(p => p.assetType === 'cash')) {
+    for (const a of p.accounts) byAccount.set(a.account, (byAccount.get(a.account) ?? 0) + a.marketValue);
+  }
+  const accounts = [...byAccount].filter(([, v]) => v > 0).map(([account, value]) => ({ account, value, pct: share(value) }));
+  const value = accounts.reduce((s, a) => s + a.value, 0);
+  return { accounts, value, pct: share(value) };
+}
+
+export interface SectorShare { sector: string; pct: number; state: 'crowded' | 'thin' | null }
+
+export function sectorShares(positions: Position[], industries: Record<string, string | null>): SectorShare[] {
+  const { sectorWeights } = healthCheck(positions, positions, industries);
+  return SECTORS.map(sector => {
+    const pct = sectorWeights.find(s => s.sector === sector)?.weightPct ?? 0;
+    return { sector, pct, state: pct >= LIMITS.sector ? 'crowded' as const : pct < THIN_SECTOR ? 'thin' as const : null };
+  }).sort((a, b) => b.pct - a.pct);
+}
+
+const round = (v: number) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
+
+/** Everything /api/ideas is sent: percentages, tickers, the choice and, if opted in, profile text. No amounts or account names. */
+export function buildIdeaRequest(
+  positions: Position[],
+  industries: Record<string, string | null>,
+  sector: string,
+  profile: { profile: UserProfile; accounts: string[] } | null,
+): IdeaRequest {
+  const text = profile ? profileText(profile.profile, profile.accounts) : '';
+  return {
+    cashPct: round(cashSummary(positions).pct),
+    sector,
+    sectors: healthCheck(positions, positions, industries).sectorWeights.map(s => ({ sector: s.sector, pct: round(s.weightPct) })),
+    holdings: positions
+      .filter(p => p.assetType !== 'cash' && /^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(p.ticker))
+      .map(p => ({ ticker: p.ticker, pct: round(p.weightPct) })),
+    ...(text && { profile: text }),
+  };
+}
+
+/** The sector's share now and if `movedPct` of the portfolio went from cash into this idea. */
+export function beforeAfter(ideaSector: string, positions: Position[], industries: Record<string, string | null>, movedPct: number) {
+  const { sectorWeights } = healthCheck(positions, positions, industries);
+  const before = sectorWeights.find(s => s.sector === ideaSector)?.weightPct ?? 0;
+  return { label: ideaSector === FUNDS ? 'Funds' : ideaSector, before, after: before + movedPct };
+}
+
+/** Changes when any ticker or share count does; moving or renaming accounts does not. */
+export function holdingsKey(holdings: Holding[]): string {
+  const shares = new Map<string, number>();
+  for (const h of holdings) shares.set(h.ticker.toUpperCase(), (shares.get(h.ticker.toUpperCase()) ?? 0) + h.shares);
+  return [...shares].map(([ticker, n]) => `${ticker}:${n.toFixed(4)}`).sort().join(',');
+}
+
+/** One automatic try per day and per holdings change, whether or not it worked. */
+export const isRefreshDue = (tried: { day: string; key: string } | undefined, day: string, key: string) =>
+  tried?.day !== day || tried.key !== key;

@@ -15,6 +15,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- A server route that asks Claude for companies or funds to research with your uninvested cash, picked from a fixed list. It gets percentages and tickers only, is for members, and allows 5 sets a day.
+
 ## [4.3.0] - 2026-12-23
 
 ### Added

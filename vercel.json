@@ -31,6 +31,9 @@
     },
     "api/chat.ts": {
       "maxDuration": 60
+    },
+    "api/ideas.ts": {
+      "maxDuration": 60
     }
   }
 }
