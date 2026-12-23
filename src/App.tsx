@@ -319,7 +319,7 @@ export default function App() {
                   actions={<>
                     {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">Show board</button>}
                     <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title="Download all holdings as CSV">Export</button>
-                    <button onClick={() => setShowImport(true)} className="btn btn-sm">Update CSV</button>
+                    <button onClick={() => setShowImport(true)} className="btn btn-sm">Import</button>
                   </>}
                 >
                   <HoldingsTable
