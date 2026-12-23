@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-23
+
 ### Added
 - Every section on the three pages collapses, and "Customize" hides or shows it. The left menu collapses to icons. Choices are remembered on that device only.
 - A "Decision" menu on each stock and ETF row marks it for the board without dragging.
@@ -211,6 +213,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[4.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v4.0.0
 [3.2.0]: docs/iterations/v3.2.0.md
 [3.1.0]: docs/iterations/v3.1.0.md
 [3.0.0]: https://github.com/yinuo-yin/papergains_ai/tree/v3.0.0
