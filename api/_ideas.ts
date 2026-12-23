@@ -43,7 +43,7 @@ export function parseIdeaRequest(body: unknown): IdeaRequest | 'bad-request' | '
 }
 
 /** Share classes of one company: holding one counts as holding the other. */
-const TWINS = [['GOOG', 'GOOGL'], ['BRK.A', 'BRK.B'], ['FOX', 'FOXA'], ['NWS', 'NWSA']];
+const TWINS = [['GOOG', 'GOOGL'], ['BRK.A', 'BRK.B', 'BRKA', 'BRKB'], ['FOX', 'FOXA'], ['NWS', 'NWSA']];
 
 function heldSet(tickers: string[]): Set<string> {
   const held = new Set(tickers.map(t => t.replace('-', '.')));
@@ -65,8 +65,12 @@ export function pickCandidates({ sector, sectors, holdings }: IdeaRequest, day: 
   return [...thinnest.flatMap(name => take(name, PER_THIN_SECTOR)), ...take(FUND_SECTOR, BEST_FIT_FUNDS)];
 }
 
-/** The model may not state figures: it cannot know current ones. */
-const usable = (text: unknown): text is string => typeof text === 'string' && text.trim() !== '' && !/[$%\d]/.test(text);
+/** Names with digits in them; they are not figures. */
+const NUMBERED_NAMES = /\b(?:S&P (?:[456]00|100)|Russell [123]000|Nasdaq[- ]100|FTSE 100|Phillips 66|Microsoft 365|3M|[345]G|401\(k\))(?!\w|[.,]\d)/g;
+
+/** The model may not state money, percentages or other figures: it cannot know current ones. */
+const usable = (text: unknown): text is string =>
+  typeof text === 'string' && text.trim() !== '' && !/[$€£¥%\d]|\bpercent/i.test(text.replace(NUMBERED_NAMES, ''));
 
 /** Drops unlisted or repeated tickers and any idea with a figure in its text. */
 export function checkIdeas(raw: unknown, candidates: Listed[]): Idea[] {

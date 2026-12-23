@@ -59,7 +59,9 @@ describe('pickCandidates', () => {
   it('excludes held tickers and share-class twins', () => {
     const list = picked({ sector: 'Communication', holdings: holding('GOOG') }).map(c => c.ticker);
     expect(list).not.toContain('GOOGL');
-    expect(picked({ sector: 'Financials', holdings: holding('BRK-A') }).map(c => c.ticker)).not.toContain('BRK.B');
+    for (const ticker of ['BRK-A', 'BRKB']) {
+      expect(picked({ sector: 'Financials', holdings: holding(ticker) }).map(c => c.ticker)).not.toContain('BRK.B');
+    }
   });
 
   it('takes the chosen sector, 20 at most, starting elsewhere the next day', () => {
@@ -106,6 +108,17 @@ describe('checkIdeas', () => {
     expect(checkIdeas(raw, candidates).map(i => i.ticker)).toEqual(['LLY', 'ABBV', 'MRK', 'PFE', 'TMO']);
     expect(checkIdeas('nonsense', candidates)).toEqual([]);
   });
+});
+
+describe('figures in idea text', () => {
+  const candidates = IDEA_LIST.filter(c => c.sector === 'Industrials');
+  const kept = (why: string) => checkIdeas([pick('MMM', why)], candidates).length === 1;
+
+  it.each(['Tracks the S&P 500.', '3M sells to many industries.', 'Gains from 5G and 401(k) saving.'])(
+    'keeps a number inside a name: %s', why => expect(kept(why)).toBe(true));
+
+  it.each(['Costs $3M.', 'Grew 12% lately.', 'Up ten percent.', 'Trades at 30 times earnings.', 'Worth 5bn.', 'The S&P 500% rise.', 'Founded in 1902.'])(
+    'drops a figure: %s', why => expect(kept(why)).toBe(false));
 });
 
 describe('/api/ideas', () => {
