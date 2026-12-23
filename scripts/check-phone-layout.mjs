@@ -156,6 +156,9 @@ for (const width of [375, 390, 768]) {
   await tap(w.app.ideas); await at('ideas');
   await page.getByRole('heading', { name: new RegExp(`^${w.ideas.cashWaiting('')}`) }).evaluate(el => el.closest('section').scrollIntoView());
   await shot('ideas');
+  await openAccounts();
+  await page.getByRole('button', { name: new RegExp(`^${LONG_NAME}`) }).first().click();
+  await at('ideas one account');
   await context.close();
 }
 

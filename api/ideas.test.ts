@@ -5,7 +5,7 @@ import { MAX_HOLDINGS, checkIdeas, parseIdeaRequest, pickCandidates, type IdeaRe
 import { IDEA_LIMITS, makeHandler } from './ideas';
 import { buildSnapshot } from '../src/engine/calc';
 import { SECTORS as HEALTH_SECTORS } from '../src/engine/health';
-import { buildIdeaRequest } from '../src/engine/ideas';
+import { IDEAS_PER_DAY, buildIdeaRequest } from '../src/engine/ideas';
 import type { Holding } from '../src/types';
 
 const auth = vi.hoisted(() => ({ result: { ok: true, shared: false, uid: 'member-1' } as MemberAccess }));
@@ -41,6 +41,10 @@ function run(handler: ReturnType<typeof makeHandler>, body: unknown = request, m
   return handler({ method, body, headers: {} } as never, res as never).then(() => out);
 }
 const handlerForDay = () => makeHandler(undefined, () => 0);
+
+describe('the daily limit', () => {
+  it('is the one the app counts down from', () => expect(IDEAS_PER_DAY).toBe(IDEA_LIMITS.perDay));
+});
 
 describe('the idea list', () => {
   it('has no duplicates, valid tickers, enough names per sector and the health check sector names', () => {

@@ -23,6 +23,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - The buddy, Ideas, profile drafts and the copied "your own AI" prompt ask for Chinese answers when Chinese is chosen. The only new thing sent is the language code.
 - Record buy/sell reads simple Chinese trades, such as 买入 10 股 AAPL 价格 190.
 
+### Fixed
+- Ideas follow the selected account: cash waiting, sector shares, mix lines, the What stands out cash line and what is sent to the AI are worked out within that account. A switch on the Ideas view goes back to all accounts, ideas are kept for each, and the sets left today are shown. A single account asks only when you press the button.
+
 ### Changed
 - On a phone, cash, refresh, customize and sync sit under one Options button. Desktop looks the same.
 - Buttons, links and boxes are easier to tap, windows stay clear of the iPhone keyboard and screen edges, and explanations that needed hovering also open on tap.

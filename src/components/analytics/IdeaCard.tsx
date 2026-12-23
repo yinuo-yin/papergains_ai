@@ -9,6 +9,7 @@ interface Props {
   idea: Idea;
   change: { label: string; before: number; after: number };
   held: boolean;
+  oneAccount: boolean;
   watchItems: WatchItem[];
   finnhubKey: string | null;
   onWatch: (ticker: string) => void;
@@ -16,7 +17,7 @@ interface Props {
 }
 
 
-export function IdeaCard({ idea, change, held, watchItems, finnhubKey, onWatch, onAsk }: Props) {
+export function IdeaCard({ idea, change, held, oneAccount, watchItems, finnhubKey, onWatch, onAsk }: Props) {
   const watched = watchItems.some(w => w.ticker.toUpperCase() === idea.ticker);
   const watchLabel = held ? t().ideas.youHold : watched ? t().ideas.onWatchlist : canAddWatch(watchItems) ? t().ideas.addWatch : t().ideas.watchFull;
 
@@ -26,7 +27,7 @@ export function IdeaCard({ idea, change, held, watchItems, finnhubKey, onWatch, 
       <div style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>{idea.kind === 'fund' ? t().ideas.fund : sectorName(idea.sector)}</div>
       <p style={{ margin: '8px 0 4px' }}><strong>{t().ideas.why}</strong> {idea.why}</p>
       <p style={{ margin: '0 0 8px' }}><strong>{t().ideas.risk}</strong> {idea.risk}</p>
-      <span className="chip" style={{ whiteSpace: 'normal' }}>{mixLine(change)}</span>
+      <span className="chip" style={{ whiteSpace: 'normal' }}>{mixLine(change, oneAccount)}</span>
       {idea.kind === 'fund'
         ? <p style={{ margin: '10px 0 0', fontSize: '13px', color: 'var(--text-dim)' }}>{t().ideas.noFigures}</p>
         : <CompanySnapshot ticker={idea.ticker} finnhubKey={finnhubKey} compact />}

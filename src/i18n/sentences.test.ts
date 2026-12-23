@@ -52,6 +52,7 @@ describe('Chinese sentences', () => {
   it('words the mix line with the sector in Chinese', () => {
     expect(mixLine({ label: 'Utilities', before: 0, after: 4 })).toBe('把所选现金投到这里，公用事业占投资组合的比例会从 0% 变为 4%。');
     expect(mixLine({ label: 'Funds', before: 10, after: 10 })).toContain('不会改变基金的占比');
+    expect(mixLine({ label: 'Funds', before: 10, after: 20 }, true)).toContain('占此账户的比例');
   });
 
   it('writes new activity in Chinese', () => {

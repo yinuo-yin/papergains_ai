@@ -14,7 +14,7 @@ import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
-import { cashSummary, ideaHoldings } from './engine/ideas';
+import { cashSummary, ideaAccount, ideaHoldings } from './engine/ideas';
 import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -235,8 +235,12 @@ export default function App() {
 
   const ideas = useMemo(() => {
     const own = ideaHoldings(holdings);
-    return { ...own, positions: buildSnapshot(own.holdings, quotes).positions };
-  }, [holdings, quotes]);
+    const positions = buildSnapshot(own.holdings, quotes).positions;
+    const account = ideaAccount(own.holdings, selectedAccount);
+    const selected = account === null ? null
+      : { account, positions: buildSnapshot(own.holdings.filter(h => h.account === account), quotes).positions };
+    return { ...own, positions, selected };
+  }, [holdings, quotes, selectedAccount]);
 
   // ── Dialogs ─────────────────────────────────────────────────────────────────
   // Rendered in the same place with or without holdings, so a window stays open when the first ones arrive.
@@ -407,7 +411,7 @@ export default function App() {
                   earnings={earnings.entries}
                   onOpenHealth={openHealthCheck}
                   onOpenSnapshot={setSnapshotTicker}
-                  cashPct={cashSummary(ideas.positions).pct}
+                  cashPct={cashSummary(ideas.selected?.positions ?? ideas.positions).pct}
                   onOpenIdeas={() => openAnalytics('ideas')}
                 />
 
@@ -470,6 +474,8 @@ export default function App() {
 
             {activeTab === 'analytics' && analyticsView === 'ideas' && (
               <IdeasView
+                key={selectedAccount}
+                selected={ideas.selected}
                 holdings={ideas.holdings}
                 positions={ideas.positions}
                 profile={profile}

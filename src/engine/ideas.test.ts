@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import { buildSnapshot } from './calc';
-import { beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, ideaHoldings, isRefreshDue, sectorShares } from './ideas';
+import { beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, ideaAccount, ideaHoldings, ideaScope, isAutoRefreshDue, isRefreshDue, sectorShares } from './ideas';
 
 const h = (ticker: string, value: number, account = 'Taxable', assetType: Holding['assetType'] = 'stock'): Holding =>
   ({ id: `${ticker}-${account}`, ticker, shares: value, lastPrice: 1, account, assetType });
@@ -60,5 +60,32 @@ describe('refresh rules', () => {
     expect(isRefreshDue(tried, '2026-12-24', tried.key)).toBe(true);
     expect(isRefreshDue(tried, tried.day, holdingsKey([...holdings, h('KO', 1)]))).toBe(true);
     expect(holdingsKey(holdings.map(x => ({ ...x, account: `${x.account} renamed` })))).toBe(tried.key);
+  });
+});
+
+describe('one account', () => {
+  const roth = buildSnapshot(holdings.filter(x => x.account === 'Roth'), {}).positions;
+
+  it('takes cash and sector shares within the account', () => {
+    expect(cashSummary(roth).pct).toBeCloseTo((150 / 470) * 100);
+    expect(cashSummary(roth).accounts.map(a => a.account)).toEqual(['Roth']);
+    expect(sectorShares(roth, {}).every(s => s.pct === 0)).toBe(true);
+    expect(beforeAfter('Funds (not broken down)', roth, {}, 0).before).toBeCloseTo((320 / 470) * 100);
+  });
+
+  it('sends no account names or amounts', () => {
+    const answers = (goal: string) => ({ goal, style: '', rules: '', other: '', updatedAt: 0 });
+    const profile = { global: answers('Grow'), accounts: { Roth: answers('Retire'), Taxable: answers('House') } };
+    const sent = buildIdeaRequest(roth, {}, 'best', { profile, accounts: ['Roth'] });
+    expect(sent).toMatchObject({ cashPct: 31.9, holdings: [{ ticker: 'VTI', pct: 68.1 }] });
+    expect(JSON.stringify(sent)).not.toMatch(/Roth|Taxable|House|150|320|470/);
+  });
+
+  it('narrows only to an account that has holdings, and never asks by itself', () => {
+    expect(ideaAccount(holdings, 'Roth')).toBe('Roth');
+    expect(ideaAccount(holdings, 'all')).toBeNull();
+    expect(ideaScope(null)).not.toBe(ideaScope('all'));
+    expect(isAutoRefreshDue(null, undefined, '2026-12-23', 'k')).toBe(true);
+    expect(isAutoRefreshDue('Roth', undefined, '2026-12-23', 'k')).toBe(false);
   });
 });

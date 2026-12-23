@@ -4,10 +4,10 @@ import { buddyAccess } from '../../engine/buddyChat';
 import { isProfileBlank } from '../../engine/buddyContext';
 import { localISODate } from '../../engine/earnings';
 import { FUNDS, SECTORS, isCompany } from '../../engine/health';
-import { beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, isRefreshDue, sectorShares } from '../../engine/ideas';
+import { IDEAS_PER_DAY, beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, ideaScope, isAutoRefreshDue, sectorShares, setsLeft } from '../../engine/ideas';
 import { useIndustries } from '../../hooks/useIndustries';
 import { fetchIdeas, pendingIdeas } from '../../services/ideas';
-import { giveIdeasConsent, hasIdeasConsent, loadIdeas, loadIdeasProfile, saveIdeasProfile } from '../../storage/ideasStorage';
+import { giveIdeasConsent, hasIdeasConsent, loadIdeaAsks, loadIdeas, loadIdeasProfile, saveIdeasProfile } from '../../storage/ideasStorage';
 import { useVaultController } from '../../vault/VaultContext';
 import { IdeaCard } from './IdeaCard';
 import { locale, sectorName, t, usd } from '../../i18n';
@@ -16,6 +16,8 @@ interface Props {
   holdings: Holding[];
   /** Every account, cash included, whatever the page is filtered to. */
   positions: Position[];
+  /** The account selected in the side menu, with its own positions weighted within it; null for all accounts. */
+  selected: { account: string; positions: Position[] } | null;
   profile: UserProfile;
   accounts: string[];
   demo: boolean;
@@ -33,32 +35,41 @@ const DIM: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--te
 const CARD: React.CSSProperties = { padding: '16px 20px' };
 const H2: React.CSSProperties = { margin: '0 0 8px', fontSize: '16px' };
 
-export function IdeasView({ holdings, positions, profile, accounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk, onEditProfile }: Props) {
+export function IdeasView({ holdings: allHoldings, positions: allPositions, selected, profile, accounts: allAccounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk, onEditProfile }: Props) {
   const vault = useVaultController();
   const access = buddyAccess(vault.phase.kind);
-  const { industries, loading: sectorsLoading } = useIndustries(positions.filter(isCompany).map(p => p.ticker), finnhubKey, hasMarketData);
+  const [showAll, setShowAll] = useState(false);
+  const account = selected && !showAll ? selected.account : null;
+  const positions = account === null ? allPositions : selected!.positions;
+  const holdings = account === null ? allHoldings : allHoldings.filter(h => h.account === account);
+  // One account's ideas send only its own profile section.
+  const accounts = account === null ? allAccounts : [account];
+  const scope = ideaScope(account);
+  const oneAccount = account !== null;
+  const { industries, loading: sectorsLoading } = useIndustries(allPositions.filter(isCompany).map(p => p.ticker), finnhubKey, hasMarketData);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [consent, setConsent] = useState(hasIdeasConsent);
   const [useProfileText, setUseProfileText] = useState(loadIdeasProfile);
-  const [sector, setSector] = useState(() => loadIdeas().set?.sector ?? 'best');
+  const [sector, setSector] = useState(() => loadIdeas(scope).set?.sector ?? 'best');
   const [share, setShare] = useState(100);
 
   const cash = cashSummary(positions);
   const moved = (cash.pct * share) / 100;
-  const { set, tried } = loadIdeas();
+  const { set, tried } = loadIdeas(scope);
   const day = localISODate();
   const key = holdingsKey(holdings);
   const canAsk = !demo && access === 'member' && cash.value > 0 && consent;
-  const due = canAsk && !sectorsLoading && isRefreshDue(tried, day, key);
+  const due = canAsk && !sectorsLoading && isAutoRefreshDue(account, tried, day, key);
   const inFlight = pendingIdeas();
   const busy = due || inFlight !== null;
+  const looking = due || inFlight?.scope === scope;
 
   const ask = () => fetchIdeas(
-    buildIdeaRequest(positions, industries, sector, useProfileText ? { profile, accounts } : null), day, key,
+    buildIdeaRequest(positions, industries, sector, useProfileText ? { profile, accounts } : null), scope, day, key,
   ).then(rerender);
 
   useEffect(() => {
-    if (inFlight) void inFlight.then(rerender);
+    if (inFlight) void inFlight.done.then(rerender);
     else if (due) void ask();
     // Only a due set starts one (after any request on its way); a new sector or profile choice waits for the button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,18 +103,28 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
 
   return (
     <>
+      {selected && (
+        <div role="group" aria-label={t().ideas.scope} className="segmented" style={{ alignSelf: 'flex-start', maxWidth: '100%', border: '1px solid var(--border)' }}>
+          {[true, false].map(all => (
+            <button key={String(all)} aria-pressed={oneAccount !== all} onClick={() => setShowAll(all)} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+              {all ? t().common.allAccounts : t().ideas.thisAccount(selected.account)}
+            </button>
+          ))}
+        </div>
+      )}
+
       <section className="card" style={CARD}>
         <h2 style={H2}>{t().ideas.cashWaiting(pct(cash.pct))}</h2>
         {cash.accounts.length === 0 ? <p style={DIM}>{t().ideas.noneAnywhere}</p> : (
           <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
             {cash.accounts.map(a => (
               <li key={a.account} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '4px 0' }}>
-                <span>{a.account}</span><span><strong>{usd(a.value)}</strong> · {t().holdings.ofPortfolio(pct(a.pct))}</span>
+                <span>{a.account}</span><span><strong>{usd(a.value)}</strong> · {oneAccount ? t().ideas.ofAccount(pct(a.pct)) : t().holdings.ofPortfolio(pct(a.pct))}</span>
               </li>
             ))}
           </ul>
         )}
-        <p style={{ ...DIM, marginTop: '6px' }}>{t().ideas.allTogether}</p>
+        <p style={{ ...DIM, marginTop: '6px' }}>{oneAccount ? t().ideas.oneAccountOnly : t().ideas.allTogether}</p>
       </section>
 
       <section className="card" style={CARD}>
@@ -120,7 +141,7 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
           ))}
         </div>
         <p style={{ ...DIM, marginTop: '8px' }}>
-          {sectorsLoading ? t().ideas.loadingSectors : t().ideas.fundsNotBroken(pct(beforeAfter(FUNDS, positions, industries, 0).before))}
+          {sectorsLoading ? t().ideas.loadingSectors : t().ideas.fundsNotBroken(pct(beforeAfter(FUNDS, positions, industries, 0).before), oneAccount)}
         </p>
       </section>
 
@@ -150,12 +171,13 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
                 <input type="range" min={0} max={100} step={5} value={share} onChange={e => setShare(Number(e.target.value))} style={{ width: '100%', minHeight: '40px', accentColor: 'var(--accent)' }} />
               </label>
               <button className="btn btn-primary" disabled={busy || sectorsLoading} onClick={() => { void ask(); rerender(); }}>
-                {tried?.error ? t().common.retry : t().ideas.newIdeas}
+                {tried?.error ? t().common.retry : oneAccount && !set ? t().ideas.getForAccount : t().ideas.newIdeas}
               </button>
             </div>
             <div style={{ marginTop: '8px' }}>{profileChoice}</div>
-            {busy && <p role="status" style={{ ...DIM, marginTop: '10px' }}>{t().ideas.looking}</p>}
-            {!busy && tried?.error && <p role="alert" style={{ margin: '10px 0 0', color: 'var(--loss)' }}>{tried.error}</p>}
+            <p style={{ ...DIM, marginTop: '8px' }}>{t().ideas.setsLeft(setsLeft(loadIdeaAsks()), IDEAS_PER_DAY)}</p>
+            {looking && <p role="status" style={{ ...DIM, marginTop: '10px' }}>{t().ideas.looking}</p>}
+            {!looking && tried?.error && <p role="alert" style={{ margin: '10px 0 0', color: 'var(--loss)' }}>{tried.error}</p>}
             {set && <p style={{ ...DIM, marginTop: '10px' }}>{t().ideas.from(sectorLabel(set.sector), new Date(set.at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }))}</p>}
           </>
         ))}
@@ -171,7 +193,8 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
               key={idea.ticker}
               idea={idea}
               change={beforeAfter(idea.sector, positions, industries, moved)}
-              held={positions.some(p => p.ticker === idea.ticker)}
+              held={allPositions.some(p => p.ticker === idea.ticker)}
+              oneAccount={oneAccount}
               watchItems={watchItems}
               finnhubKey={finnhubKey}
               onWatch={onWatch}

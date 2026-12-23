@@ -12,7 +12,7 @@ interface Props {
   earnings: Record<string, TickerEarnings>;
   onOpenHealth: () => void;
   onOpenSnapshot: (ticker: string) => void;
-  /** Share of all accounts, whatever the page is filtered to. */
+  /** Cash share of the selected account, or of all accounts. */
   cashPct: number;
   onOpenIdeas: () => void;
 }
