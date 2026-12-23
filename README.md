@@ -34,6 +34,13 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 - **Never sent:** dollar amounts, share counts, cost basis, account names or numbers, cash balances, your activity log, or your notes. Please do not type those into your questions either.
 - It is not financial advice, and it only sees percentages.
 
+## Ideas for your cash (members only)
+
+**Analytics → Ideas** shows the cash in each account and which sectors are thin (under 5%) or crowded (40% or more), worked out in your browser. Signed-in, invited members also get 3 to 5 companies or broad funds to research, picked by Anthropic's Claude from a fixed list, through `/api/ideas`. They are ideas, not financial advice.
+
+- **What is sent:** cash and sector percentages, held tickers with their percentages, the candidate list and the sector you ask for. Profile text only if you tick the box. Never dollar amounts, share counts or account names. Nothing is sent until you accept the notice.
+- A new set is asked for when you first open Ideas each day or after your holdings change, up to 5 a day per member. The last set stays in your browser only.
+
 ## Screenshot import (members only, opt-in)
 
 **Import from a screenshot** in the import window reads your holdings from a picture of your brokerage's table. You are asked once per device before first use.

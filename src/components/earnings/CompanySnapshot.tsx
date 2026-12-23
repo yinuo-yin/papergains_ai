@@ -4,7 +4,7 @@ import { loadMetrics } from '../../services/company';
 import { loadErrorMessage } from '../../services/earnings';
 
 /** Mounted when a row is opened, so a ticker's figures are only fetched on demand. */
-export function CompanySnapshot({ ticker, finnhubKey }: { ticker: string; finnhubKey: string | null }) {
+export function CompanySnapshot({ ticker, finnhubKey, compact }: { ticker: string; finnhubKey: string | null; compact?: boolean }) {
   const [result, setResult] = useState<{ metrics?: Metrics; error?: string }>({});
   const [attempt, setAttempt] = useState(0);
 
@@ -18,17 +18,17 @@ export function CompanySnapshot({ ticker, finnhubKey }: { ticker: string; finnhu
   }, [ticker, finnhubKey, attempt]);
 
   return (
-    <div style={{ marginTop: '22px', whiteSpace: 'normal' }}>
-      <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>Company snapshot</div>
+    <div style={{ marginTop: compact ? '10px' : '22px', whiteSpace: 'normal' }}>
+      {!compact && <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '8px' }}>Company snapshot</div>}
       {result.metrics ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '18px 28px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${compact ? 200 : 240}px, 100%), 1fr))`, gap: compact ? '8px 16px' : '18px 28px' }}>
           {snapshotGroups(result.metrics).map(group => (
             <dl key={group.title} style={{ margin: 0 }}>
               <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginBottom: '4px' }}>{group.title}</div>
               {group.figures.map(f => (
-                <div key={f.label} style={{ marginBottom: '8px' }}>
+                <div key={f.label} style={{ marginBottom: compact ? '2px' : '8px' }}>
                   <dt style={{ fontSize: '13px' }}>{f.label}: <strong>{f.value ?? 'Not available'}</strong></dt>
-                  <dd style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-dim)' }}>{f.explain}</dd>
+                  {!compact && <dd style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-dim)' }}>{f.explain}</dd>}
                 </div>
               ))}
             </dl>

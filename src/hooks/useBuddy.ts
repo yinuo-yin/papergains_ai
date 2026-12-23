@@ -91,7 +91,7 @@ export function useBuddy(session: number) {
   };
 
   const setDraft = (draft: string) => setChat(c => ({ ...c, draft }));
-  const prefill = (ticker: string) => setChat(c => prefillChat(c, ticker));
+  const prefill = (ticker: string, held?: boolean) => setChat(c => prefillChat(c, ticker, held));
   const setIncludeProfile = (includeProfile: boolean) => setChat(c => ({ ...c, includeProfile }));
   const setAi = (ai: AiChoice) => setChat(c => ({ ...c, ai }));
 

@@ -17,6 +17,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ### Added
 - A server route that asks Claude for companies or funds to research with your uninvested cash, picked from a fixed list. It gets percentages and tickers only, is for members, and allows 5 sets a day.
+- Analytics has a new Ideas view: your uninvested cash by account, which sectors are thin or crowded, and, for members, 3 to 5 companies or funds to research with why each fits, its main risk and company figures. Add one to your watchlist or ask the buddy about it.
+- Before the first set of ideas a notice says what is sent. Ideas refresh once a day or after your holdings change, and the last set is kept in this browser only.
+- "What stands out" tells you when you have cash waiting and links to Ideas.
 
 ## [4.3.0] - 2026-12-23
 
