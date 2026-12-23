@@ -15,6 +15,18 @@ describe('ideas sums', () => {
     expect(cash.accounts).toEqual([{ account: 'Roth', value: 150, pct: 15 }, { account: 'Taxable', value: 50, pct: 5 }]);
   });
 
+  it('counts money market funds and dry powder as cash, and leaves them out of what is sent as holdings', () => {
+    const withMm = buildSnapshot([...holdings, h('FDRXX', 100, 'Taxable')], {}).positions;
+    expect(cashSummary(withMm)).toMatchObject({ value: 300 });
+    const cash = cashSummary(positions, { Taxable: 1000, Roth: -5 });
+    expect(cash).toMatchObject({ value: 1200, pct: 60 });
+    expect(cash.accounts).toContainEqual({ account: 'Taxable', value: 1050, pct: 52.5 });
+    const sent = buildIdeaRequest(withMm, {}, 'Best fit for me', null, { Taxable: 900 });
+    expect(sent.holdings.map(x => x.ticker)).not.toContain('FDRXX');
+    expect(sent.cashPct).toBe(60);
+    expect(JSON.stringify(sent)).not.toMatch(/900|Taxable/);
+  });
+
   it('marks crowded and thin sectors', () => {
     const shares = sectorShares(positions, {});
     expect(shares[0]).toEqual({ sector: 'Technology', pct: 45, state: 'crowded' });

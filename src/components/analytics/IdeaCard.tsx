@@ -1,5 +1,6 @@
 import type { Idea } from '../../../api/_ideas';
 import { canAddWatch } from '../../engine/watch';
+import { mixLine } from '../../engine/ideas';
 import type { WatchItem } from '../../types';
 import { CompanySnapshot } from '../earnings/CompanySnapshot';
 
@@ -13,7 +14,6 @@ interface Props {
   onAsk: (ticker: string, button: HTMLElement) => void;
 }
 
-const pct = (v: number) => `${v.toFixed(0)}%`;
 
 export function IdeaCard({ idea, change, held, watchItems, finnhubKey, onWatch, onAsk }: Props) {
   const watched = watchItems.some(w => w.ticker.toUpperCase() === idea.ticker);
@@ -25,7 +25,7 @@ export function IdeaCard({ idea, change, held, watchItems, finnhubKey, onWatch, 
       <div style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>{idea.kind === 'fund' ? 'Broad fund' : idea.sector}</div>
       <p style={{ margin: '8px 0 4px' }}><strong>Why it fits:</strong> {idea.why}</p>
       <p style={{ margin: '0 0 8px' }}><strong>Main risk:</strong> {idea.risk}</p>
-      <span className="chip" style={{ whiteSpace: 'normal' }}>{change.label} {pct(change.before)} → {pct(change.after)} if the chosen cash went into this one</span>
+      <span className="chip" style={{ whiteSpace: 'normal' }}>{mixLine(change)}</span>
       {idea.kind === 'fund'
         ? <p style={{ margin: '10px 0 0', fontSize: '13px', color: 'var(--text-dim)' }}>Funds do not report growth, margins or valuation.</p>
         : <CompanySnapshot ticker={idea.ticker} finnhubKey={finnhubKey} compact />}
