@@ -27,7 +27,7 @@ A private investment dashboard: merge holdings from several brokerages, see sect
 
 ## Investment buddy (members only)
 
-A chat inside the app that answers questions about your portfolio, such as "Where am I most concentrated?". It is for signed-in, invited members only: signed-out visitors, the demo and non-members never reach it, and a member's questions are limited to 20 an hour and 60 a day, one at a time, so the free quota lasts.
+A chat inside the app that answers questions about your portfolio, such as "Where am I most concentrated?". It is for signed-in, invited members only: signed-out visitors, the demo and non-members never reach it, and a member's questions are limited to 20 an hour and 60 a day, one at a time, so the prepaid AI credit lasts.
 
 - **It goes to Anthropic.** Questions and the summary below are sent through this site's server (`/api/chat`) to Anthropic's Claude (Haiku). Anthropic doesn't use them to train its models and keeps them only for a limited time. You are asked to acknowledge this once per device. The app stores and logs no chat text, and nothing is saved: the chat stays while the app is open, until you press "New chat", reload, lock, sign out or forget the device.
 - **What is sent:** tickers, asset type, each holding's weight and gain/loss as a percentage, sector mix, concentration flags, your Decision Board labels, tickers you watch, public earnings facts, and the questions you type. Your investment profile text is sent only if you tick the box. "What the buddy sees" shows the exact text before you send anything.

@@ -25,12 +25,12 @@ export const DEFAULT_MODEL = 'claude-haiku-5-5';
 export const MAX_OUTPUT_TOKENS = 8000;
 export const CUT_SHORT_NOTE = '\n\n*(The answer was cut short. Ask the buddy to continue.)*';
 
-/** Fits inside the 60s the route is given, with one SDK retry for overloads and network blips. */
-const TIMEOUT_MS = 25_000;
+/** Well inside the 60s the route is given. No SDK retries: a retry-after wait could outlast the route, and members have Retry. */
+const TIMEOUT_MS = 30_000;
 
 /** Claude through Anthropic's API. Low effort keeps answers quick and cheap, which suits chat. */
 export function claudeProvider(apiKey: string, model = DEFAULT_MODEL): ChatProvider {
-  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 1 });
+  const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 });
   return {
     async send(messages) {
       const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
