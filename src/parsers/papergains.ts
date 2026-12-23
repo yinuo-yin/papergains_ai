@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import type { Holding, AssetType } from '../types';
 import type { FidelityParseResult, ParsedAccount } from './fidelity';
+import { t } from '../i18n';
 
 /**
  * Detect whether a CSV text is a papergains backup export.
@@ -20,7 +21,7 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
   const parsed = Papa.parse<string[]>(csvText.trim(), { skipEmptyLines: true });
 
   if (!parsed.data.length) {
-    return { accounts: [], totalPositions: 0, skippedRows: 0, error: 'File is empty.' };
+    return { accounts: [], totalPositions: 0, skippedRows: 0, error: t().errors.fileEmpty };
   }
 
   const header = parsed.data[0].map(h => h.trim().toLowerCase());
@@ -38,7 +39,7 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
   if (COL.account === -1 || COL.ticker === -1 || COL.shares === -1) {
     return {
       accounts: [], totalPositions: 0, skippedRows: 0,
-      error: "This doesn't look like a papergains backup CSV.",
+      error: t().errors.notBackup,
     };
   }
 
@@ -86,7 +87,7 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
   }
 
   if (totalPositions === 0) {
-    return { accounts: [], totalPositions: 0, skippedRows, error: 'No valid positions found in the backup file.' };
+    return { accounts: [], totalPositions: 0, skippedRows, error: t().errors.noValidPositions };
   }
 
   return { accounts: Array.from(accountMap.values()), totalPositions, skippedRows };

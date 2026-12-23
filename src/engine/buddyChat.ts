@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 
 /** Which AI answers. 'gemini' (free tier) is for the owner's testing; the server refuses it for anyone else. */
@@ -8,29 +9,6 @@ export const BUDDY_NOTICE_VERSION = 2;
 
 export const BUDDY_ACK_KEY = 'pg:buddy-ack';
 
-export const GEMINI_TEST_NOTE = 'Test mode: free Gemini. Google may keep these chats, use them to improve its products, and people may read them. New chat switches back to Claude.';
-
-export const BUDDY_NOTE = 'Chats go to Anthropic\'s Claude, which doesn\'t train on them. Only percentages and tickers are sent. Please don\'t type names, account numbers or dollar amounts. Not financial advice.';
-
-export const BUDDY_QUESTIONS = [
-  { label: 'Concentration risks', q: 'Where am I most concentrated, and what is one rebalancing idea?' },
-  { label: 'What should I add?', q: 'What type of position would best diversify my portfolio?' },
-  { label: 'Full checkup', q: 'Give me a portfolio checkup: concentration, gaps, and anything that stands out for my goals.' },
-  { label: 'Tech selloff', q: 'If tech sold off broadly, which of my positions are most exposed?' },
-  { label: 'What to exit?', q: 'Given my Exit Watch list and concentration, which position looks most worth selling?' },
-];
-
-const ERROR_TEXT: Record<string, string> = {
-  'sign-in-required': 'Please sign in again to chat with the buddy.',
-  'members-only': 'The buddy is for invited members. Ask the owner for an invitation.',
-  'rate-limited': 'The buddy is resting. Please try again in a few minutes.',
-  'buddy-unavailable': 'The buddy is unavailable right now. Please try again later.',
-  'budget-used': "The buddy has used this month's budget. It's back once the owner adds credit.",
-  'owner-only': 'Only the site owner can use the free test AI.',
-  'too-long': 'That question is too long. Please shorten it.',
-  'bad-request': 'Something went wrong with that question. Please try again.',
-};
-
 /** Wait after each answer so a double click or Enter cannot send twice. */
 export const BUDDY_COOLDOWN_MS = 2000;
 
@@ -38,9 +16,10 @@ export const BUDDY_COOLDOWN_MS = 2000;
 export function buddyErrorMessage(code: unknown, retryAfterS?: number): string {
   if (code === 'rate-limited' && retryAfterS) {
     const minutes = Math.max(1, Math.ceil(retryAfterS / 60));
-    return `The buddy is resting. Please try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+    return t().buddy.resting(minutes);
   }
-  return ERROR_TEXT[String(code)] ?? ERROR_TEXT['buddy-unavailable'];
+  const errors: Record<string, string> = t().buddy.errors;
+  return errors[String(code)] ?? errors['buddy-unavailable'];
 }
 
 /** Body for POST /api/chat: the de-identified context plus the conversation so far. */
@@ -73,7 +52,7 @@ export const askChat = (chat: Chat, question: string): Chat => ({ ...chat, draft
 
 /** Replaces any unsent text with an editable question; only the ticker goes into it. */
 export const prefillChat = (chat: Chat, ticker: string, held = true): Chat =>
-  ({ ...chat, draft: held ? `What should I know about ${ticker} in my portfolio?` : `What should I know about ${ticker} before adding it to my portfolio?` });
+  ({ ...chat, draft: held ? t().buddy.aboutHeld(ticker) : t().buddy.aboutNew(ticker) });
 
 export const stopChat = (chat: Chat): Chat => ({ ...chat, pending: null });
 

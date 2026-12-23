@@ -1,6 +1,7 @@
 import type { HoldingBucket, PositionSignal, PricePoint, SignalConfig, WatchData, WatchItem } from '../types';
 import { computeSignal } from './signals';
 import { QUOTE_MAX_AGE_MS } from './quotes';
+import { t } from '../i18n';
 
 export const WATCH_CAP = 15;
 export const WATCH_BATCH_SIZE = 5;
@@ -30,9 +31,9 @@ export function rangePosition({ price, low52, high52 }: WatchData): number | nul
 }
 
 export function rangeWords(position: number): string {
-  if (position <= 0.15) return 'near its yearly low';
-  if (position >= 0.85) return 'near its yearly high';
-  return 'mid-range for the year';
+  if (position <= 0.15) return t().board.nearLow;
+  if (position >= 0.85) return t().board.nearHigh;
+  return t().board.midRange;
 }
 
 /** The usual signal for a watched stock. No bucket or thesis (those are for holdings); the 52-week high backs up thin history. */

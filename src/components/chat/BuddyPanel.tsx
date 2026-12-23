@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
 import { buildBuddyContext, buddyPreview, isProfileBlank, type BuddyContextInput } from '../../engine/buddyContext';
-import { BUDDY_ACK_KEY, BUDDY_NOTE, BUDDY_QUESTIONS, GEMINI_TEST_NOTE, type AiChoice, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
+import { BUDDY_ACK_KEY, type AiChoice, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
 import type { Buddy } from '../../hooks/useBuddy';
 import { BuddyAnswer } from './BuddyAnswer';
+import { t } from '../../i18n';
 
 const SMALL: React.CSSProperties = { fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5, margin: 0 };
 const SCROLL: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: 'auto', padding: '12px 16px' };
@@ -12,17 +13,11 @@ const PRE: React.CSSProperties = { width: '100%', minHeight: '180px', background
 function Locked() {
   const vault = useVaultController();
   const access = buddyAccess(vault.phase.kind);
-  const message = {
-    'sign-in': 'Sign in to chat with the buddy.',
-    invite: 'The buddy is for invited members. Ask the owner for an invitation.',
-    unlock: 'Finish unlocking your vault to chat with the buddy.',
-    off: "The buddy isn't set up on this copy of the app (sign-in is not configured).",
-    member: '',
-  }[access];
+  const message = t().buddy.locked[access];
   return (
     <div style={{ padding: '14px', border: '1px dashed var(--border)', borderRadius: '8px' }}>
       <p style={{ ...SMALL, color: 'var(--text)', fontSize: '14px', marginBottom: access === 'sign-in' ? '10px' : 0 }}>{message}</p>
-      {access === 'sign-in' && <button className="btn btn-primary" onClick={() => { void vault.signIn(); }}>Sign in</button>}
+      {access === 'sign-in' && <button className="btn btn-primary" onClick={() => { void vault.signIn(); }}>{t().common.signIn}</button>}
     </div>
   );
 }
@@ -31,15 +26,14 @@ function Notice({ onAccept }: { onAccept: () => void }) {
   const [ticked, setTicked] = useState(false);
   return (
     <div style={{ padding: '14px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--bg-elevated)' }}>
-      <p style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 600, color: 'var(--text-bright)' }}>Before you chat</p>
+      <p style={{ margin: '0 0 8px', fontSize: '14px', fontWeight: 600, color: 'var(--text-bright)' }}>{t().buddy.beforeChat}</p>
       <p style={{ ...SMALL, color: 'var(--text)', marginBottom: '10px' }}>
-        Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time.
-        We send only percentages and tickers, never amounts or account details. Please don't type names, account numbers or dollar amounts in your questions.
+        {t().buddy.notice}
       </p>
       <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '10px' }}>
-        <input type="checkbox" checked={ticked} onChange={e => setTicked(e.target.checked)} /> I understand
+        <input type="checkbox" checked={ticked} onChange={e => setTicked(e.target.checked)} /> {t().common.iUnderstand}
       </label>
-      <button className="btn btn-primary" disabled={!ticked} onClick={onAccept}>Continue</button>
+      <button className="btn btn-primary" disabled={!ticked} onClick={onAccept}>{t().buddy.continue}</button>
     </div>
   );
 }
@@ -88,24 +82,24 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
     <>
       <div ref={log} tabIndex={-1} style={{ ...SCROLL, outline: 'none' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-          {BUDDY_QUESTIONS.map(s => (
+          {t().buddy.questions.map(s => (
             <button key={s.label} disabled={busy} onClick={() => submit(s.q)} className="btn btn-sm" style={{ borderRadius: '99px', fontWeight: 500 }}>{s.label}</button>
           ))}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowWrap: 'anywhere' }}>
-          {turns.map((t, i) => (
-            <div key={i} style={{ whiteSpace: t.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '14px', lineHeight: 1.5, padding: '10px 14px', borderRadius: '14px', alignSelf: t.role === 'user' ? 'flex-end' : 'flex-start', background: t.role === 'user' ? 'var(--text-bright)' : 'var(--bg-elevated)', color: t.role === 'user' ? '#fff' : 'var(--text-bright)' }}>{t.role === 'user' ? t.content : <BuddyAnswer text={t.content} />}</div>
+          {turns.map((turn, i) => (
+            <div key={i} style={{ whiteSpace: turn.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '14px', lineHeight: 1.5, padding: '10px 14px', borderRadius: '14px', alignSelf: turn.role === 'user' ? 'flex-end' : 'flex-start', background: turn.role === 'user' ? 'var(--text-bright)' : 'var(--bg-elevated)', color: turn.role === 'user' ? '#fff' : 'var(--text-bright)' }}>{turn.role === 'user' ? turn.content : <BuddyAnswer text={turn.content} />}</div>
           ))}
           {pending !== null && (
             <>
               <div style={{ alignSelf: 'flex-end', fontSize: '14px', padding: '10px 14px', borderRadius: '14px', background: 'var(--text-bright)', color: '#fff' }}>{pending}</div>
-              <p style={SMALL}>The buddy is thinking… <button className="link-btn" onClick={() => { keepFocus(); buddy.stop(); }}>Stop</button></p>
+              <p style={SMALL}>{t().buddy.thinking} <button className="link-btn" onClick={() => { keepFocus(); buddy.stop(); }}>{t().buddy.stop}</button></p>
             </>
           )}
           {error && (
             <p style={{ ...SMALL, color: 'var(--text)' }}>
-              {error} {failed && <button className="link-btn" onClick={() => submit(failed)}>Retry</button>}
+              {error} {failed && <button className="link-btn" onClick={() => submit(failed)}>{t().common.retry}</button>}
             </p>
           )}
         </div>
@@ -113,29 +107,29 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
 
       <div style={{ padding: '10px 16px 12px', borderTop: '1px solid var(--border)' }}>
         <form onSubmit={e => { e.preventDefault(); submit(draft); }} style={{ display: 'flex', gap: '8px' }}>
-          <input data-question aria-label="Your question" value={draft} onChange={e => buddy.setDraft(e.target.value)} maxLength={1000} placeholder="Ask about your portfolio…" className="field" style={{ flex: 1, minWidth: 0 }} />
-          <button type="submit" disabled={busy || !draft.trim()} className="btn btn-primary">Send</button>
+          <input data-question aria-label={t().buddy.yourQuestion} value={draft} onChange={e => buddy.setDraft(e.target.value)} maxLength={1000} placeholder={t().buddy.askPlaceholder} className="field" style={{ flex: 1, minWidth: 0 }} />
+          <button type="submit" disabled={busy || !draft.trim()} className="btn btn-primary">{t().buddy.send}</button>
         </form>
         {owner && (
           <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
-            AI (owner only):
+            {t().buddy.ownerAi}
             <select className="field" value={ai} onChange={e => buddy.setAi(e.target.value as AiChoice)} style={{ width: 'auto' }}>
-              <option value="claude">Claude Haiku (members use this)</option>
-              <option value="gemini">Free Gemini (for testing)</option>
+              <option value="claude">{t().buddy.claude}</option>
+              <option value="gemini">{t().buddy.gemini}</option>
             </select>
           </label>
         )}
-        <p style={{ ...SMALL, marginTop: '8px', ...(ai === 'gemini' && { color: 'var(--loss)' }) }}>{ai === 'gemini' ? GEMINI_TEST_NOTE : BUDDY_NOTE}</p>
+        <p style={{ ...SMALL, marginTop: '8px', ...(ai === 'gemini' && { color: 'var(--loss)' }) }}>{ai === 'gemini' ? t().buddy.geminiNote : t().buddy.note}</p>
         {!blank && (
           <label style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
             <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
-            Also share my investment profile text
-            <span style={{ color: 'var(--text-dim)' }}>Sent as you wrote it.</span>
+            {t().buddy.shareProfile}
+            <span style={{ color: 'var(--text-dim)' }}>{t().common.sentAsWritten}</span>
           </label>
         )}
         <div style={{ display: 'flex', gap: '16px', marginTop: '8px' }}>
-          <button className="link-btn" onClick={() => setShowSees(v => !v)} aria-expanded={showSees}>{showSees ? 'Hide what the buddy sees' : 'What the buddy sees'}</button>
-          <button className="link-btn" onClick={onEditProfile}>{blank ? 'Add your investment profile' : 'Edit investment profile'}</button>
+          <button className="link-btn" onClick={() => setShowSees(v => !v)} aria-expanded={showSees}>{showSees ? t().buddy.hideSees : t().buddy.sees}</button>
+          <button className="link-btn" onClick={onEditProfile}>{blank ? t().buddy.addProfile : t().buddy.editProfile}</button>
         </div>
         {showSees && <textarea readOnly value={buddyPreview(context)} style={{ ...PRE, marginTop: '8px', minHeight: '140px' }} />}
       </div>
@@ -155,7 +149,7 @@ export function BuddyPanel({ input, buddy, onEditProfile }: { input: ContextInpu
       <div style={{ marginBottom: '14px' }}>
         {member ? <Notice onAccept={() => { localStorage.setItem(BUDDY_ACK_KEY, ackValue()); setAcked(true); }} /> : <Locked />}
       </div>
-      <p style={SMALL}>You can also copy a prompt for an AI of your choice from the "Use your own AI" tab above.</p>
+      <p style={SMALL}>{t().buddy.ownHint}</p>
     </div>
   );
 }

@@ -48,6 +48,7 @@ describe('seatSummary', () => {
 describe('inviteMessage', () => {
   it('gives the address, the code and how to open it', () => {
     const text = inviteMessage('https://example.test', 'AAAA-BBBB-CCCC');
-    for (const part of ['https://example.test', 'AAAA-BBBB-CCCC', 'Safari or Chrome', 'computer']) expect(text).toContain(part);
+    for (const part of ['https://example.test', 'AAAA-BBBB-CCCC', 'Safari or Chrome']) expect(text).toContain(part);
+    expect(text).not.toContain('computer');
   });
 });

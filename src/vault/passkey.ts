@@ -4,8 +4,8 @@
  * data key; it is never stored, logged or sent.
  */
 import { fromB64Url, toB64Url, type PasskeyEntry } from '../crypto/vault';
+import { t } from '../i18n';
 
-export const PASSKEY_UNSUPPORTED = "This browser can't unlock with a passkey.";
 
 type PrfResults = { first?: ArrayBuffer };
 type PrfExtension = { enabled?: boolean; results?: PrfResults };
@@ -25,10 +25,10 @@ const prfOutput = (r: PrfResults | undefined): Uint8Array<ArrayBuffer> | null =>
 async function ask<T>(request: () => Promise<T | null>): Promise<T> {
   try {
     const result = await request();
-    if (!result) throw new Error('No passkey was returned.');
+    if (!result) throw new Error(t().vault.errors.noPasskey);
     return result;
   } catch (e) {
-    if (e instanceof DOMException && e.name === 'NotAllowedError') throw new Error('The passkey prompt was cancelled or timed out.', { cause: e });
+    if (e instanceof DOMException && e.name === 'NotAllowedError') throw new Error(t().vault.errors.passkeyCancelled, { cause: e });
     throw e;
   }
 }
@@ -47,7 +47,7 @@ async function getAssertion(allowed: Pick<PasskeyEntry, 'id' | 'salt'>[]): Promi
   }) as Promise<PublicKeyCredential | null>);
 }
 
-/** Make a passkey and get its PRF output. Throws PASSKEY_UNSUPPORTED if the browser or passkey has no PRF. */
+/** Make a passkey and get its PRF output. Throws an unsupported-browser error if the browser or passkey has no PRF. */
 export async function createPasskey(label: string, salt: string): Promise<{ id: string; prfOutput: Uint8Array<ArrayBuffer> }> {
   const cred = await ask(() => navigator.credentials.create({
     publicKey: {
@@ -61,9 +61,9 @@ export async function createPasskey(label: string, salt: string): Promise<{ id: 
   }) as Promise<PublicKeyCredential | null>);
   const id = toB64Url(new Uint8Array(cred.rawId));
   const prf = prfOf(cred);
-  if (!prf) throw new Error(PASSKEY_UNSUPPORTED);
+  if (!prf) throw new Error(t().vault.errors.passkeyUnsupported);
   const output = prfOutput(prf.results) ?? prfOutput(prfOf(await getAssertion([{ id, salt }]))?.results);
-  if (!output) throw new Error(PASSKEY_UNSUPPORTED);
+  if (!output) throw new Error(t().vault.errors.passkeyUnsupported);
   return { id, prfOutput: output };
 }
 
@@ -71,6 +71,6 @@ export async function createPasskey(label: string, salt: string): Promise<{ id: 
 export async function readPasskey(entries: PasskeyEntry[]): Promise<{ id: string; prfOutput: Uint8Array<ArrayBuffer> }> {
   const cred = await getAssertion(entries);
   const output = prfOutput(prfOf(cred)?.results);
-  if (!output) throw new Error(PASSKEY_UNSUPPORTED);
+  if (!output) throw new Error(t().vault.errors.passkeyUnsupported);
   return { id: toB64Url(new Uint8Array(cred.rawId)), prfOutput: output };
 }

@@ -25,14 +25,13 @@ import { clearCompanyCaches } from '../storage/companyStorage';
 import { clearIdeas } from '../storage/ideasStorage';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
+import { t } from '../i18n';
 
 const newId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
 /** `renamed` is set when the undo reversed a rename, so other per-account data can follow. */
 export type UndoResult = { ok: true; renamed?: { from: string; to: string } } | { ok: false; message: string };
 export type RenameResult = { ok: true } | { ok: false; message: string };
-
-export const UNDO_BLOCKED = "These holdings changed since, so this can't be undone.";
 
 interface LastChange {
   /** The log lines this change added. */
@@ -179,11 +178,11 @@ export function usePortfolio(): UsePortfolioReturn {
       }
 
       if (failed.length > 0) {
-        setQuotesError(`Couldn't fetch quotes for: ${failed.join(', ')}`);
+        setQuotesError(t().errors.quotesFailedFor(failed.join(', ')));
       }
     } catch (err) {
       // No site key and no own key: the header now offers the key prompt instead of an error.
-      if (!(err instanceof NoKeyError)) setQuotesError('Quote refresh failed — check your connection and try again.');
+      if (!(err instanceof NoKeyError)) setQuotesError(t().errors.quotesFailed);
     } finally {
       quotesInFlight.current = false;
       setQuotesLoading(false);
@@ -299,7 +298,7 @@ export function usePortfolio(): UsePortfolioReturn {
     if (message) return { ok: false, message };
     if (name === from) return { ok: true };
     const rows = holdingsRef.current.filter(h => h.account === from);
-    if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: "Demo accounts can't be renamed." };
+    if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: t().errors.demoRename };
     const aliasesBefore = loadAccountAliases();
     saveAccountAliases(addAlias(aliasesBefore, from, name));
     recordChange(describeRename(from, name), prev => prev.map(h => (h.account === from ? { ...h, account: name } : h)), { from, to: name, aliasesBefore });
@@ -308,8 +307,8 @@ export function usePortfolio(): UsePortfolioReturn {
   }, [recordChange]);
 
   const undoLastChange = useCallback((): UndoResult => {
-    if (!lastChange) return { ok: false, message: 'Nothing to undo.' };
-    if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: UNDO_BLOCKED };
+    if (!lastChange) return { ok: false, message: t().errors.nothingToUndo };
+    if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: t().errors.undoBlocked };
     commit(prev => undoChange(prev, lastChange.snapshot));
     const log = removeActivity(loadActivity(), lastChange.entries);
     saveActivity(log);

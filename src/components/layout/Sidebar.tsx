@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { SidebarVaultItem } from '../../vault/VaultModal';
 import { updateLayout, useLayout } from '../../hooks/useLayout';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { TAB_LABELS, type TabId } from '../../engine/layout';
+import type { TabId } from '../../engine/layout';
 import { Icon } from '../ui/Icon';
 import { AccountList, type AccountListProps } from './AccountList';
 import { TABS } from './tabs';
+import { t } from '../../i18n';
 
 export interface NavProps extends AccountListProps {
   onEditProfile: () => void;
@@ -50,7 +51,7 @@ export function Sidebar({ username, onEditProfile, onSettings, activeTab, onTabC
     <div style={{ width: open && roomy ? '236px' : '68px', flexShrink: 0 }}>
       {drawer && !roomy && <div onClick={() => setDrawer(false)} style={{ position: 'fixed', inset: 0, zIndex: 70, background: 'rgba(20,24,26,0.35)' }} />}
       <nav
-        aria-label="Main"
+        aria-label={t().nav.main}
         style={{
           position: 'fixed', top: 0, bottom: 0, left: 0, width: open ? '236px' : '68px', zIndex: roomy ? 10 : 80,
           display: 'flex', flexDirection: 'column', gap: '4px', padding: '16px 12px', overflowY: 'auto',
@@ -64,18 +65,18 @@ export function Sidebar({ username, onEditProfile, onSettings, activeTab, onTabC
               {username && <span style={{ display: 'block', fontSize: '12.5px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</span>}
             </span>
           )}
-          <button className="icon-btn" onClick={toggleMenu} aria-expanded={open} aria-label={open ? 'Collapse menu' : 'Expand menu'} style={{ minWidth: '40px', minHeight: '40px' }}><Icon name="menu" /></button>
+          <button className="icon-btn" onClick={toggleMenu} aria-expanded={open} aria-label={open ? t().nav.collapse : t().nav.expand} style={{ minWidth: '40px', minHeight: '40px' }}><Icon name="menu" /></button>
         </div>
 
         {TABS.map(({ id, icon }) => (
-          <button key={id} className="nav-item" aria-current={activeTab === id ? 'page' : undefined} aria-label={TAB_LABELS[id]} title={open ? undefined : TAB_LABELS[id]} onClick={pick(() => onTabChange(id))}>
-            <Icon name={icon} />{open && TAB_LABELS[id]}
+          <button key={id} className="nav-item" aria-current={activeTab === id ? 'page' : undefined} aria-label={t().tabs[id]} title={open ? undefined : t().tabs[id]} onClick={pick(() => onTabChange(id))}>
+            <Icon name={icon} />{open && t().tabs[id]}
           </button>
         ))}
 
-        <button className="nav-item" onClick={toggleAccounts} aria-expanded={open && accountsOpen} aria-label="Accounts" title={open ? undefined : 'Accounts'}>
+        <button className="nav-item" onClick={toggleAccounts} aria-expanded={open && accountsOpen} aria-label={t().nav.accounts} title={open ? undefined : t().nav.accounts}>
           <Icon name="wallet" />
-          {open && <><span style={{ flex: 1 }}>Accounts</span><Icon name="down" size={16} style={{ color: 'var(--text-dim)', transform: accountsOpen ? undefined : 'rotate(-90deg)' }} /></>}
+          {open && <><span style={{ flex: 1 }}>{t().nav.accounts}</span><Icon name="down" size={16} style={{ color: 'var(--text-dim)', transform: accountsOpen ? undefined : 'rotate(-90deg)' }} /></>}
         </button>
         {open && accountsOpen && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginLeft: '20px', paddingLeft: '8px', borderLeft: '1px solid var(--border)' }}>
@@ -88,9 +89,9 @@ export function Sidebar({ username, onEditProfile, onSettings, activeTab, onTabC
         )}
 
         <div style={{ flex: '1 0 16px' }} />
-        <button className="nav-item quiet" onClick={pick(onEditProfile)} aria-label="Investment profile" title={open ? undefined : 'Investment profile'}><Icon name="user" />{open && 'Investment profile'}</button>
+        <button className="nav-item quiet" onClick={pick(onEditProfile)} aria-label={t().nav.profile} title={open ? undefined : t().nav.profile}><Icon name="user" />{open && t().nav.profile}</button>
         <SidebarVaultItem expanded={open} />
-        <button className="nav-item quiet" onClick={pick(onSettings)} aria-label="Settings" title={open ? undefined : 'Settings'}><Icon name="gear" />{open && 'Settings'}</button>
+        <button className="nav-item quiet" onClick={pick(onSettings)} aria-label={t().nav.settings} title={open ? undefined : t().nav.settings}><Icon name="gear" />{open && t().nav.settings}</button>
       </nav>
     </div>
   );

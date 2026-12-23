@@ -4,6 +4,7 @@ import { localISODate } from '../../engine/earnings';
 import type { UndoResult } from '../../hooks/usePortfolio';
 import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
 import { Section } from '../ui/Section';
+import { getLanguage, locale, t } from '../../i18n';
 
 interface Props {
   entries: ActivityEntry[];
@@ -16,7 +17,7 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
   // null while not editing.
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const shown = entryDay(entry).toLocaleDateString();
+  const shown = entryDay(entry).toLocaleDateString(getLanguage() === 'zh' ? locale() : undefined);
   // Set on close so the date button takes focus back when it renders again.
   const refocus = useRef(false);
 
@@ -30,8 +31,8 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
       <button
         ref={el => { if (el && refocus.current) { refocus.current = false; el.focus(); } }}
         onClick={() => { setDraft(localISODate(entryDay(entry))); setInvalid(false); }}
-        aria-label={`Change date ${shown} of: ${entry.text}`}
-        title="Change date"
+        aria-label={t().recent.changeDate(shown, entry.text)}
+        title={t().recent.changeDateTitle}
         className="link-btn"
       >
         {shown}
@@ -51,10 +52,10 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
       onKeyDown={e => { if (e.key === 'Escape') close(); }}
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}
     >
-      <input autoFocus type="date" aria-label="Date" value={draft} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDraft(e.target.value)} className="field" style={{ width: 'auto', minHeight: '32px', padding: '3px 8px' }} />
-      <button type="submit" className="btn btn-sm">Save</button>
-      <button type="button" onClick={close} className="btn btn-sm">Cancel</button>
-      {invalid && <span role="alert" style={{ color: 'var(--loss)' }}>Pick a date from 1970 to today.</span>}
+      <input autoFocus type="date" aria-label={t().recent.date} value={draft} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => setDraft(e.target.value)} className="field" style={{ width: 'auto', minHeight: '32px', padding: '3px 8px' }} />
+      <button type="submit" className="btn btn-sm">{t().common.save}</button>
+      <button type="button" onClick={close} className="btn btn-sm">{t().common.cancel}</button>
+      {invalid && <span role="alert" style={{ color: 'var(--loss)' }}>{t().recent.badDate}</span>}
     </form>
   );
 }
@@ -73,16 +74,16 @@ export function RecentChanges({ entries, undoText, onUndo, onSetDate }: Props) {
   return (
     <Section
       id="recent"
-      meta={entries.length > 0 && `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
-      actions={undoText && <button onClick={undo} title={`Undo: ${undoText}`} className="btn btn-sm">Undo last change</button>}
+      meta={entries.length > 0 && t().recent.entries(entries.length)}
+      actions={undoText && <button onClick={undo} title={t().recent.undoTitle(undoText)} className="btn btn-sm">{t().recent.undo}</button>}
     >
-      {narrow && undoText && <p style={{ margin: 0, padding: '0 20px 10px', fontSize: '13px', color: 'var(--text-dim)' }}>Undo will reverse: {undoText}</p>}
+      {narrow && undoText && <p style={{ margin: 0, padding: '0 20px 10px', fontSize: '13px', color: 'var(--text-dim)' }}>{t().recent.willReverse(undoText)}</p>}
       {blocked?.log === entries && (
         <p style={{ margin: 0, padding: '10px 20px', fontSize: '13px', color: 'var(--loss)' }}>{blocked.message}</p>
       )}
       {entries.length === 0 ? (
         <p style={{ margin: 0, padding: '4px 20px 20px', fontSize: '14px', color: 'var(--text-dim)' }}>
-          Trades, edits, removals, renames and imports show up here.
+          {t().recent.empty}
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, maxHeight: '320px', overflowY: 'auto' }}>

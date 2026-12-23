@@ -3,6 +3,7 @@ import { CASH_TICKERS, upsertHolding } from './trade';
 import { TICKER, toNumber } from './typedTrades';
 import { isDemoHolding } from '../data/seed';
 import type { Holding } from '../types';
+import { t } from '../i18n';
 
 export const SCREENSHOT_ACK_KEY = 'pg:screenshot-ack';
 
@@ -20,8 +21,8 @@ export function screenshotAccount(name: string, accounts: string[]): string {
 /** What to tell someone about the name typed under "New account", if anything. */
 export function newAccountNote(name: string, accounts: string[]): string | null {
   const account = screenshotAccount(name, accounts);
-  if (!account) return 'Enter a name for the account.';
-  return accounts.includes(account) ? `You already have ${account}. These rows will update it.` : null;
+  if (!account) return t().errors.accountNameNeeded;
+  return accounts.includes(account) ? t().screenshot.alreadyHave(account) : null;
 }
 
 /** A review row. Numbers stay as text so they can be edited. */
@@ -72,11 +73,11 @@ export function checkDrafts(rows: ScreenshotDraft[]): (string | null)[] {
   const tickers = rows.map(r => toHolding(r).ticker);
   return rows.map(row => {
     const { ticker, shares, cost } = toHolding(row);
-    if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return 'Enter a ticker.';
-    if (CASH_TICKERS.includes(ticker)) return 'Cash is not imported. Remove this row.';
-    if (tickers.indexOf(ticker) !== tickers.lastIndexOf(ticker)) return `${ticker} is listed twice. Keep one row with the total.`;
-    if (!positive(shares)) return 'Enter how many shares.';
-    if (cost !== undefined && !positive(cost)) return 'Enter a cost above zero, or leave it empty.';
+    if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return t().errors.enterTicker;
+    if (CASH_TICKERS.includes(ticker)) return t().errors.cashNotImported;
+    if (tickers.indexOf(ticker) !== tickers.lastIndexOf(ticker)) return t().errors.listedTwice(ticker);
+    if (!positive(shares)) return t().errors.enterShares;
+    if (cost !== undefined && !positive(cost)) return t().errors.costAboveZero;
     return null;
   });
 }

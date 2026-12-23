@@ -8,6 +8,7 @@ import { withoutFailed, failedAmong } from '../engine/fetchGate';
 import { NoKeyError } from '../services/marketData';
 import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
 import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
+import { t } from '../i18n';
 
 /** Only individual stocks report earnings; ETFs, funds, crypto and cash are skipped. */
 export function earningsTickers(positions: Position[]): string[] {
@@ -88,7 +89,7 @@ function useEarningsQueue(wanted: string[], finnhubKey: string | null, watch: bo
     if (fatal) setError(fatal);
     else {
       const stillFailed = failedAmong(tickers, failedTickers.current);
-      setError(stillFailed.length ? `Couldn't load: ${stillFailed.join(', ')}. Showing cached data where available.` : null);
+      setError(stillFailed.length ? t().errors.earningsFailed(stillFailed.join(', ')) : null);
     }
 
     inFlight.current = false;

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Modal } from '../ui/Modal';
+import { LanguageSwitch } from './LanguageSwitch';
+import { t } from '../../i18n';
 
 interface Props {
   username: string;
@@ -17,35 +19,37 @@ export function SettingsModal({ username, onUsernameChange, onExport, onClearAll
 
   if (confirming) {
     return (
-      <Modal title="Clear all portfolio data?" onClose={onClose}>
+      <Modal title={t().settings.clearTitle} onClose={onClose}>
         <p style={{ margin: '0 0 20px', fontSize: '14px', color: 'var(--text)' }}>
-          This permanently removes all holdings across all accounts and cached quotes. Your investment profile is kept. This cannot be undone.
+          {t().settings.clearWarning}
         </p>
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-          <button className="btn" autoFocus onClick={() => setConfirming(false)}>Cancel</button>
-          <button className="btn btn-danger" onClick={() => { onClearAll(); onClose(); }}>Clear everything</button>
+          <button className="btn" autoFocus onClick={() => setConfirming(false)}>{t().common.cancel}</button>
+          <button className="btn btn-danger" onClick={() => { onClearAll(); onClose(); }}>{t().settings.clearEverything}</button>
         </div>
       </Modal>
     );
   }
 
   return (
-    <Modal title="Settings" onClose={onClose}>
-      <label htmlFor="portfolio-name" className="field-label">Name shown in the menu</label>
-      <input id="portfolio-name" className="field" defaultValue={username} placeholder="My Portfolio" onChange={e => onUsernameChange(e.target.value)} style={{ marginBottom: '20px' }} />
+    <Modal title={t().settings.title} onClose={onClose}>
+      <LanguageSwitch />
+
+      <label htmlFor="portfolio-name" className="field-label">{t().settings.nameLabel}</label>
+      <input id="portfolio-name" className="field" defaultValue={username} placeholder={t().settings.namePlaceholder} onChange={e => onUsernameChange(e.target.value)} style={{ marginBottom: '20px' }} />
       <div style={ROW}>
         <div style={{ flex: '1 1 200px' }}>
-          <strong>Export data</strong>
-          <p style={NOTE}>All holdings as a plain CSV file.</p>
+          <strong>{t().settings.exportTitle}</strong>
+          <p style={NOTE}>{t().settings.exportNote}</p>
         </div>
-        <button className="btn" onClick={onExport}>Export</button>
+        <button className="btn" onClick={onExport}>{t().common.export}</button>
       </div>
       <div style={{ ...ROW, paddingBottom: 0 }}>
         <div style={{ flex: '1 1 200px' }}>
-          <strong>Clear all data</strong>
-          <p style={NOTE}>Removes every holding. You are asked to confirm first.</p>
+          <strong>{t().settings.clearData}</strong>
+          <p style={NOTE}>{t().settings.clearNote}</p>
         </div>
-        <button className="btn" style={{ color: 'var(--loss)' }} onClick={() => setConfirming(true)}>Clear all data</button>
+        <button className="btn" style={{ color: 'var(--loss)' }} onClick={() => setConfirming(true)}>{t().settings.clearData}</button>
       </div>
     </Modal>
   );

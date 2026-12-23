@@ -1,11 +1,12 @@
 import { getIdToken } from './cloudVault';
 import { FINNHUB_ENDPOINTS, finnhubSearch, type FinnhubEndpoint } from '../../api/_finnhubRequest';
+import { t } from '../i18n';
 
 const DIRECT_BASE = 'https://finnhub.io/api/v1';
 
 /** Thrown when the site has no Finnhub key and the user has not added their own. */
 export class NoKeyError extends Error {
-  constructor(message = 'Add a Finnhub API key to load market data.') {
+  constructor(message = t().errors.noKey) {
     super(message);
   }
 }
@@ -13,7 +14,7 @@ export class NoKeyError extends Error {
 /** The site serves live prices to signed-in members only (demo tickers excepted). */
 export class SignInRequiredError extends NoKeyError {
   constructor() {
-    super('Sign in for live prices.');
+    super(t().errors.signInForPrices);
   }
 }
 
@@ -71,7 +72,7 @@ const isJson = (res: Response) => res.headers.get('content-type')?.includes('app
  */
 async function siteKeyMissing(res: Response): Promise<boolean> {
   if (!isJson(res)) {
-    if (siteKey === 'yes') throw new Error(`Market data request failed (${res.status}, not JSON)`);
+    if (siteKey === 'yes') throw new Error(t().errors.requestFailed(res.status));
     return true;
   }
   if (res.status !== 503) return false;

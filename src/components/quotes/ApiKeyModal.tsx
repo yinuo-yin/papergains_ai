@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal } from '../ui/Modal';
+import { t } from '../../i18n';
 
 interface Props {
   currentKey: string | null;
@@ -17,24 +18,23 @@ export function ApiKeyModal({ currentKey, onSave, onClose }: Props) {
   }
 
   return (
-    <Modal title="Finnhub API key" maxWidth={460} onClose={onClose}>
+    <Modal title={t().apiKey.title} maxWidth={460} onClose={onClose}>
         <p style={{ margin: '0 0 20px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.6 }}>
-          This copy of the site has no data key of its own. Finnhub's free tier gives real-time US stock quotes and earnings, no credit card required.
-          Sign up at{' '}
+          {t().apiKey.intro}{' '}
           <a href="https://finnhub.io/dashboard" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
             finnhub.io/dashboard ↗
           </a>
-          {' '}and copy your API key from the top of the page.
+          {' '}{t().apiKey.introAfter}
         </p>
 
         {/* Key stored only in your browser note */}
         <div style={{ marginBottom: '20px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-dim)' }}>
-          Your key is stored only in your browser. It is sent only to Finnhub, along with ticker symbols.
+          {t().apiKey.stored}
         </div>
 
         {/* Input */}
         <label htmlFor="api-key" className="field-label">
-          API key
+          {t().apiKey.label}
         </label>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
           <input
@@ -51,20 +51,20 @@ export function ApiKeyModal({ currentKey, onSave, onClose }: Props) {
             onClick={() => setShow(v => !v)}
             className="btn btn-sm"
           >
-            {show ? 'Hide' : 'Show'}
+            {show ? t().apiKey.hide : t().apiKey.show}
           </button>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <button onClick={onClose} className="btn">
-            Cancel
+            {t().common.cancel}
           </button>
           <button
             onClick={handleSave}
             disabled={!input.trim()}
             className="btn btn-primary"
           >
-            Save key
+            {t().apiKey.save}
           </button>
         </div>
     </Modal>

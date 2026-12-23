@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { SignalConfig, DrawdownTier } from '../../types';
 import { Tooltip } from '../ui/Tooltip';
+import { t } from '../../i18n';
 
 interface Props {
   config: SignalConfig;
@@ -41,12 +42,12 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
   function save() { onUpdate(draft); }
 
   function updateTier(idx: number, patch: Partial<DrawdownTier>) {
-    const tiers = draft.drawdownTiers.map((t, i) => i === idx ? { ...t, ...patch } : t);
+    const tiers = draft.drawdownTiers.map((tier, i) => i === idx ? { ...tier, ...patch } : tier);
     setDraft({ ...draft, drawdownTiers: tiers });
   }
 
   function addTier() {
-    const deepest = Math.min(...draft.drawdownTiers.map(t => t.threshold), -0.30);
+    const deepest = Math.min(...draft.drawdownTiers.map(tier => tier.threshold), -0.30);
     setDraft({
       ...draft,
       drawdownTiers: [...draft.drawdownTiers, { label: 'new', threshold: deepest - 0.05, color: '#94A3B8' }],
@@ -61,7 +62,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
         <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '10px' }}>
-          Drawdown tiers
+          {t().signalConfig.tiers}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           {draft.drawdownTiers.map((tier, i) => (
@@ -69,11 +70,11 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
               <input
                 value={tier.label}
                 onChange={e => updateTier(i, { label: e.target.value })}
-                placeholder="label"
+                placeholder={t().signalConfig.label}
                 className="field" style={{ width: '124px', minHeight: '36px', padding: '4px 8px' }}
               />
               <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--text-dim)' }}>
-                threshold %
+                {t().signalConfig.threshold}
                 <input
                   type="number"
                   value={+(tier.threshold * 100).toFixed(1)}
@@ -84,7 +85,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
                 />
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--text-dim)' }}>
-                color
+                {t().signalConfig.color}
                 <input
                   type="color"
                   value={tier.color}
@@ -95,7 +96,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
               <button
                 onClick={() => removeTier(i)}
                 className="icon-btn"
-                aria-label={`Remove tier ${tier.label}`}
+                aria-label={t().signalConfig.removeTier(tier.label)}
               >×</button>
             </div>
           ))}
@@ -104,7 +105,7 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
             className="btn btn-sm"
             style={{ alignSelf: 'flex-start', marginTop: '4px' }}
           >
-            + Add tier
+            {t().signalConfig.addTier}
           </button>
         </div>
       </div>
@@ -112,35 +113,35 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
       <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
         <div>
           <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '10px' }}>
-            Don't-chase
+            {t().signalConfig.dontChase}
           </div>
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-            <NumField label="Chase proximity %" value={draft.chaseProximity} pct step={0.5}
+            <NumField label={t().signalConfig.chaseProximity} value={draft.chaseProximity} pct step={0.5}
               onChange={v => setDraft({ ...draft, chaseProximity: v })}
-              hint="Flag 'near high' if within this % of the local high. Default 5%." />
-            <NumField label="Earnings window (days)" value={draft.earningsWindowDays} step={1} min={1}
+              hint={t().signalConfig.chaseHint} />
+            <NumField label={t().signalConfig.earningsWindow} value={draft.earningsWindowDays} step={1} min={1}
               onChange={v => setDraft({ ...draft, earningsWindowDays: Math.round(v) })}
-              hint="Flag 'high into earnings' if earnings are within this many days." />
+              hint={t().signalConfig.earningsWindowHint} />
           </div>
         </div>
 
         <div>
           <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '10px' }}>
-            Reference high
+            {t().signalConfig.referenceHigh}
           </div>
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-            <NumField label="Lookback (days)" value={draft.refLookbackDays} step={1} min={20}
+            <NumField label={t().signalConfig.lookback} value={draft.refLookbackDays} step={1} min={20}
               onChange={v => setDraft({ ...draft, refLookbackDays: Math.round(v) })}
-              hint="Rolling window for the local high. Default 126 ≈ 6 months." />
-            <NumField label="Exclude recent (days)" value={draft.refExcludeRecentDays} step={1} min={0}
+              hint={t().signalConfig.lookbackHint} />
+            <NumField label={t().signalConfig.exclude} value={draft.refExcludeRecentDays} step={1} min={0}
               onChange={v => setDraft({ ...draft, refExcludeRecentDays: Math.round(v) })}
-              hint="Exclude the last N days so a fresh spike can't become its own baseline." />
-            <NumField label="Spike guard mult" value={draft.spikeGuardMult} step={0.05} min={1}
+              hint={t().signalConfig.excludeHint} />
+            <NumField label={t().signalConfig.spikeMult} value={draft.spikeGuardMult} step={0.05} min={1}
               onChange={v => setDraft({ ...draft, spikeGuardMult: v })}
-              hint="If the local high is more than this multiple above its 50-day SMA, it's flagged as inflated." />
-            <NumField label="Spike guard SMA (days)" value={draft.spikeGuardSmaDays} step={1} min={10}
+              hint={t().signalConfig.spikeMultHint} />
+            <NumField label={t().signalConfig.spikeSma} value={draft.spikeGuardSmaDays} step={1} min={10}
               onChange={v => setDraft({ ...draft, spikeGuardSmaDays: Math.round(v) })}
-              hint="Number of days for the SMA used in the spike guard." />
+              hint={t().signalConfig.spikeSmaHint} />
           </div>
         </div>
       </div>
@@ -150,13 +151,13 @@ export function SignalConfigPanel({ config, onUpdate }: Props) {
           onClick={save}
           className="btn btn-primary"
         >
-          Apply
+          {t().signalConfig.apply}
         </button>
         <button
           onClick={() => setDraft(config)}
           className="btn btn-sm"
         >
-          Reset
+          {t().signalConfig.reset}
         </button>
       </div>
     </div>

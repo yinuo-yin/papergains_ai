@@ -3,6 +3,7 @@ import type { WatchData, WatchItem } from '../types';
 import { watchingTickers, watchNeedingData } from '../engine/watch';
 import { fetchWatchData } from '../services/watchData';
 import { loadWatchData, saveWatchData } from '../storage/watchDataStorage';
+import { t } from '../i18n';
 
 /**
  * Price, day change and 52-week range for watched tickers you do not hold. Loads on open (missing or
@@ -35,10 +36,10 @@ export function useWatchData(
       saveWatchData(merged);
       setData(merged);
       setSignInTickers(res.signInTickers);
-      if (res.rateLimited) setError('Finnhub is busy, try again in a minute.');
-      else if (res.failed.length) setError(`Couldn't load watch prices for: ${res.failed.join(', ')}`);
+      if (res.rateLimited) setError(t().errors.finnhubBusy);
+      else if (res.failed.length) setError(t().errors.watchFailedFor(res.failed.join(', ')));
     } catch {
-      setError('Watch prices failed to load. Check your connection and try again.');
+      setError(t().errors.watchFailed);
     } finally {
       inFlight.current = false;
       setProgress(null);

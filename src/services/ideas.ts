@@ -1,22 +1,12 @@
 import { authHeaders } from './marketData';
 import { hasIdeasConsent, loadIdeas, saveIdeas } from '../storage/ideasStorage';
 import type { Idea, IdeaRequest } from '../../api/_ideas';
-
-const MESSAGES: Record<string, string> = {
-  'sign-in-required': 'Please sign in again to get ideas.',
-  'members-only': 'Ideas are for invited members.',
-  'bad-request': "Your portfolio couldn't be sent for ideas.",
-  'too-long': 'There is too much to send. Try again without your profile text.',
-  'rate-limited': 'The service is busy. Please try again in a minute.',
-  'daily-limit': "You've had today's 5 sets of ideas. Please try again tomorrow.",
-  unreadable: 'No usable ideas came back. Please try again.',
-  'budget-used': "This month's AI budget is used up. It's back once the owner adds credit.",
-  unavailable: 'Ideas are unavailable right now. Please try again later.',
-};
+import { t } from '../i18n';
 
 function message(code = 'unavailable', reason?: string): string {
-  const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
-  return (MESSAGES[code] ?? MESSAGES.unavailable) + detail;
+  const messages: Record<string, string> = t().ideas.errors;
+  const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
+  return (messages[code] ?? messages.unavailable) + detail;
 }
 
 async function request(body: IdeaRequest): Promise<{ ideas: Idea[] } | { error: string }> {

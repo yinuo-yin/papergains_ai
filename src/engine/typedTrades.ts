@@ -3,6 +3,7 @@ import { isTradeDate } from './activity';
 import { localISODate } from './earnings';
 import { applyTrades, type Trade } from './trade';
 import type { Holding } from '../types';
+import { locale, t } from '../i18n';
 
 /** A review row. Numbers stay as text so they can be edited. */
 export interface TradeDraft {
@@ -109,14 +110,14 @@ export function toTrade({ side, ticker, shares, price, account, date }: TradeDra
 
 function checkRow(row: TradeDraft, holdings: Holding[], today: string): string | null {
   const { ticker, account, deltaShares, price } = toTrade(row);
-  if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return 'Enter a ticker.';
-  if (!(Math.abs(deltaShares) > 0 && Number.isFinite(deltaShares))) return 'Enter how many shares.';
-  if (row.price.trim() && !(price > 0 && Number.isFinite(price))) return 'Enter a price above zero, or leave it empty.';
-  if (!account) return 'Pick an account.';
-  if (!isTradeDate(row.date, today)) return 'Pick a trade date from 1970 to today.';
+  if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return t().errors.enterTicker;
+  if (!(Math.abs(deltaShares) > 0 && Number.isFinite(deltaShares))) return t().errors.enterShares;
+  if (row.price.trim() && !(price > 0 && Number.isFinite(price))) return t().errors.priceAboveZero;
+  if (!account) return t().errors.pickAccount;
+  if (!isTradeDate(row.date, today)) return t().errors.pickTradeDate;
   const held = holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0;
   if (-deltaShares > held) {
-    return held === 0 ? `You don't hold ${ticker} in ${account}.` : `You only hold ${held.toLocaleString()} shares of ${ticker} in ${account}.`;
+    return held === 0 ? t().errors.notHeld(ticker, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), ticker, account);
   }
   return null;
 }

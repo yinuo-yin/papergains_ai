@@ -1,10 +1,11 @@
 import type { ProfileAnswers } from '../../types';
 import { PICK_GROUPS, type PickGroup } from '../../data/profileChoices';
 import { isPicked, togglePick } from '../../engine/picks';
+import { locale, t } from '../../i18n';
 
 function fmtDate(ts: number): string | null {
   if (!ts) return null;
-  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(ts).toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
 }
 
 export interface ProfileSectionProps {
@@ -37,39 +38,39 @@ export function ProfileSection({ title, answers, showStyle = false, picks = fals
     <div style={{ marginBottom: '16px', padding: '16px', background: 'var(--bg-elevated)', borderRadius: '8px', border: '1px solid var(--border-faint)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
         <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>{title}</span>
-        {updated && <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>updated {updated}</span>}
+        {updated && <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>{t().profile.updated(updated)}</span>}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div>
-          <label className="field-label">Goal &amp; time horizon</label>
+          <label className="field-label">{t().profile.boxes.goal}</label>
           {choices('goal')}
-          <textarea rows={2} value={answers.goal} placeholder="e.g. Long-term wealth building, 10+ year horizon"
+          <textarea rows={2} value={answers.goal} placeholder={t().profile.examples.goal}
             className="field"
             onChange={e => onChange({ goal: e.target.value })}
           />
         </div>
         {showStyle && (
           <div>
-            <label className="field-label">Investing style &amp; risk tolerance</label>
+            <label className="field-label">{t().profile.boxes.style}</label>
             {choices('style')}
-            <textarea rows={2} value={answers.style} placeholder="e.g. Moderate — comfortable with volatility on individual stocks, want some stability via ETFs"
+            <textarea rows={2} value={answers.style} placeholder={t().profile.examples.style}
               className="field"
               onChange={e => onChange({ style: e.target.value })}
             />
           </div>
         )}
         <div>
-          <label className="field-label">Rules &amp; limits</label>
+          <label className="field-label">{t().profile.boxes.rules}</label>
           {choices('rules')}
-          <textarea rows={2} value={answers.rules} placeholder="e.g. No leverage, keep single positions under 10%, no selling within 30 days"
+          <textarea rows={2} value={answers.rules} placeholder={t().profile.examples.rules}
             className="field"
             onChange={e => onChange({ rules: e.target.value })}
           />
         </div>
         <div>
-          <label className="field-label">Anything else (optional)</label>
-          <textarea rows={1} value={answers.other} placeholder="e.g. Currently overweight tech intentionally — open to trimming if concentration exceeds 65%"
+          <label className="field-label">{t().profile.otherOptional}</label>
+          <textarea rows={1} value={answers.other} placeholder={t().profile.examples.other}
             className="field" style={{ minHeight: '36px' }}
             onChange={e => onChange({ other: e.target.value })}
           />

@@ -1,8 +1,8 @@
 import { Fragment, useMemo, useState } from 'react';
 import type { HoldingBucket, Position, TickerEarnings } from '../../types';
 import {
-  localISODate, daysBetween, formatHour, formatEps, formatRevenue, formatPct,
-  beatRecord, consensusScore, consensusLabel, surprisePct,
+  localISODate, daysBetween, formatEps, formatPct,
+  beatRecord, consensusScore, consensusRating, surprisePct,
 } from '../../engine/earnings';
 import { earningsVerdict, SURPRISE_NOTE } from '../../engine/verdict';
 import { CompanySnapshot } from './CompanySnapshot';
@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon';
 import { Tooltip } from '../ui/Tooltip';
 import { Section } from '../ui/Section';
 import { decisionFor } from '../watchlist/decisions';
+import { locale, localRevenue, t } from '../../i18n';
 
 /** Watched tickers (not held): their own earnings queue, shown in a separate section. */
 export interface WatchEarningsView {
@@ -42,15 +43,15 @@ interface Props {
 }
 
 function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 function timeAgo(ms: number): string {
   const mins = Math.round((Date.now() - ms) / 60000);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return t().earnings.minutesAgo(mins);
   const hrs = Math.round(mins / 60);
-  if (hrs < 48) return `${hrs}h ago`;
-  return `${Math.round(hrs / 24)}d ago`;
+  if (hrs < 48) return t().earnings.hoursAgo(hrs);
+  return t().earnings.daysAgo(Math.round(hrs / 24));
 }
 
 export function EarningsPanel({
@@ -64,8 +65,8 @@ export function EarningsPanel({
   }, [positions]);
 
   const today = localISODate();
-  const daysTo = (t: string) => (entries[t]?.next ? daysBetween(today, entries[t].next!.date) : null);
-  const soonCount = tickers.filter(t => daysTo(t) != null && daysTo(t)! <= earningsWindowDays).length;
+  const daysTo = (s: string) => (entries[s]?.next ? daysBetween(today, entries[s].next!.date) : null);
+  const soonCount = tickers.filter(s => daysTo(s) != null && daysTo(s)! <= earningsWindowDays).length;
   const hasAnyData = Object.keys(entries).length > 0;
 
   return (
@@ -73,20 +74,20 @@ export function EarningsPanel({
     <Section
       id="earnings"
       meta={<>
-        {tickers.length} stocks
-        {soonCount > 0 && <span style={{ color: 'var(--warn)', fontWeight: 600 }}> · {soonCount} reporting within {earningsWindowDays}d</span>}
+        {t().earnings.stocks(tickers.length)}
+        {soonCount > 0 && <span style={{ color: 'var(--warn)', fontWeight: 600 }}> · {t().earnings.reportingSoon(soonCount, earningsWindowDays)}</span>}
       </>}
       actions={<>
         <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
-          {progress ? `Loading ${progress.done}/${progress.total}…` : lastUpdated ? `Updated ${timeAgo(lastUpdated)}` : ''}
+          {progress ? t().earnings.progress(progress.done, progress.total) : lastUpdated ? t().earnings.updated(timeAgo(lastUpdated)) : ''}
         </span>
         <button
           onClick={e => onRefresh(e.shiftKey)}
           disabled={loading || !hasApiKey}
-          title={hasApiKey ? 'Fetch anything out of date (Shift-click to re-fetch everything)' : 'Add a Finnhub key first'}
+          title={hasApiKey ? t().earnings.refreshTitle : t().earnings.needKey}
           className="btn btn-sm"
         >
-          <Icon name="refresh" size={14} />Refresh
+          <Icon name="refresh" size={14} />{t().common.refresh}
         </button>
       </>}
     >
@@ -97,18 +98,18 @@ export function EarningsPanel({
             onClick={onRetry}
             className="btn btn-sm" style={{ marginLeft: '10px' }}
           >
-            Retry
+            {t().common.retry}
           </button>
         </div>
       )}
 
       {tickers.length === 0 ? (
         <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
-          No individual stocks in this view. ETFs, funds and cash don't report earnings.
+          {t().earnings.noStocks}
         </p>
       ) : !hasAnyData && !loading ? (
         <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
-          {hasApiKey ? 'No earnings data yet. Use Refresh to load dates, consensus and EPS history.' : 'Add your Finnhub API key (Add quotes key in the header) to load earnings data.'}
+          {hasApiKey ? t().earnings.noData : t().earnings.needKeyToLoad}
         </p>
       ) : (
         <EarningsTable
@@ -123,7 +124,7 @@ export function EarningsPanel({
       )}
 
       <p style={{ padding: '12px 20px', margin: 0, fontSize: '12px', color: 'var(--text-dim)', borderTop: '1px solid var(--border-faint)' }}>
-        Source: Finnhub free tier. Consensus is for the upcoming quarter only; EPS history covers the last 4 quarters. Dates refresh daily, history and ratings weekly.
+        {t().earnings.source}
       </p>
     </Section>
     {watch.tickers.length > 0 && <WatchingSection watch={watch} buckets={buckets} earningsWindowDays={earningsWindowDays} finnhubKey={finnhubKey} />}
@@ -136,8 +137,8 @@ function WatchingSection({ watch, buckets, earningsWindowDays, finnhubKey }: { w
   return (
     <Section
       id="earnings-watching"
-      meta={`${watch.tickers.length} ${watch.tickers.length === 1 ? 'ticker' : 'tickers'} · not part of your portfolio`}
-      actions={watch.progress && <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Loading {watch.progress.done}/{watch.progress.total}…</span>}
+      meta={t().earnings.watchingMeta(watch.tickers.length)}
+      actions={watch.progress && <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{t().earnings.progress(watch.progress.done, watch.progress.total)}</span>}
     >
       {watch.error && (
         <div style={{ padding: '10px 20px', fontSize: '13px', color: 'var(--loss)', background: 'var(--loss-dim)', borderBottom: '1px solid var(--border)' }}>
@@ -146,7 +147,7 @@ function WatchingSection({ watch, buckets, earningsWindowDays, finnhubKey }: { w
             onClick={watch.onRetry}
             className="btn btn-sm" style={{ marginLeft: '10px' }}
           >
-            Retry
+            {t().common.retry}
           </button>
         </div>
       )}
@@ -161,7 +162,7 @@ function WatchingSection({ watch, buckets, earningsWindowDays, finnhubKey }: { w
         />
       ) : (
         <p style={{ padding: '12px 20px 20px', margin: 0, fontSize: '14px', color: 'var(--text-dim)' }}>
-          {watch.loading ? 'Loading earnings dates for your watched tickers…' : 'No earnings data yet for your watched tickers.'}
+          {watch.loading ? t().earnings.watchLoading : t().earnings.watchNoData}
         </p>
       )}
     </Section>
@@ -184,7 +185,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
 
   const rows = useMemo(() => {
     return tickers
-      .map(t => ({ ticker: t, e: entries[t], days: entries[t]?.next ? daysBetween(today, entries[t].next!.date) : null }))
+      .map(s => ({ ticker: s, e: entries[s], days: entries[s]?.next ? daysBetween(today, entries[s].next!.date) : null }))
       .sort((a, b) => {
         if (a.days == null && b.days == null) return a.ticker.localeCompare(b.ticker);
         if (a.days == null) return 1;
@@ -198,16 +199,16 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
       <table className="data-table stack-table">
         <thead>
           <tr>
-            <th className="left">Ticker</th>
-            {weightOf && <th>Weight</th>}
-            <th className="left">Next report</th>
-            <th>In</th>
-            <th>EPS est.</th>
-            <th>Revenue est.</th>
-            <th>Last 4 qtrs</th>
-            <th className="left">Latest result</th>
-            <th>Analysts</th>
-            <th><span className="sr-only">Details</span></th>
+            <th className="left">{t().earnings.ticker}</th>
+            {weightOf && <th>{t().earnings.weight}</th>}
+            <th className="left">{t().earnings.nextReport}</th>
+            <th>{t().earnings.in}</th>
+            <th>{t().earnings.epsEst}</th>
+            <th>{t().earnings.revenueEst}</th>
+            <th>{t().earnings.lastFour}</th>
+            <th className="left">{t().earnings.latest}</th>
+            <th>{t().earnings.analysts}</th>
+            <th><span className="sr-only">{t().earnings.details}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -234,43 +235,43 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
                     )}
                     {nameOf(ticker) && <div style={{ fontSize: '12.5px', color: 'var(--text-dim)', marginTop: 2 }}>{nameOf(ticker)}</div>}
                   </td>
-                  {weightOf && <td data-label="Weight">{pos ? `${pos.weightPct.toFixed(1)}%` : '—'}</td>}
-                  <td data-label="Next report" className="left" style={{ whiteSpace: 'nowrap' }}>
+                  {weightOf && <td data-label={t().earnings.weight}>{pos ? `${pos.weightPct.toFixed(1)}%` : '—'}</td>}
+                  <td data-label={t().earnings.nextReport} className="left" style={{ whiteSpace: 'nowrap' }}>
                     {e?.next ? (
                       <>
                         <span style={{ color: 'var(--text-bright)' }}>{formatDate(e.next.date)}</span>
-                        <span style={{ color: 'var(--text-dim)', fontSize: '12.5px' }}> · {formatHour(e.next.hour)}</span>
+                        <span style={{ color: 'var(--text-dim)', fontSize: '12.5px' }}> · {t().earnings.hour[e.next.hour ?? 'tba']}</span>
                       </>
                     ) : (
-                      <span style={{ color: 'var(--text-dim)' }}>{e ? 'Not scheduled yet' : '—'}</span>
+                      <span style={{ color: 'var(--text-dim)' }}>{e ? t().earnings.notScheduled : '—'}</span>
                     )}
                   </td>
-                  <td data-label="In">
+                  <td data-label={t().earnings.in}>
                     {days == null ? '—' : (
                       <span style={soon ? { color: 'var(--warn)', fontWeight: 500 } : undefined}>
-                        {days === 0 ? 'today' : `${days}d`}
+                        {days === 0 ? t().earnings.todayLower : t().earnings.days(days)}
                       </span>
                     )}
                   </td>
-                  <td data-label="EPS est.">{formatEps(e?.next?.epsEstimate ?? null)}</td>
-                  <td data-label="Revenue est.">{formatRevenue(e?.next?.revenueEstimate ?? null)}</td>
-                  <td data-label="Last 4 qtrs">
+                  <td data-label={t().earnings.epsEst}>{formatEps(e?.next?.epsEstimate ?? null)}</td>
+                  <td data-label={t().earnings.revenueEst}>{localRevenue(e?.next?.revenueEstimate ?? null)}</td>
+                  <td data-label={t().earnings.lastFour}>
                     {e && e.history.length > 0 ? <BeatDots history={e.history} /> : <span style={{ color: 'var(--text-dim)' }}>—</span>}
                     {rec && rec.total > 0 && (
-                      <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: 2 }}>{rec.beats}/{rec.total} beats</div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: 2 }}>{t().earnings.beats(rec.beats, rec.total)}</div>
                     )}
                   </td>
-                  <td data-label="Latest result" className="left">{verdict?.short ?? <span style={{ color: 'var(--text-dim)' }}>—</span>}</td>
-                  <td data-label="Analysts" style={{ whiteSpace: 'nowrap' }}>
+                  <td data-label={t().earnings.latest} className="left">{verdict?.short ?? <span style={{ color: 'var(--text-dim)' }}>—</span>}</td>
+                  <td data-label={t().earnings.analysts} style={{ whiteSpace: 'nowrap' }}>
                     {score != null ? (
                       <>
-                        <span style={{ color: 'var(--text-bright)' }}>{consensusLabel(score)}</span>
+                        <span style={{ color: 'var(--text-bright)' }}>{t().earnings.ratings[consensusRating(score)]}</span>
                         <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}> {score.toFixed(1)}</span>
                       </>
                     ) : <span style={{ color: 'var(--text-dim)' }}>—</span>}
                   </td>
                   <td className="toggle">
-                    <button className="icon-btn" aria-expanded={isOpen} aria-label={`Details for ${ticker}`} onClick={ev => { ev.stopPropagation(); setExpanded(isOpen ? null : ticker); }}>
+                    <button className="icon-btn" aria-expanded={isOpen} aria-label={t().earnings.detailsFor(ticker)} onClick={ev => { ev.stopPropagation(); setExpanded(isOpen ? null : ticker); }}>
                       <Icon name="down" size={16} style={{ transform: isOpen ? undefined : 'rotate(-90deg)' }} />
                     </button>
                   </td>
@@ -298,7 +299,7 @@ function EarningsTable({ tickers, entries, nameOf, weightOf, buckets, earningsWi
 function BeatDots({ history }: { history: TickerEarnings['history'] }) {
   const quarters = history.slice(-4);
   return (
-    <Tooltip text={quarters.map(q => `Q${q.quarter} ${q.year}: ${formatEps(q.actual)} vs ${formatEps(q.estimate)} (${formatPct(q.surprisePct)})`).join('\n')}>
+    <Tooltip text={quarters.map(q => t().earnings.dot(q.quarter, q.year, formatEps(q.actual), formatEps(q.estimate), formatPct(q.surprisePct))).join('\n')}>
       <span style={{ display: 'inline-flex', gap: 3 }}>
         {quarters.map(q => {
           const s = q.surprisePct;
@@ -318,35 +319,35 @@ export function TickerDetail({ e }: { e: TickerEarnings }) {
     <>
     {verdict && (
       <div style={{ marginBottom: '18px', whiteSpace: 'normal' }}>
-        <SectionLabel>Latest quarter</SectionLabel>
+        <SectionLabel>{t().earnings.latestQuarter}</SectionLabel>
         <p style={{ margin: 0 }}>{verdict.detail}</p>
         <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-dim)' }}>{SURPRISE_NOTE}</p>
       </div>
     )}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(260px, 100%), 1fr))', gap: '28px' }}>
       <div>
-        <SectionLabel>EPS: reported vs consensus</SectionLabel>
+        <SectionLabel>{t().earnings.epsVsConsensus}</SectionLabel>
         <EpsHistoryChart history={e.history.slice(-4)} />
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
         <div>
-          <SectionLabel>Analyst ratings</SectionLabel>
+          <SectionLabel>{t().earnings.analystRatings}</SectionLabel>
           <AnalystMix trends={e.analyst} />
         </div>
         {last && last.epsActual != null && (
           <div>
-            <SectionLabel>Last report · {formatDate(last.date)}</SectionLabel>
+            <SectionLabel>{t().earnings.lastReport(formatDate(last.date))}</SectionLabel>
             <table style={{ fontSize: '13px', borderCollapse: 'collapse' }}>
               <tbody>
-                <ResultRow label="EPS" actual={formatEps(last.epsActual)} est={formatEps(last.epsEstimate)} pct={surprisePct(last.epsActual, last.epsEstimate)} />
-                <ResultRow label="Revenue" actual={formatRevenue(last.revenueActual)} est={formatRevenue(last.revenueEstimate)} pct={surprisePct(last.revenueActual, last.revenueEstimate)} />
+                <ResultRow label={t().earnings.eps} actual={formatEps(last.epsActual)} est={formatEps(last.epsEstimate)} pct={surprisePct(last.epsActual, last.epsEstimate)} />
+                <ResultRow label={t().earnings.revenue} actual={localRevenue(last.revenueActual)} est={localRevenue(last.revenueEstimate)} pct={surprisePct(last.revenueActual, last.revenueEstimate)} />
               </tbody>
             </table>
           </div>
         )}
         {!hasRevenue && (
           <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-dim)', whiteSpace: 'normal' }}>
-            Revenue against estimates: not available on the free data plan, except for about 10 days after a report.
+            {t().earnings.noRevenue}
           </p>
         )}
       </div>
@@ -360,7 +361,7 @@ function ResultRow({ label, actual, est, pct }: { label: string; actual: string;
     <tr>
       <td style={{ padding: '2px 12px 2px 0', color: 'var(--text-dim)' }}>{label}</td>
       <td style={{ padding: '2px 8px', fontSize: '13px' }}>{actual}</td>
-      <td style={{ padding: '2px 8px', color: 'var(--text-dim)' }}>vs {est}</td>
+      <td style={{ padding: '2px 8px', color: 'var(--text-dim)' }}>{t().earnings.vs(est)}</td>
       <td style={{ padding: '2px 0', fontSize: '13px', color: pct == null ? 'var(--text-dim)' : pct >= 0 ? 'var(--gain)' : 'var(--loss)' }}>{formatPct(pct)}</td>
     </tr>
   );

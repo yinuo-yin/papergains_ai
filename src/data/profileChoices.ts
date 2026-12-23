@@ -46,12 +46,3 @@ export const PICK_GROUPS: PickGroup[] = [
     { label: 'No borrowing to invest', text: 'No borrowing money to invest.' },
   ] },
 ];
-
-export const DRAFT_QUESTIONS = [
-  { key: 'purpose', label: 'What is the money for, and when will you need it?' },
-  { key: 'drop', label: 'How would you feel if it fell 20%?' },
-  { key: 'avoid', label: 'Is there anything you want to avoid?' },
-  { key: 'experience', label: 'How much have you invested before?' },
-] as const;
-
-export const DRAFT_NOTICE = "Only the answers you type here go to Anthropic's Claude to write a draft. Nothing about your holdings, amounts, accounts or who you are. Leave out names, account numbers and dollar amounts.";

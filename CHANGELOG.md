@@ -18,10 +18,12 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Added
 - Phone layout: a bottom bar (Portfolio, Earnings, Analytics, More), with accounts, profile, sync and settings under More.
 - On screens narrower than 1024px, holdings and earnings rows show as cards. Holdings can be sorted, and a tap opens the details and actions.
+- Simplified Chinese screens, including privacy notices and errors. The app starts in Chinese when the browser is set to Chinese; switch in Settings or on the first screen. The choice stays on this device.
 
 ### Changed
 - On a phone, cash, refresh, customize and sync sit under one Options button. Desktop looks the same.
 - Buttons, links and boxes are easier to tap, windows stay clear of the iPhone keyboard and screen edges, and explanations that needed hovering also open on tap.
+- The invite message no longer says the app works best on a computer.
 
 ## [4.5.0] - 2026-12-23
 

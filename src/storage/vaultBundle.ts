@@ -1,3 +1,4 @@
+import { LANGUAGE_KEY, t } from '../i18n';
 /**
  * The vault bundle: the localStorage keys worth keeping, gathered into one
  * object that gets encrypted (see src/crypto/vault.ts).
@@ -45,6 +46,7 @@ export const DEVICE_KEYS = [
   'pg:profile-draft-ack',  // consent to send typed answers to the AI for a profile draft
   'pg:layout',             // open, collapsed and hidden sections
   'pg:profile-reminder',   // how often "Not now" was pressed on the profile reminder
+  LANGUAGE_KEY,            // chosen language
 ] as const;
 
 export interface VaultBundle {
@@ -94,7 +96,7 @@ export function comparableForm(serialized: string): string {
 export function parseBundle(json: string): VaultBundle {
   const obj = JSON.parse(json) as { schema?: unknown; items?: unknown };
   if (obj?.schema !== BUNDLE_SCHEMA || typeof obj.items !== 'object' || obj.items === null) {
-    throw new Error('Unsupported vault contents.');
+    throw new Error(t().vault.errors.unsupportedContents);
   }
   const items: VaultBundle['items'] = {};
   const raw = obj.items as Record<string, unknown>;

@@ -10,6 +10,7 @@ import { fetchIdeas, pendingIdeas } from '../../services/ideas';
 import { giveIdeasConsent, hasIdeasConsent, loadIdeas, loadIdeasProfile, saveIdeasProfile } from '../../storage/ideasStorage';
 import { useVaultController } from '../../vault/VaultContext';
 import { IdeaCard } from './IdeaCard';
+import { locale, sectorName, t, usd } from '../../i18n';
 
 interface Props {
   holdings: Holding[];
@@ -27,8 +28,7 @@ interface Props {
 }
 
 const pct = (v: number) => `${v.toFixed(1)}%`;
-const dollars = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-const sectorLabel = (s: string) => (s === 'best' ? 'Best fit for me' : s === 'funds' ? 'Broad funds' : s);
+const sectorLabel = (s: string) => (s === 'best' ? t().ideas.bestFit : s === 'funds' ? t().ideas.funds : sectorName(s));
 const DIM: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--text-dim)' };
 const CARD: React.CSSProperties = { padding: '16px 20px' };
 const H2: React.CSSProperties = { margin: '0 0 8px', fontSize: '16px' };
@@ -65,32 +65,27 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
   }, [due, inFlight]);
 
   const profileChoice = isProfileBlank(profile, accounts) ? (
-    <button className="link-btn" onClick={onEditProfile}>Add your investment profile</button>
+    <button className="link-btn" onClick={onEditProfile}>{t().ideas.addProfile}</button>
   ) : (
     <label style={{ display: 'inline-flex', gap: '8px', alignItems: 'center', fontSize: '13px' }}>
       <input type="checkbox" checked={useProfileText} onChange={e => { setUseProfileText(e.target.checked); saveIdeasProfile(e.target.checked); }} />
-      Also use my profile text
-      <span style={{ color: 'var(--text-dim)' }}>Sent as you wrote it.</span>
+      {t().ideas.useProfile}
+      <span style={{ color: 'var(--text-dim)' }}>{t().common.sentAsWritten}</span>
     </label>
   );
 
   function locked() {
-    if (demo) return <p>This is the demo, so no ideas are asked for and nothing is sent. Clear the demo and add your own holdings to get ideas.</p>;
+    if (demo) return <p>{t().ideas.demo}</p>;
     if (access !== 'member') {
-      const text = {
-        'sign-in': 'Sign in as an invited member to get ideas.',
-        invite: 'Ideas are for invited members. Ask the owner for an invitation.',
-        unlock: 'Finish unlocking your vault to get ideas.',
-        off: "Ideas aren't set up on this copy of the app (sign-in is not configured).",
-      }[access];
+      const text = t().ideas.locked[access];
       return (
         <>
           <p>{text}</p>
-          {access === 'sign-in' && <button className="btn btn-primary" onClick={() => { void vault.signIn(); }}>Sign in</button>}
+          {access === 'sign-in' && <button className="btn btn-primary" onClick={() => { void vault.signIn(); }}>{t().common.signIn}</button>}
         </>
       );
     }
-    if (cash.value === 0) return <p>No cash is recorded. To add it, use Record buy/sell: choose Buy, ticker CASH, put the amount under shares and leave the price empty.</p>;
+    if (cash.value === 0) return <p>{t().ideas.noCash}</p>;
     return null;
   }
   const lock = locked();
@@ -98,77 +93,74 @@ export function IdeasView({ holdings, positions, profile, accounts, demo, finnhu
   return (
     <>
       <section className="card" style={CARD}>
-        <h2 style={H2}>Cash waiting · {pct(cash.pct)}</h2>
-        {cash.accounts.length === 0 ? <p style={DIM}>None in any account.</p> : (
+        <h2 style={H2}>{t().ideas.cashWaiting(pct(cash.pct))}</h2>
+        {cash.accounts.length === 0 ? <p style={DIM}>{t().ideas.noneAnywhere}</p> : (
           <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
             {cash.accounts.map(a => (
               <li key={a.account} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', padding: '4px 0' }}>
-                <span>{a.account}</span><span><strong>{dollars(a.value)}</strong> · {pct(a.pct)} of portfolio</span>
+                <span>{a.account}</span><span><strong>{usd(a.value)}</strong> · {t().holdings.ofPortfolio(pct(a.pct))}</span>
               </li>
             ))}
           </ul>
         )}
-        <p style={{ ...DIM, marginTop: '6px' }}>All accounts together.</p>
+        <p style={{ ...DIM, marginTop: '6px' }}>{t().ideas.allTogether}</p>
       </section>
 
       <section className="card" style={CARD}>
-        <h2 style={H2}>Sectors</h2>
+        <h2 style={H2}>{t().ideas.sectors}</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: '4px 28px' }}>
           {sectorShares(positions, industries).map(s => (
             <div key={s.sector} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-              <span>{s.sector}</span>
+              <span>{sectorName(s.sector)}</span>
               <span style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
-                {s.state && <span className="chip" style={s.state === 'crowded' ? { background: 'var(--warn-dim)', color: 'var(--warn)' } : undefined}>{s.state}</span>}
+                {s.state && <span className="chip" style={s.state === 'crowded' ? { background: 'var(--warn-dim)', color: 'var(--warn)' } : undefined}>{t().ideas.state[s.state]}</span>}
                 <strong>{pct(s.pct)}</strong>
               </span>
             </div>
           ))}
         </div>
         <p style={{ ...DIM, marginTop: '8px' }}>
-          {sectorsLoading ? 'Loading company sectors…' : `Funds are not broken down: ${pct(beforeAfter(FUNDS, positions, industries, 0).before)} of your portfolio.`}
+          {sectorsLoading ? t().ideas.loadingSectors : t().ideas.fundsNotBroken(pct(beforeAfter(FUNDS, positions, industries, 0).before))}
         </p>
       </section>
 
       <section className="card" style={CARD}>
-        <h2 style={H2}>Ideas to research</h2>
+        <h2 style={H2}>{t().ideas.title}</h2>
         {lock ?? (!consent ? (
           <>
             <p style={{ marginTop: 0 }}>
-              To suggest ideas, Anthropic's Claude is sent your cash and sector percentages, the tickers you hold with their percentages, a list of
-              candidates and the sector you ask for. Never dollar amounts, share counts, account names or who you are. A new set is asked for when
-              you first open Ideas each day and after your holdings change.
+              {t().ideas.consent}
             </p>
             {profileChoice}
             <div style={{ marginTop: '12px' }}>
-              <button className="btn btn-primary" onClick={() => { giveIdeasConsent(); setConsent(true); }}>I understand, show ideas</button>
+              <button className="btn btn-primary" onClick={() => { giveIdeasConsent(); setConsent(true); }}>{t().ideas.show}</button>
             </div>
           </>
         ) : (
           <>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '12px 20px' }}>
               <label>
-                <span className="field-label">Look for</span>
+                <span className="field-label">{t().ideas.lookFor}</span>
                 <select className="field" value={sector} onChange={e => setSector(e.target.value)}>
                   {['best', 'funds', ...SECTORS].map(s => <option key={s} value={s}>{sectorLabel(s)}</option>)}
                 </select>
               </label>
               <label style={{ flex: '1 1 220px' }}>
-                <span className="field-label">Cash to use: {share}% ({dollars((cash.value * share) / 100)})</span>
+                <span className="field-label">{t().ideas.cashToUse(share, usd((cash.value * share) / 100))}</span>
                 <input type="range" min={0} max={100} step={5} value={share} onChange={e => setShare(Number(e.target.value))} style={{ width: '100%', minHeight: '40px', accentColor: 'var(--accent)' }} />
               </label>
               <button className="btn btn-primary" disabled={busy || sectorsLoading} onClick={() => { void ask(); rerender(); }}>
-                {tried?.error ? 'Retry' : 'New ideas'}
+                {tried?.error ? t().common.retry : t().ideas.newIdeas}
               </button>
             </div>
             <div style={{ marginTop: '8px' }}>{profileChoice}</div>
-            {busy && <p role="status" style={{ ...DIM, marginTop: '10px' }}>Looking for ideas…</p>}
+            {busy && <p role="status" style={{ ...DIM, marginTop: '10px' }}>{t().ideas.looking}</p>}
             {!busy && tried?.error && <p role="alert" style={{ margin: '10px 0 0', color: 'var(--loss)' }}>{tried.error}</p>}
-            {set && <p style={{ ...DIM, marginTop: '10px' }}>{sectorLabel(set.sector)} · from {new Date(set.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</p>}
+            {set && <p style={{ ...DIM, marginTop: '10px' }}>{t().ideas.from(sectorLabel(set.sector), new Date(set.at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }))}</p>}
           </>
         ))}
         <p style={{ ...DIM, marginTop: '12px' }}>
-          Ideas to research, not financial advice. The reasons are written by AI from general knowledge and may be out of date. Ideas come from a
-          list of large companies and broad funds.
+          {t().ideas.disclaimer}
         </p>
       </section>
 

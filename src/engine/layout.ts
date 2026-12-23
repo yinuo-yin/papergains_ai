@@ -1,23 +1,9 @@
 /** Which sections and menus are open or hidden. A device-only preference: it holds no portfolio data. */
+import { en, type Messages } from '../i18n/en';
 
 export type TabId = 'portfolio' | 'earnings' | 'analytics';
 
-export const TAB_LABELS: Record<TabId, string> = { portfolio: 'Portfolio', earnings: 'Earnings', analytics: 'Analytics' };
-
-export const SECTION_LABELS = {
-  summary: 'Summary',
-  standout: 'What stands out',
-  holdings: 'Holdings',
-  board: 'Decision board',
-  recent: 'Recent changes',
-  earnings: 'Earnings and consensus',
-  'earnings-watching': 'Watching',
-  signals: 'Signals',
-  'signals-watching': 'Watching',
-  concentration: 'Portfolio health check',
-} as const;
-
-export type SectionId = keyof typeof SECTION_LABELS;
+export type SectionId = keyof Messages['sections'];
 
 export const TAB_SECTIONS: Record<TabId, SectionId[]> = {
   portfolio: ['summary', 'standout', 'holdings', 'board', 'recent'],
@@ -35,7 +21,7 @@ export interface LayoutPrefs {
 export const DEFAULT_LAYOUT: LayoutPrefs = { collapsed: ['recent'], hidden: [], navOpen: true, accountsOpen: true };
 
 const sectionIds = (value: unknown): SectionId[] | null =>
-  Array.isArray(value) ? value.filter((id): id is SectionId => typeof id === 'string' && Object.hasOwn(SECTION_LABELS, id)) : null;
+  Array.isArray(value) ? value.filter((id): id is SectionId => typeof id === 'string' && Object.hasOwn(en.sections, id)) : null;
 
 /** Reads saved preferences, falling back to the default for anything missing or unknown. */
 export function parseLayout(raw: string | null): LayoutPrefs {

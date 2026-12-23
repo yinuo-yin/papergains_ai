@@ -50,6 +50,7 @@ import { WatchSignals } from './components/signals/WatchSignals';
 import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
 import { defaultAccount } from './engine/accountNames';
+import { t } from './i18n';
 
 export default function App() {
   const {
@@ -374,16 +375,16 @@ export default function App() {
           <div inert={behindSheet} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {hasDemo && (
               <div className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px', padding: '10px 12px 10px 20px', background: 'var(--accent-dim)', borderColor: 'transparent' }}>
-                <span>You're viewing a demo portfolio with made-up numbers.</span>
-                <button onClick={handleClearDemo} className="btn btn-sm">Clear demo and add my own</button>
+                <span>{t().app.demoBanner}</span>
+                <button onClick={handleClearDemo} className="btn btn-sm">{t().app.clearDemo}</button>
               </div>
             )}
 
             {activeTab === 'analytics' && (
-              <div role="group" aria-label="Analytics view" className="segmented" style={{ alignSelf: 'flex-start', border: '1px solid var(--border)' }}>
+              <div role="group" aria-label={t().app.analyticsView} className="segmented" style={{ alignSelf: 'flex-start', border: '1px solid var(--border)' }}>
                 {(['overview', 'ideas'] as const).map(view => (
                   <button key={view} aria-pressed={analyticsView === view} onClick={() => setAnalyticsView(view)} style={{ minWidth: '110px' }}>
-                    {view === 'overview' ? 'Overview' : 'Ideas'}
+                    {view === 'overview' ? t().app.overview : t().app.ideas}
                   </button>
                 ))}
               </div>
@@ -412,11 +413,11 @@ export default function App() {
 
                 <Section
                   id="holdings"
-                  meta={`${displaySnapshot.positions.length} positions${excludeCash ? ', excluding cash' : ''}`}
+                  meta={t().app.positions(displaySnapshot.positions.length, excludeCash)}
                   actions={<>
-                    {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">Show board</button>}
-                    <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title="Download all holdings as CSV">Export</button>
-                    <button onClick={() => setShowImport(true)} className="btn btn-sm">Import</button>
+                    {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">{t().app.showBoard}</button>}
+                    <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title={t().app.downloadCsv}>{t().common.export}</button>
+                    <button onClick={() => setShowImport(true)} className="btn btn-sm">{t().common.import}</button>
                   </>}
                 >
                   <HoldingsTable
@@ -485,7 +486,7 @@ export default function App() {
 
             {activeTab === 'analytics' && analyticsView === 'overview' && (
               <>
-                <Section id="concentration" meta="concentration, sectors and overlap">
+                <Section id="concentration" meta={t().app.healthMeta}>
                   <PortfolioHealth
                     positions={displaySnapshot.positions}
                     allPositions={displayAllSnapshot.positions}
@@ -522,10 +523,10 @@ export default function App() {
           </div>
 
           {!chatOpener && boardInPanel && !boardHidden && (
-            <aside aria-label="Decision board" className="card side-panel">
+            <aside aria-label={t().sections.board} className="card side-panel">
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '12px' }}>
                 <PanelTabs active="board" onSelect={setChatOpener} />
-                <button onClick={toggleBoard} aria-label="Hide board" title="Hide board" className="icon-btn" style={{ minWidth: '36px', minHeight: '36px' }}><Icon name="close" /></button>
+                <button onClick={toggleBoard} aria-label={t().app.hideBoard} title={t().app.hideBoard} className="icon-btn" style={{ minWidth: '36px', minHeight: '36px' }}><Icon name="close" /></button>
               </div>
               <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 12px 12px' }}>{boardView}</div>
             </aside>

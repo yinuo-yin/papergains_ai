@@ -1,11 +1,12 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Cell, ReferenceLine, ResponsiveContainer } from 'recharts';
 import type { EpsQuarter } from '../../types';
 import { formatEps, formatPct } from '../../engine/earnings';
+import { t } from '../../i18n';
 
 /** Reported EPS vs consensus for the last few quarters. Actual bars are green on a beat, red on a miss. */
 export function EpsHistoryChart({ history }: { history: EpsQuarter[] }) {
   const data = history.map(q => ({
-    label: `Q${q.quarter} ’${String(q.year).slice(-2)}`,
+    label: t().earnings.quarter(q.quarter, q.year),
     estimate: q.estimate,
     actual: q.actual,
     surprisePct: q.surprisePct,
@@ -13,7 +14,7 @@ export function EpsHistoryChart({ history }: { history: EpsQuarter[] }) {
   }));
 
   if (data.length === 0) {
-    return <p style={{ fontSize: '13px', color: 'var(--text-dim)', margin: 0 }}>No EPS history available.</p>;
+    return <p style={{ fontSize: '13px', color: 'var(--text-dim)', margin: 0 }}>{t().earnings.noHistory}</p>;
   }
 
   const hasNegative = data.some(d => (d.actual ?? 0) < 0 || (d.estimate ?? 0) < 0);
@@ -29,10 +30,10 @@ export function EpsHistoryChart({ history }: { history: EpsQuarter[] }) {
             <Tooltip
               cursor={{ fill: 'rgba(0,0,0,0.04)' }}
               contentStyle={{ fontSize: 12, background: '#FFFFFF', border: '1px solid #E6E8E5', borderRadius: 10 }}
-              formatter={(value, name) => [formatEps(value as number | null), name === 'estimate' ? 'Consensus' : 'Reported']}
+              formatter={(value, name) => [formatEps(value as number | null), name === 'estimate' ? t().earnings.consensus : t().earnings.reported]}
               labelFormatter={(label, payload) => {
                 const s = payload?.[0]?.payload?.surprisePct as number | null | undefined;
-                return s != null ? `${label} · surprise ${formatPct(s)}` : String(label);
+                return s != null ? t().earnings.surprise(String(label), formatPct(s)) : String(label);
               }}
             />
             <Bar dataKey="estimate" fill="#B9C1BC" radius={[2, 2, 0, 0]} maxBarSize={22} />
@@ -45,9 +46,9 @@ export function EpsHistoryChart({ history }: { history: EpsQuarter[] }) {
         </ResponsiveContainer>
       </div>
       <div style={{ display: 'flex', gap: '14px', fontSize: '12px', color: 'var(--text-dim)', marginTop: '4px' }}>
-        <span><Swatch color="#B9C1BC" /> Consensus</span>
-        <span><Swatch color="#2F7A1F" /> Reported (beat)</span>
-        <span><Swatch color="#C2392B" /> Reported (miss)</span>
+        <span><Swatch color="#B9C1BC" /> {t().earnings.consensus}</span>
+        <span><Swatch color="#2F7A1F" /> {t().earnings.reportedBeat}</span>
+        <span><Swatch color="#C2392B" /> {t().earnings.reportedMiss}</span>
       </div>
       <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
         {data.map(d => (

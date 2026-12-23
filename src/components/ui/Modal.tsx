@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { Icon } from './Icon';
+import { t } from '../../i18n';
 
 interface Props {
   title: string;
@@ -48,7 +49,7 @@ export function Modal({ title, maxWidth = 460, onClose, children }: Props) {
       <div ref={card} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="card modal-card" style={{ width: '100%', maxWidth, maxHeight: '90vh', overflowY: 'auto', padding: '20px 24px 24px', boxShadow: 'var(--shadow)', outline: 'none' }}>
         <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
           <h2 id={titleId} style={{ flex: 1, margin: 0, fontSize: '18px', fontWeight: 700, letterSpacing: '-0.01em' }}>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Close" style={{ minWidth: '40px', minHeight: '40px', marginRight: '-10px' }}><Icon name="close" /></button>
+          <button className="icon-btn" onClick={onClose} aria-label={t().common.close} style={{ minWidth: '40px', minHeight: '40px', marginRight: '-10px' }}><Icon name="close" /></button>
         </div>
         {children}
       </div>

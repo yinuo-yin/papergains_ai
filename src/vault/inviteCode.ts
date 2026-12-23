@@ -1,4 +1,5 @@
 /** Invitation codes: made in the owner's browser; only the SHA-256 of the normalized code is stored. */
+import { t } from '../i18n';
 
 /** No 0/O or 1/I/L, so a code read aloud or from a screenshot is hard to mistype. */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -44,5 +45,4 @@ export function seatSummary(memberCount: number, openInviteCount: number): SeatS
 }
 
 /** What the owner sends along with a new code. */
-export const inviteMessage = (site: string, code: string) =>
-  `You're invited to Paper Gains: ${site}\nYour invitation code: ${code}\nOpen it in Safari or Chrome. It works best on a computer for now.`;
+export const inviteMessage = (site: string, code: string) => t().vault.inviteMessage(site, code);

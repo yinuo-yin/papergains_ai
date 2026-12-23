@@ -1,5 +1,6 @@
 import { authHeaders } from './marketData';
 import { ANSWER_KEYS, looksSensitive, type DraftAnswers, type ProfileDraft } from '../../api/_profileDraft';
+import { t } from '../i18n';
 
 /** Device-only (DEVICE_KEYS). */
 export const DRAFT_ACK_KEY = 'pg:profile-draft-ack';
@@ -7,23 +8,11 @@ export const DRAFT_ACK_KEY = 'pg:profile-draft-ack';
 export const hasDraftConsent = () => localStorage.getItem(DRAFT_ACK_KEY) === '1';
 export const giveDraftConsent = () => localStorage.setItem(DRAFT_ACK_KEY, '1');
 
-const MESSAGES: Record<string, string> = {
-  'sign-in-required': 'Please sign in again to get a draft.',
-  'members-only': 'AI help is for invited members.',
-  'bad-request': 'Write at least one answer, then try again.',
-  'too-long': 'One of your answers is too long. Please shorten it.',
-  sensitive: 'Please take out dollar amounts and long numbers, such as account numbers. Nothing was sent.',
-  'rate-limited': 'The service is busy. Please try again in a minute.',
-  'daily-limit': "You've had today's 5 drafts. Please try again tomorrow.",
-  unreadable: 'No usable draft came back. Please try again.',
-  'budget-used': "This month's AI budget is used up. It's back once the owner adds credit.",
-  unavailable: 'AI help is unavailable right now. You can still fill in the boxes yourself.',
-};
-
 export class DraftError extends Error {
   constructor(code: string, reason?: string) {
-    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
-    super((MESSAGES[code] ?? MESSAGES.unavailable) + detail);
+    const messages: Record<string, string> = t().helper.errors;
+    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
+    super((messages[code] ?? messages.unavailable) + detail);
   }
 }
 
