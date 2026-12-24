@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-24
+
 ### Added
 - On a phone, the language switch is also at the bottom of the More menu.
 - Phone layout: a bottom bar (Portfolio, Earnings, Analytics, More), with accounts, profile, sync and settings under More.
@@ -300,6 +302,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.0.0]: docs/iterations/v5.0.0.md
 [4.5.0]: docs/iterations/v4.5.0.md
 [4.4.0]: docs/iterations/v4.4.0.md
 [4.3.0]: docs/iterations/v4.3.0.md
