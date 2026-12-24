@@ -37,7 +37,7 @@ const LINE = new RegExp(
 );
 // Simple forms only: 买入 or 卖出, shares, ticker and an optional amount. No account or date.
 const ZH_LINE = new RegExp(
-  String.raw`^(买入|买了|买|卖出|卖了|卖) ?(${NUM}) ?股? ?(${TICKER})(?:[ ,]*((?:以 ?)?(?:价格|单价|每股|@|总共|总计|总价|合计|一共|共)?) ?:? ?\$?(${NUM}) ?(?:美元|美金|刀)? ?(每股|一股|总共|总计)?)?$`,
+  String.raw`^(买入|买了|买|卖出|卖了|卖) ?(${NUM}) ?股? ?(${TICKER})(?:[ ,]*((?:以 ?)?(?:价格|单价|每股|@|at|total|总共|总计|总价|合计|一共|共)?) ?:? ?\$?(${NUM}) ?(?:美元|美金|刀)? ?(每股|一股|总共|总计|total)?)?$`,
   'i',
 );
 // The words around an amount that say what it is. Total is checked first: 总价 also holds 价.

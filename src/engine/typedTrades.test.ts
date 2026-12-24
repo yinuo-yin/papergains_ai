@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
+import { setLanguage, t } from '../i18n';
 import type { Holding } from '../types';
 import { checkTrades, parseTrades, pickAmount, toTrade } from './typedTrades';
 
@@ -104,6 +105,7 @@ describe('a typed dollar amount', () => {
   it.each([
     'bought 10 AAPL at 190', 'buy 10 AAPL @190', 'buy 10 AAPL $190 each', 'buy 10 AAPL for $1900 total', 'buy 10 AAPL total $1,900',
     '买入 10 股 AAPL 每股 190美元', '买入 10 股 AAPL 190美元每股', '买入 10 股 AAPL，总共 1900美元', '买入 10 股 AAPL 共1900美元', '买入 10 股 AAPL 总价 1900',
+    '买入 10 股 AAPL at 190', '买入 10 股 AAPL total 1900', '买入 10 股 AAPL 1900 total',
   ])('settles by itself when marked: %s', line => {
     expect(one(line)).toMatchObject({ price: '190', askPrice: false });
   });
@@ -117,4 +119,16 @@ describe('a typed dollar amount', () => {
       expect(toTrade(pickAmount(row, 'total')).price).toBe(200);
       expect(checkTrades([pickAmount(row, 'total')], [], context.today)).toEqual([null]);
     });
+});
+
+describe('the example shown in the empty box', () => {
+  afterEach(() => setLanguage('en'));
+
+  it.each(['en', 'zh'] as const)('reads every line without asking about a price: %s', language => {
+    setLanguage(language);
+    const example = t().trade.placeholder;
+    const { rows, unread } = parse(example, { selectedAccount: 'Taxable' });
+    expect(unread).toEqual([]);
+    expect(rows.some(r => r.askPrice)).toBe(false);
+  });
 });

@@ -112,7 +112,7 @@ export const zh: Messages = {
     tradeDate: '成交日期', record: { buy: '记录买入', sell: '记录卖出' },
     cashChange: (amount: string, drops: boolean) => `该账户的现金将${drops ? '减少' : '增加'} ${amount}。`,
     onePerLine: '每行一笔交易',
-    placeholder: '买入 10 股 AAPL 价格 190\n卖出 5 股 MSFT 410.5\n买入 3 股 VTI',
+    placeholder: '买入 10 股 AAPL 价格 190\n卖出 5 股 MSFT @ 410.5\n买入 3 股 VTI',
     review: '核对',
     unread: '以下内容无法识别，不会保存：',
     nothing: '没有可保存的交易。',
