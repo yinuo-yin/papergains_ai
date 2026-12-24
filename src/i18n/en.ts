@@ -116,6 +116,8 @@ export const en = {
     unread: 'These lines could not be read and will not be saved:',
     nothing: 'No trades to save.',
     pricePlaceholder: 'Price (optional)',
+    isPerShare: (amount: string) => `$${amount} per share`,
+    isTotal: (amount: string) => `$${amount} total`,
   },
 
   edit: {
@@ -130,6 +132,7 @@ export const en = {
     priceAboveZero: 'Enter a price above zero, or leave it empty.',
     costAboveZero: 'Enter a cost above zero, or leave it empty.',
     pickAccount: 'Pick an account.',
+    pickAmount: 'Is the amount the price per share or the total? Pick one.',
     pickTradeDate: 'Pick a trade date from 1970 to today.',
     notHeld: (ticker: string, account: string) => `You don't hold ${ticker} in ${account}.`,
     onlyHold: (n: number, held: string, ticker: string, account: string) => `You only hold ${held} share${s(n)} of ${ticker} in ${account}.`,
@@ -483,7 +486,7 @@ export const en = {
       'sign-in-required': 'Please sign in again to import a screenshot.',
       'members-only': 'Screenshot import is for invited members.',
       'budget-used': "This month's AI budget is used up. It's back once the owner adds credit.",
-      'daily-limit': "You've reached today's limit of screenshots. Please try again tomorrow.",
+      'daily-limit': "You've reached the screenshot limit for now. Please try again later.",
       'rate-limited': 'The service is busy. Please try again in a minute.',
       unreadable: "The picture couldn't be read. Try a sharper screenshot of just the holdings table.",
       'too-large': 'That picture is too large. Crop it to the holdings table.',

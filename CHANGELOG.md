@@ -15,6 +15,14 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-24
+
+### Fixed
+- A typed trade with a dollar amount that does not say "per share" or "total" (such as 买入 10 股 AAPL 2000美元) now asks which it is, and is not saved until you pick.
+- Renaming an account keeps its saved ideas.
+- Error messages on screen change language when you do.
+- A screenshot that could not be read no longer uses one of the day's 10. Failed tries are still limited to 10 an hour and 30 a day.
+
 ## [5.0.0] - 2026-12-24
 
 ### Added
@@ -302,6 +310,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.0.1]: docs/iterations/v5.0.1.md
 [5.0.0]: docs/iterations/v5.0.0.md
 [4.5.0]: docs/iterations/v4.5.0.md
 [4.4.0]: docs/iterations/v4.4.0.md

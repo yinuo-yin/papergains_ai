@@ -64,7 +64,8 @@ describe('buddy conversation', () => {
   });
 
   it('keeps a failed question for Retry', () => {
-    expect(failChat(asked, asked.id, 'resting')).toMatchObject({ error: 'resting', failed: 'hi', pending: null, turns: [] });
+    const error = () => 'resting';
+    expect(failChat(asked, asked.id, error)).toMatchObject({ error, failed: 'hi', pending: null, turns: [] });
   });
 
   it('clears everything', () => {
@@ -75,7 +76,7 @@ describe('buddy conversation', () => {
   it('ignores a reply that arrives after a clear, even with a new question waiting', () => {
     const next = askChat(clearChat(asked), 'new');
     expect(answerChat(next, asked.id, 'old')).toBe(next);
-    expect(failChat(next, asked.id, 'old')).toBe(next);
+    expect(failChat(next, asked.id, () => 'old')).toBe(next);
   });
 
   it('ignores a reply to a stopped question', () => {

@@ -12,6 +12,8 @@ export interface TradeDraft {
   ticker: string;
   shares: string;
   price: string;
+  /** `price` may be per share or the total: the user has to say which. */
+  askPrice?: boolean;
   /** Empty until picked. */
   account: string;
   date: string;
@@ -27,15 +29,21 @@ interface Context {
 
 const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
 export const TICKER = String.raw`[a-z]{1,5}(?:[.-][a-z])?`;
+// A dollar amount. Groups: the words before it, "total", the number, the words after it.
+const AMOUNT = String.raw`(?:( at | for | ?@ ?| )(total (?:of )?)?\$?(${NUM})(?!\S)(?: dollars)?(?: (each|per share|in total|total))?)?`;
 const LINE = new RegExp(
-  String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})(?:(?: at | ?@ ?)\$?(${NUM}))?(?: (?:in )?(.+))?$`,
+  String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})${AMOUNT}(?: (?:in )?(.+))?$`,
   'i',
 );
-// Simple forms only: 买入 or 卖出, shares, ticker and an optional price. No account or date.
+// Simple forms only: 买入 or 卖出, shares, ticker and an optional amount. No account or date.
 const ZH_LINE = new RegExp(
-  String.raw`^(买入|买了|买|卖出|卖了|卖) ?(${NUM}) ?股? ?(${TICKER})(?: ?(?:价格|单价|每股|以|@)? ?:? ?\$?(${NUM}) ?(?:美元|美金|刀)?)?$`,
+  String.raw`^(买入|买了|买|卖出|卖了|卖) ?(${NUM}) ?股? ?(${TICKER})(?:[ ,]*((?:以 ?)?(?:价格|单价|每股|@|at|total|总共|总计|总价|合计|一共|共)?) ?:? ?\$?(${NUM}) ?(?:美元|美金|刀)? ?(每股|一股|总共|总计|total)?)?$`,
   'i',
 );
+// The words around an amount that say what it is. Total is checked first: 总价 also holds 价.
+const TOTAL = /total|总|合计|共/i;
+const PER_SHARE = /at|@|each|per share|价|每股|一股|以/i;
+
 // The date must end there, or "on 12/20th" would glue "th" onto the ticker.
 const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
 
@@ -71,6 +79,12 @@ function parseDay(typed: string, today: string): string | null {
   return null;
 }
 
+/** Settles what the typed amount was; a total becomes the price per share. */
+export function pickAmount(row: TradeDraft, as: 'share' | 'total'): TradeDraft {
+  const price = as === 'share' ? row.price : String(Math.round((toNumber(row.price) / toNumber(row.shares)) * 10000) / 10000);
+  return { ...row, price, askPrice: false };
+}
+
 function parseLine(line: string, id: number, context: Context): TradeDraft | null {
   const { accounts, selectedAccount, today = localISODate() } = context;
   // NFKC turns the full-width digits and punctuation of a Chinese keyboard into plain ones.
@@ -78,21 +92,29 @@ function parseLine(line: string, id: number, context: Context): TradeDraft | nul
   const on = ON_DATE.exec(rest);
   const date = on ? parseDay(on[1], today) : today;
   if (on) rest = rest.replace(ON_DATE, '');
-  const match = LINE.exec(rest) ?? ZH_LINE.exec(rest);
+  const en = LINE.exec(rest);
+  const match = en ?? ZH_LINE.exec(rest);
   if (!match || !date) return null;
-  const [, verb, shares, ticker, price = '', typedAccount] = match;
+  const [, verb, shares, ticker] = match;
+  const [before = '', amount = '', after = '', typedAccount] = en
+    ? [`${en[4] ?? ''}${en[5] ?? ''}`, en[6], en[7], en[8]]
+    : [match[4], match[5], match[6]];
   const fallback = accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : '';
   const account = typedAccount ? matchAccount(typedAccount, context) : fallback;
   if (account === null || toNumber(shares) <= 0) return null;
-  return {
+  const words = `${before} ${after}`;
+  const row: TradeDraft = {
     id,
     side: /^[b买]/i.test(verb) ? 'buy' : 'sell',
     ticker: ticker.toUpperCase(),
     shares,
-    price,
+    price: amount,
+    askPrice: amount !== '',
     account,
     date,
   };
+  if (TOTAL.test(words)) return pickAmount(row, 'total');
+  return PER_SHARE.test(words) ? pickAmount(row, 'share') : row;
 }
 
 /** One trade per line. Lines that cannot be read come back as typed. */
@@ -119,6 +141,7 @@ function checkRow(row: TradeDraft, holdings: Holding[], today: string): string |
   if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return t().errors.enterTicker;
   if (!(Math.abs(deltaShares) > 0 && Number.isFinite(deltaShares))) return t().errors.enterShares;
   if (row.price.trim() && !(price > 0 && Number.isFinite(price))) return t().errors.priceAboveZero;
+  if (row.askPrice && row.price.trim()) return t().errors.pickAmount;
   if (!account) return t().errors.pickAccount;
   if (!isTradeDate(row.date, today)) return t().errors.pickTradeDate;
   const held = holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0;

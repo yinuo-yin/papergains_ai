@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { IdeaRequest } from '../../api/_ideas';
-import { fetchIdeas } from './ideas';
+import { fetchIdeas, ideaErrorText } from './ideas';
 import { setsLeft } from '../engine/ideas';
 import { clearIdeas, giveIdeasConsent, loadIdeaAsks, loadIdeas } from '../storage/ideasStorage';
 import { CACHE_KEYS, clearLocalData } from '../storage/vaultBundle';
@@ -37,7 +37,8 @@ describe('fetchIdeas', () => {
     await ask();
     fetchMock.mockImplementation(reply({ error: 'rate-limited', retryAfter: 3600 }, 429));
     await ask('AAPL:2');
-    expect(loadIdeas('all')).toMatchObject({ set: { sector: 'best', ideas: [] }, tried: { key: 'AAPL:2', error: expect.stringContaining("today's 5 sets") } });
+    expect(loadIdeas('all')).toMatchObject({ set: { sector: 'best', ideas: [] }, tried: { key: 'AAPL:2', error: { code: 'daily-limit' } } });
+    expect(ideaErrorText(loadIdeas('all').tried!.error!)).toContain("today's 5 sets");
   });
 
   it('makes one call at a time and keeps nothing if cleared meanwhile', async () => {

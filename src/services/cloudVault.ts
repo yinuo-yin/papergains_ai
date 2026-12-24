@@ -11,7 +11,7 @@
  */
 import type { VaultEnvelope } from '../crypto/vault';
 import { parseEnvelope } from '../crypto/vault';
-import { t } from '../i18n';
+import { t, TextError, type Text } from '../i18n';
 
 export interface CloudUser {
   uid: string;
@@ -29,9 +29,9 @@ export interface CloudVaultDoc {
 /** Firestore documents are capped at 1 MiB; leave headroom. */
 export const MAX_ENVELOPE_BYTES = 900_000;
 
-export class CloudConflictError extends Error {
+export class CloudConflictError extends TextError {
   constructor() {
-    super(t().vault.errors.changedElsewhere);
+    super(() => t().vault.errors.changedElsewhere);
     this.name = 'CloudConflictError';
   }
 }
@@ -76,7 +76,7 @@ async function load() {
 
 let loading: ReturnType<typeof load> | null = null;
 function sdk() {
-  if (!isCloudConfigured()) throw new Error(t().vault.errors.notSetUp);
+  if (!isCloudConfigured()) throw new TextError(() => t().vault.errors.notSetUp);
   return (loading ??= load());
 }
 
@@ -103,12 +103,13 @@ export function classifySignInError(code: string | undefined): SignInFailure {
 }
 
 /** Plain-language text for a failed sign-in. */
-export function signInErrorMessage(e: unknown): string {
+export function signInErrorMessage(e: unknown): Text {
   const code = (e as { code?: string })?.code;
-  if (code === 'auth/unauthorized-domain') return t().vault.errors.unauthorizedDomain;
-  if (!(e instanceof Error)) return String(e);
+  if (code === 'auth/unauthorized-domain') return () => t().vault.errors.unauthorizedDomain;
+  if (e instanceof TextError) return e.text;
+  if (!(e instanceof Error)) return () => String(e);
   // Firebase writes its own messages in English only.
-  return e.name === 'FirebaseError' ? t().vault.errors.cloud(String(code), e.message) : e.message;
+  return () => (e.name === 'FirebaseError' ? t().vault.errors.cloud(String(code), e.message) : e.message);
 }
 
 /** Once at startup: surfaces a failed redirect sign-in (success arrives via onAuthStateChanged). */
@@ -153,7 +154,7 @@ export async function fetchVault(uid: string): Promise<CloudVaultDoc | null> {
  */
 export async function saveVault(uid: string, envelope: VaultEnvelope, expectedRev: number): Promise<number> {
   const json = JSON.stringify(envelope);
-  if (json.length > MAX_ENVELOPE_BYTES) throw new Error(t().vault.errors.tooLarge);
+  if (json.length > MAX_ENVELOPE_BYTES) throw new TextError(() => t().vault.errors.tooLarge);
   const { fs, db } = await sdk();
   const ref = fs.doc(db, 'vaults', uid);
   return fs.runTransaction(db, async tx => {

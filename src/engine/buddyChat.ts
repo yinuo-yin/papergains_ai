@@ -1,4 +1,4 @@
-import { getLanguage, t } from '../i18n';
+import { getLanguage, t, type Text } from '../i18n';
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 
 /** Which AI answers. 'gemini' (free tier) is for the owner's testing; the server refuses it for anyone else. */
@@ -40,7 +40,7 @@ export interface Chat {
   includeProfile: boolean;
   ai: AiChoice;
   pending: string | null;
-  error: string | null;
+  error: Text | null;
   failed: string | null;
 }
 
@@ -65,7 +65,7 @@ export function answerChat(chat: Chat, id: number, answer: string): Chat {
   return { ...chat, turns, pending: null };
 }
 
-export function failChat(chat: Chat, id: number, error: string): Chat {
+export function failChat(chat: Chat, id: number, error: Text): Chat {
   return isLate(chat, id) ? chat : { ...chat, pending: null, error, failed: chat.pending };
 }
 

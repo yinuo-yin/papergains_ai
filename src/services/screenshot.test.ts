@@ -34,7 +34,7 @@ describe('sendScreenshot', () => {
 
   it.each([
     [{ error: 'budget-used' }, 503, 'budget'],
-    [{ error: 'rate-limited', retryAfter: 80000 }, 429, 'tomorrow'],
+    [{ error: 'rate-limited', retryAfter: 80000 }, 429, 'limit for now'],
     [{ error: 'rate-limited', retryAfter: 5 }, 429, 'busy'],
     [{ error: 'unreadable' }, 422, "couldn't be read"],
     [{}, 413, 'too large'],

@@ -6,10 +6,12 @@ const KEY = 'pg:me:ideas';
 const ACK_KEY = 'pg:ideas-ack';
 const PROFILE_KEY = 'pg:ideas-profile';
 
+export interface IdeaError { code: string; reason?: string }
+
 export interface SavedIdeas {
   set?: { at: number; sector: string; ideas: Idea[] };
-  /** The last day and holdings a set was asked for, and why it failed if it did. */
-  tried?: { day: string; key: string; error?: string };
+  /** The last day and holdings a set was asked for, and why it failed if it did. Up to v5.0.0 the reason was saved as words. */
+  tried?: { day: string; key: string; error?: IdeaError | string };
 }
 
 interface Store {
@@ -32,6 +34,13 @@ export const loadIdeas = (scope: string): SavedIdeas => load().scopes[scope] ?? 
 export const saveIdeas = (scope: string, saved: SavedIdeas) => {
   const store = load();
   save({ ...store, scopes: { ...store.scopes, [scope]: saved } });
+};
+/** Moves an account's ideas to its new name, replacing any left under that name. */
+export const renameIdeas = (from: string, to: string) => {
+  const store = load();
+  const { [from]: moved, ...scopes } = store.scopes;
+  delete scopes[to];
+  save({ ...store, scopes: moved ? { ...scopes, [to]: moved } : scopes });
 };
 export const loadIdeaAsks = () => load().asks;
 export const saveIdeaAsks = (asks: number[]) => save({ ...load(), asks });

@@ -5,16 +5,16 @@ import { RateLimiter } from './rateLimiter';
 import { finnhubFetch, NoKeyError } from './marketData';
 import { watchLimiter } from './watchData';
 import type { FinnhubEndpoint } from '../../api/_finnhubRequest';
-import { t } from '../i18n';
+import { t, TextError, type Text } from '../i18n';
 
 // Finnhub free tier allows 60 calls/min. Earnings takes at most 45 of them so a quote
 // refresh started at the same time still fits.
 const limiter = new RateLimiter(45, 60000);
 
-export class FinnhubError extends Error {
+export class FinnhubError extends TextError {
   readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
+  constructor(status: number, text: Text) {
+    super(text);
     this.status = status;
   }
 }
@@ -25,24 +25,24 @@ async function finnhubGet(endpoint: FinnhubEndpoint, params: Record<string, stri
     await (watch ? watchLimiter : limiter).acquire();
     const res = await finnhubFetch(endpoint, params, token);
     if (res.ok) return res.json();
-    if (res.status === 429 && watch) throw new FinnhubError(429, t().errors.finnhubBusy);
+    if (res.status === 429 && watch) throw new FinnhubError(429, () => t().errors.finnhubBusy);
     if (res.status === 429 && attempt === 0) {
       // Someone else used the quota (e.g. a quote refresh). Wait and retry once.
       await new Promise(r => setTimeout(r, 15000));
       continue;
     }
-    if (res.status === 401) throw new FinnhubError(401, t().errors.finnhubKeyRejected);
-    if (res.status === 403) throw new FinnhubError(403, t().errors.finnhubPlan(endpoint));
-    throw new FinnhubError(res.status, t().errors.finnhubStatus(endpoint, res.status));
+    if (res.status === 401) throw new FinnhubError(401, () => t().errors.finnhubKeyRejected);
+    if (res.status === 403) throw new FinnhubError(403, () => t().errors.finnhubPlan(endpoint));
+    throw new FinnhubError(res.status, () => t().errors.finnhubStatus(endpoint, res.status));
   }
-  throw new FinnhubError(429, t().errors.finnhubLimit);
+  throw new FinnhubError(429, () => t().errors.finnhubLimit);
 }
 
 /** A short message for a failed on-demand load. */
-export function loadErrorMessage(err: unknown): string {
-  if (err instanceof NoKeyError) return err.message;
-  if (err instanceof FinnhubError && err.status === 429) return t().errors.finnhubBusy;
-  return t().errors.finnhubFailed;
+export function loadErrorMessage(err: unknown): Text {
+  if (err instanceof NoKeyError) return err.text;
+  if (err instanceof FinnhubError && err.status === 429) return () => t().errors.finnhubBusy;
+  return () => t().errors.finnhubFailed;
 }
 
 function isoDaysFromToday(today: string, days: number): string {

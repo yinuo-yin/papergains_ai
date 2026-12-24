@@ -13,7 +13,7 @@ import {
 } from '../storage/signalStorage';
 import { getFreshNextEarningsDate } from '../storage/earningsStorage';
 import { tickersToAutoLoad, failedAmong } from '../engine/fetchGate';
-import { t } from '../i18n';
+import { t, useMessage } from '../i18n';
 
 // ── Fetch price history via Vercel proxy ──────────────────────────────────────
 
@@ -40,7 +40,7 @@ export function useSignals(
   const [config, setConfig]   = useState<SignalConfig>(() => loadSignalConfig());
   const [thesis, setThesis]   = useState<Record<string, boolean>>(() => loadThesis());
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState<string | null>(null);
+  const [error, setError]     = useMessage();
   const inFlight = useRef(false);
   const failedHistory = useRef(new Set<string>());
 
@@ -128,10 +128,10 @@ export function useSignals(
     saveSignals(newSignals);
     setSignals(newSignals);
     const stillFailed = failedAmong(investable.map(p => p.ticker.toUpperCase()), failed);
-    if (stillFailed.length) setError(t().errors.historyFailed(stillFailed.join(', ')));
+    if (stillFailed.length) setError(() => t().errors.historyFailed(stillFailed.join(', ')));
     inFlight.current = false;
     setLoading(false);
-  }, [positions, buckets, thesis, config, finnhubKey, hasMarketData]);
+  }, [positions, buckets, thesis, config, finnhubKey, hasMarketData, setError]);
 
   const refresh = useCallback(() => run(false), [run]);
 

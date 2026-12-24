@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Holding } from '../../types';
 import type { Trade } from '../../engine/trade';
-import { checkTrades, parseTrades, toTrade, type TradeDraft } from '../../engine/typedTrades';
+import { checkTrades, parseTrades, pickAmount, toNumber, toTrade, type TradeDraft } from '../../engine/typedTrades';
 import { MIN_TRADE_DATE } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import { loadAccountAliases } from '../../storage/accountAliasStorage';
@@ -90,6 +90,12 @@ export function TypeTrades({ accounts, holdings, selectedAccount, onSave, onClos
               <input aria-label={t().trade.tradeDate} type="date" value={row.date} min={MIN_TRADE_DATE} max={localISODate()} onChange={e => edit(row.id, { date: e.target.value })} className="field" />
               <button onClick={() => setReview({ unread, rows: rows.filter(r => r.id !== row.id) })} className="btn">{t().common.remove}</button>
             </div>
+            {row.askPrice && row.price.trim() && (
+              <div role="group" aria-label={t().errors.pickAmount} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' }}>
+                <button onClick={() => edit(row.id, pickAmount(row, 'share'))} className="btn">{t().trade.isPerShare(row.price)}</button>
+                <button onClick={() => edit(row.id, pickAmount(row, 'total'))} disabled={!(toNumber(row.shares) > 0)} className="btn">{t().trade.isTotal(row.price)}</button>
+              </div>
+            )}
             {errors[i] && <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--loss)' }}>{errors[i]}</p>}
           </li>
         ))}

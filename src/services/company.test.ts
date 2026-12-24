@@ -5,7 +5,7 @@ vi.mock('./earnings', async () => {
     status: number;
     constructor(status: number) { super(); this.status = status; }
   }
-  return { fetchMetrics: vi.fn(), fetchIndustry: vi.fn(), loadErrorMessage: () => 'failed', FinnhubError };
+  return { fetchMetrics: vi.fn(), fetchIndustry: vi.fn(), loadErrorMessage: () => () => 'failed', FinnhubError };
 });
 vi.mock('./marketData', () => {
   class NoKeyError extends Error {}
@@ -66,7 +66,7 @@ describe('loadIndustries', () => {
 
   it('stops when Finnhub is busy', async () => {
     vi.mocked(fetchIndustry).mockRejectedValueOnce(new (FinnhubError as unknown as new (s: number) => Error)(429));
-    expect(await load(['AAA', 'BBB'])).toBe('failed');
+    expect((await load(['AAA', 'BBB']))?.()).toBe('failed');
     expect(fetchIndustry).toHaveBeenCalledTimes(1);
   });
 

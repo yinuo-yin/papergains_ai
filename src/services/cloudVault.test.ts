@@ -18,9 +18,9 @@ describe('classifySignInError', () => {
 
 describe('signInErrorMessage', () => {
   it('explains an unauthorized domain', () => {
-    expect(signInErrorMessage({ code: 'auth/unauthorized-domain' })).toBe("This address isn't allowed in Firebase yet.");
+    expect(signInErrorMessage({ code: 'auth/unauthorized-domain' })()).toBe("This address isn't allowed in Firebase yet.");
   });
   it('passes other messages through', () => {
-    expect(signInErrorMessage(new Error('boom'))).toBe('boom');
+    expect(signInErrorMessage(new Error('boom'))()).toBe('boom');
   });
 });
