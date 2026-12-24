@@ -80,3 +80,22 @@ describe('checkTrades', () => {
     expect(checkTrades([{ ...row, account: 'Taxable', price: 'abc' }], holdings, context.today)[0]).toMatch(/price/);
   });
 });
+
+describe('parseTrades in Chinese', () => {
+  it('reads buy and sell with a ticker and an optional price', () => {
+    const { rows, unread } = parse('买入 10 股 AAPL 价格 190\n卖出 5 股 MSFT 410.5\n买入 3 股 VTI', { selectedAccount: 'Roth' });
+    expect(unread).toEqual([]);
+    expect(rows.map(r => [r.side, r.ticker, r.shares, r.price])).toEqual([['buy', 'AAPL', '10', '190'], ['sell', 'MSFT', '5', '410.5'], ['buy', 'VTI', '3', '']]);
+  });
+
+  it('copes with no spaces and full-width input', () => {
+    expect(one('买１０股aapl，')).toBeUndefined();
+    expect(one('买１０股aapl＠１９０美元。')).toMatchObject({ side: 'buy', ticker: 'AAPL', shares: '10', price: '190' });
+    expect(one('卖了2股BRK.B以410美元')).toMatchObject({ side: 'sell', ticker: 'BRK.B', shares: '2', price: '410' });
+  });
+
+  it('leaves anything else unread', () => {
+    const lines = ['买入 1千 股 AAPL', '买入 2 万股 AAPL', '买入 1000美元 AAPL', '买入 10 股 AAPL 总价 1900', '想买 10 股 AAPL', '不卖 10 股 AAPL', '买点苹果', '买入 AAPL', '买入 10 股 苹果', '买入 0 股 AAPL', '昨天买入 10 股 AAPL'];
+    expect(parse(lines.join('\n'))).toEqual({ rows: [], unread: lines });
+  });
+});

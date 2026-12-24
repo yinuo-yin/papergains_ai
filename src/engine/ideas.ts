@@ -4,15 +4,25 @@ import type { IdeaRequest } from '../../api/_ideas';
 import { isDemoHolding } from '../data/seed';
 import { profileText } from './buddyContext';
 import { FUNDS, LIMITS, SECTORS, healthCheck } from './health';
+import { sectorName, t } from '../i18n';
 
 export const THIN_SECTOR = 5; // percent
 export const IDEAS_CASH_POINT = 1; // percent of cash at which "What stands out" mentions ideas
+export const IDEAS_PER_DAY = 5; // the server's limit (api/ideas.ts, kept equal by a test)
+const DAY_MS = 86_400_000;
 
 /** Ideas use your own holdings, leaving any demo rows out; with nothing of your own, it is the demo. */
 export function ideaHoldings(holdings: Holding[]): { demo: boolean; holdings: Holding[] } {
   const own = holdings.filter(h => !isDemoHolding(h));
   return own.length ? { demo: false, holdings: own } : { demo: true, holdings };
 }
+
+/** The one account Ideas can narrow to: the selected one, if it has holdings here. */
+export const ideaAccount = (holdings: Holding[], selected: string): string | null =>
+  holdings.some(h => h.account === selected) ? selected : null;
+
+/** Where a scope's ideas are saved in this browser. Never sent. */
+export const ideaScope = (account: string | null) => (account === null ? 'all' : `account:${account}`);
 
 export interface AccountCash { account: string; value: number; pct: number }
 
@@ -91,10 +101,21 @@ export function holdingsKey(holdings: Holding[]): string {
 export const isRefreshDue = (tried: { day: string; key: string } | undefined, day: string, key: string) =>
   tried?.day !== day || tried.key !== key;
 
+/** Only All accounts asks by itself; one account waits for the button, so browsing accounts spends nothing. */
+export const isAutoRefreshDue = (account: string | null, tried: { day: string; key: string } | undefined, day: string, key: string) =>
+  account === null && isRefreshDue(tried, day, key);
+
+/** An estimate from the asks made on this device in the last 24 hours, the server's window. */
+export const setsLeft = (asks: number[], now = Date.now()) => Math.max(0, IDEAS_PER_DAY - asks.filter(at => now - at < DAY_MS).length);
+
+/** Asks that leave none until the server's `retryAfterS` has passed. */
+export const spentAsks = (retryAfterS: number, now: number): number[] => Array(IDEAS_PER_DAY).fill(now - DAY_MS + retryAfterS * 1000);
+
 const pctWhole = (v: number) => `${v.toFixed(0)}%`;
 
 /** Plain words for how the sector's share would move if the chosen cash went into this idea. */
-export function mixLine({ label, before, after }: { label: string; before: number; after: number }): string {
-  if (Math.round(after) === Math.round(before)) return `The chosen cash is too small to change your ${label} share (${pctWhole(before)} of your portfolio).`;
-  return `Putting the chosen cash here would take ${label} from ${pctWhole(before)} to ${pctWhole(after)} of your portfolio.`;
+export function mixLine({ label, before, after }: { label: string; before: number; after: number }, oneAccount = false): string {
+  const name = label === 'Funds' ? t().ideas.fundsShort : sectorName(label);
+  if (Math.round(after) === Math.round(before)) return t().ideas.mixTooSmall(name, pctWhole(before), oneAccount);
+  return t().ideas.mixMoves(name, pctWhole(before), pctWhole(after), oneAccount);
 }

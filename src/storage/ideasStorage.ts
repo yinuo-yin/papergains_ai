@@ -1,4 +1,4 @@
-// The last set of cash ideas. A cache in this browser only: not synced or backed up.
+// The last set of cash ideas for each scope (all accounts, or one). A cache in this browser only: not synced or backed up.
 import type { Idea } from '../../api/_ideas';
 
 const KEY = 'pg:me:ideas';
@@ -12,11 +12,29 @@ export interface SavedIdeas {
   tried?: { day: string; key: string; error?: string };
 }
 
-export function loadIdeas(): SavedIdeas {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as SavedIdeas; } catch { return {}; }
+interface Store {
+  scopes: Record<string, SavedIdeas>;
+  /** When this device's recent asks were made, for the count of sets left. */
+  asks: number[];
 }
 
-export const saveIdeas = (saved: SavedIdeas) => localStorage.setItem(KEY, JSON.stringify(saved));
+function load(): Store {
+  try {
+    const { scopes, asks = [], ...old } = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Store> & SavedIdeas;
+    // Up to v4.5.0 the one saved set was for all accounts.
+    return { scopes: scopes ?? (old.tried ? { all: old } : {}), asks };
+  } catch { return { scopes: {}, asks: [] }; }
+}
+
+const save = (store: Store) => localStorage.setItem(KEY, JSON.stringify(store));
+
+export const loadIdeas = (scope: string): SavedIdeas => load().scopes[scope] ?? {};
+export const saveIdeas = (scope: string, saved: SavedIdeas) => {
+  const store = load();
+  save({ ...store, scopes: { ...store.scopes, [scope]: saved } });
+};
+export const loadIdeaAsks = () => load().asks;
+export const saveIdeaAsks = (asks: number[]) => save({ ...load(), asks });
 export const clearIdeas = () => localStorage.removeItem(KEY);
 
 export const hasIdeasConsent = () => localStorage.getItem(ACK_KEY) === '1';

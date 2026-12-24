@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 const BROKERS = [
   { name: 'Fidelity',   url: 'https://digital.fidelity.com/ftgw/digital/portfolio/positions' },
   { name: 'Schwab',     url: 'https://client.schwab.com/app/accounts/positions' },
@@ -8,7 +9,7 @@ const BROKERS = [
 export function BrokerLinks() {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-      <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Open your broker:</span>
+      <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{t().empty.openBroker}</span>
       {BROKERS.map((b, i) => (
         <span key={b.name} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <a
@@ -30,7 +31,7 @@ export function BrokerLinks() {
           )}
         </span>
       ))}
-      <span style={{ flexBasis: '100%', fontSize: '13px', color: 'var(--text-dim)' }}>Robinhood and others: screenshot (invited members). Fidelity: screenshot or CSV. Or type them in.</span>
+      <span style={{ flexBasis: '100%', fontSize: '13px', color: 'var(--text-dim)' }}>{t().empty.brokerNote}</span>
     </div>
   );
 }

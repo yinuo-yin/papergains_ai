@@ -5,6 +5,7 @@ import { usePortfolio, type UndoResult } from './hooks/usePortfolio';
 import { useProfile } from './hooks/useProfile';
 import { buildSnapshot } from './engine/calc';
 import { Sidebar } from './components/layout/Sidebar';
+import { BottomNav } from './components/layout/BottomNav';
 import { SettingsModal } from './components/layout/SettingsModal';
 import { SummaryCard } from './components/layout/SummaryCard';
 import { PanelTabs } from './components/layout/PanelTabs';
@@ -13,7 +14,7 @@ import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
-import { cashSummary, ideaHoldings } from './engine/ideas';
+import { cashSummary, ideaAccount, ideaHoldings } from './engine/ideas';
 import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -25,7 +26,7 @@ import { TradeModal } from './components/holdings/TradeModal';
 import { RecentChanges } from './components/holdings/RecentChanges';
 import { ChatPanel } from './components/chat/ChatPanel';
 import { useBuddy } from './hooks/useBuddy';
-import { useMediaQuery } from './hooks/useMediaQuery';
+import { PHONE, useMediaQuery } from './hooks/useMediaQuery';
 import { updateLayout, useLayout } from './hooks/useLayout';
 import { useBoardDrag } from './hooks/useBoardDrag';
 import { toggleSection, type TabId } from './engine/layout';
@@ -49,6 +50,7 @@ import { WatchSignals } from './components/signals/WatchSignals';
 import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
 import { defaultAccount } from './engine/accountNames';
+import { t } from './i18n';
 
 export default function App() {
   const {
@@ -144,6 +146,7 @@ export default function App() {
   const { chatSession, phase } = useVaultController();
   const buddy = useBuddy(chatSession);
   const wide = useMediaQuery('(min-width: 1024px)');
+  const phone = useMediaQuery(PHONE);
   const [showProfile, setShowProfile] = useState(false);
   const [showApiKey, setShowApiKey]   = useState(false);
   const [excludeCash, setExcludeCash] = useState(false);
@@ -232,8 +235,12 @@ export default function App() {
 
   const ideas = useMemo(() => {
     const own = ideaHoldings(holdings);
-    return { ...own, positions: buildSnapshot(own.holdings, quotes).positions };
-  }, [holdings, quotes]);
+    const positions = buildSnapshot(own.holdings, quotes).positions;
+    const account = ideaAccount(own.holdings, selectedAccount);
+    const selected = account === null ? null
+      : { account, positions: buildSnapshot(own.holdings.filter(h => h.account === account), quotes).positions };
+    return { ...own, positions, selected };
+  }, [holdings, quotes, selectedAccount]);
 
   // ── Dialogs ─────────────────────────────────────────────────────────────────
   // Rendered in the same place with or without holdings, so a window stays open when the first ones arrive.
@@ -327,29 +334,30 @@ export default function App() {
     />
   );
 
+  const nav = {
+    accounts,
+    selected: selectedAccount,
+    onSelect: setSelectedAccount,
+    allValue: displayAllSnapshot.totalValue,
+    accountValues,
+    onClearAccount: clearAccount,
+    renamableAccounts,
+    onRenameAccount: handleRename,
+    onAddAccount: () => setShowImport(true),
+    onEditProfile: () => setShowProfile(true),
+    onSettings: () => setShowSettings(true),
+    activeTab,
+    onTabChange: setActiveTab,
+  };
+
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <div inert={behindSheet}>
-          <Sidebar
-            username={username}
-            accounts={accounts}
-            selected={selectedAccount}
-            onSelect={setSelectedAccount}
-            allValue={displayAllSnapshot.totalValue}
-            accountValues={accountValues}
-            onClearAccount={clearAccount}
-            renamableAccounts={renamableAccounts}
-            onRenameAccount={handleRename}
-            onAddAccount={() => setShowImport(true)}
-            onEditProfile={() => setShowProfile(true)}
-            onSettings={() => setShowSettings(true)}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
+          {phone ? <BottomNav {...nav} /> : <Sidebar username={username} {...nav} />}
         </div>
 
-        <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px clamp(12px, 1.6vw, 28px) 32px' }}>
+        <main className="app-main" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px clamp(12px, 1.6vw, 28px) 32px' }}>
           <div inert={behindSheet}>
             <DashboardHeader
               tab={activeTab}
@@ -371,16 +379,16 @@ export default function App() {
           <div inert={behindSheet} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {hasDemo && (
               <div className="card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px 12px', padding: '10px 12px 10px 20px', background: 'var(--accent-dim)', borderColor: 'transparent' }}>
-                <span>You're viewing a demo portfolio with made-up numbers.</span>
-                <button onClick={handleClearDemo} className="btn btn-sm">Clear demo and add my own</button>
+                <span>{t().app.demoBanner}</span>
+                <button onClick={handleClearDemo} className="btn btn-sm">{t().app.clearDemo}</button>
               </div>
             )}
 
             {activeTab === 'analytics' && (
-              <div role="group" aria-label="Analytics view" className="segmented" style={{ alignSelf: 'flex-start', border: '1px solid var(--border)' }}>
+              <div role="group" aria-label={t().app.analyticsView} className="segmented" style={{ alignSelf: 'flex-start', border: '1px solid var(--border)' }}>
                 {(['overview', 'ideas'] as const).map(view => (
                   <button key={view} aria-pressed={analyticsView === view} onClick={() => setAnalyticsView(view)} style={{ minWidth: '110px' }}>
-                    {view === 'overview' ? 'Overview' : 'Ideas'}
+                    {view === 'overview' ? t().app.overview : t().app.ideas}
                   </button>
                 ))}
               </div>
@@ -403,17 +411,17 @@ export default function App() {
                   earnings={earnings.entries}
                   onOpenHealth={openHealthCheck}
                   onOpenSnapshot={setSnapshotTicker}
-                  cashPct={cashSummary(ideas.positions).pct}
+                  cashPct={cashSummary(ideas.selected?.positions ?? ideas.positions).pct}
                   onOpenIdeas={() => openAnalytics('ideas')}
                 />
 
                 <Section
                   id="holdings"
-                  meta={`${displaySnapshot.positions.length} positions${excludeCash ? ', excluding cash' : ''}`}
+                  meta={t().app.positions(displaySnapshot.positions.length, excludeCash)}
                   actions={<>
-                    {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">Show board</button>}
-                    <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title="Download all holdings as CSV">Export</button>
-                    <button onClick={() => setShowImport(true)} className="btn btn-sm">Import</button>
+                    {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">{t().app.showBoard}</button>}
+                    <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title={t().app.downloadCsv}>{t().common.export}</button>
+                    <button onClick={() => setShowImport(true)} className="btn btn-sm">{t().common.import}</button>
                   </>}
                 >
                   <HoldingsTable
@@ -466,6 +474,8 @@ export default function App() {
 
             {activeTab === 'analytics' && analyticsView === 'ideas' && (
               <IdeasView
+                key={selectedAccount}
+                selected={ideas.selected}
                 holdings={ideas.holdings}
                 positions={ideas.positions}
                 profile={profile}
@@ -482,7 +492,7 @@ export default function App() {
 
             {activeTab === 'analytics' && analyticsView === 'overview' && (
               <>
-                <Section id="concentration" meta="concentration, sectors and overlap">
+                <Section id="concentration" meta={t().app.healthMeta}>
                   <PortfolioHealth
                     positions={displaySnapshot.positions}
                     allPositions={displayAllSnapshot.positions}
@@ -519,10 +529,10 @@ export default function App() {
           </div>
 
           {!chatOpener && boardInPanel && !boardHidden && (
-            <aside aria-label="Decision board" className="card side-panel">
+            <aside aria-label={t().sections.board} className="card side-panel">
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '12px' }}>
                 <PanelTabs active="board" onSelect={setChatOpener} />
-                <button onClick={toggleBoard} aria-label="Hide board" title="Hide board" className="icon-btn" style={{ minWidth: '36px', minHeight: '36px' }}><Icon name="close" /></button>
+                <button onClick={toggleBoard} aria-label={t().app.hideBoard} title={t().app.hideBoard} className="icon-btn" style={{ minWidth: '36px', minHeight: '36px' }}><Icon name="close" /></button>
               </div>
               <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 12px 12px' }}>{boardView}</div>
             </aside>

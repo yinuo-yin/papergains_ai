@@ -13,6 +13,7 @@ import { isDemoHolding } from '../data/seed';
 import { isProfileBlank } from '../engine/buddyContext';
 import { Modal } from '../components/ui/Modal';
 import { Icon } from '../components/ui/Icon';
+import { locale, t } from '../i18n';
 
 // ── shared styles ─────────────────────────────────────────────────────────────
 
@@ -30,12 +31,12 @@ function ErrorLine({ text }: { text: string | null }) {
 }
 
 function fmtTime(ts: number | null): string {
-  if (!ts) return 'unknown';
-  return new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  if (!ts) return t().vault.unknown;
+  return new Date(ts).toLocaleString(locale(), { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 function describe(s: BundleSummary): string {
-  return `${s.holdings} holdings in ${s.accounts} account${s.accounts === 1 ? '' : 's'}`;
+  return t().vault.summary(s.holdings, s.accounts);
 }
 
 function errText(e: unknown): string {
@@ -51,11 +52,11 @@ function NewPassphrase({ onChange }: { onChange: (p: string | null) => void }) {
   useEffect(() => { onChange(!tooShort && a.length > 0 && a === b ? a : null); }, [a, b, tooShort, onChange]);
   return (
     <>
-      <label className="field-label mt-3">Vault passphrase (at least {MIN_PASSPHRASE_LENGTH} characters)</label>
+      <label className="field-label mt-3">{t().vault.passLabel(MIN_PASSPHRASE_LENGTH)}</label>
       <input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} className="field" />
-      <label className="field-label mt-3">Repeat passphrase</label>
+      <label className="field-label mt-3">{t().vault.repeat}</label>
       <input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} className="field" />
-      <ErrorLine text={tooShort ? 'Too short.' : mismatch ? 'Passphrases do not match.' : null} />
+      <ErrorLine text={tooShort ? t().vault.tooShort : mismatch ? t().vault.mismatch : null} />
     </>
   );
 }
@@ -71,15 +72,15 @@ function InviteCodeSection() {
 
   async function go() {
     setBusy(true); setErr(null);
-    try { if (!await v.redeemInvite(code)) setErr("That code doesn't work. Check the code or ask for a new one."); }
+    try { if (!await v.redeemInvite(code)) setErr(t().vault.badCode); }
     catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }
 
   return (
     <>
-      <p style={note}>Step 2 of 3: Paper Gains accounts are by invitation only. Please ask the owner for an invitation, then enter your code here. You can keep using the demo and local mode without one.</p>
-      <label className="field-label mt-3">Enter your invitation code</label>
+      <p style={note}>{t().vault.step2}</p>
+      <label className="field-label mt-3">{t().vault.enterCode}</label>
       <input
         value={code}
         onChange={e => setCode(e.target.value)}
@@ -89,8 +90,8 @@ function InviteCodeSection() {
         autoFocus
         className="field"
       />
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
-        <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Checking…' : 'Join'}</Btn>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+        <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? t().vault.checking : t().vault.join}</Btn>
         <SignOutChoice />
       </div>
       <ErrorLine text={err} />
@@ -143,27 +144,27 @@ function OwnerInvites() {
   return (
     <>
       <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
-      <h3 style={sectionTitle}>Invites</h3>
-      <p style={note}>{seats.used} of {MAX_SEATS} seats used (you, {rows?.members.length ?? 0} member{rows?.members.length === 1 ? '' : 's'}, {open.length} open invite{open.length === 1 ? '' : 's'}).</p>
-      <input value={label} maxLength={MAX_LABEL_LENGTH} onChange={e => setLabel(e.target.value)} placeholder="Label (optional), e.g. Partner" className="field" style={{ marginBottom: '8px' }} />
-      <Btn disabled={!rows || seats.full || busy} onClick={() => { void create(); }}>{busy ? 'Creating…' : 'Create invitation code'}</Btn>
-      {seats.full && <p style={{ ...note, marginTop: '8px' }}>All seats are taken. Revoke an open invite or remove a member to make room.</p>}
+      <h3 style={sectionTitle}>{t().vault.invites}</h3>
+      <p style={note}>{t().vault.seats(seats.used, MAX_SEATS, rows?.members.length ?? 0, open.length)}</p>
+      <input value={label} maxLength={MAX_LABEL_LENGTH} onChange={e => setLabel(e.target.value)} placeholder={t().vault.labelPlaceholder} className="field" style={{ marginBottom: '8px' }} />
+      <Btn disabled={!rows || seats.full || busy} onClick={() => { void create(); }}>{busy ? t().vault.creating : t().vault.createCode}</Btn>
+      {seats.full && <p style={{ ...note, marginTop: '8px' }}>{t().vault.seatsFull}</p>}
       {fresh && (
         <p style={{ ...note, marginTop: '10px' }}>
-          New code (shown once; only its hash is stored): <code style={{ userSelect: 'all', fontSize: '0.95rem', color: 'var(--text-bright)' }}>{fresh}</code>{' '}
-          <Btn onClick={() => { void navigator.clipboard.writeText(inviteMessage(window.location.origin, fresh)); }}>Copy invite message</Btn>
+          {t().vault.newCode} <code style={{ userSelect: 'all', fontSize: '0.95rem', color: 'var(--text-bright)' }}>{fresh}</code>{' '}
+          <Btn onClick={() => { void navigator.clipboard.writeText(inviteMessage(window.location.origin, fresh)); }}>{t().vault.copyInvite}</Btn>
         </p>
       )}
       {open.map(i => (
-        <div key={i.hash} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
-          {i.label && <strong>{i.label}</strong>} <code>{i.hash.slice(0, 8)}</code> created {fmtTime(i.createdAt)}
-          <Btn onClick={() => run(() => revokeInvite(i.hash))}>Revoke</Btn>
+        <div key={i.hash} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
+          {i.label && <strong>{i.label}</strong>} <code>{i.hash.slice(0, 8)}</code> {t().vault.created(fmtTime(i.createdAt))}
+          <Btn onClick={() => run(() => revokeInvite(i.hash))}>{t().vault.revoke}</Btn>
         </div>
       ))}
       {rows?.members.map(m => (
-        <div key={m.uid} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
-          Member {labelOf(m) && <strong>{labelOf(m)}</strong>} <code>{m.uid.slice(0, 8)}</code> joined {fmtTime(m.joinedAt)}
-          <Btn danger onClick={() => run(() => removeMember(m.uid))}>Remove</Btn>
+        <div key={m.uid} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
+          {t().vault.member} {labelOf(m) && <strong>{labelOf(m)}</strong>} <code>{m.uid.slice(0, 8)}</code> {t().vault.joined(fmtTime(m.joinedAt))}
+          <Btn danger onClick={() => run(() => removeMember(m.uid))}>{t().common.remove}</Btn>
         </div>
       ))}
       <ErrorLine text={err} />
@@ -198,28 +199,27 @@ function SetupSection() {
   return (
     <>
       <p style={note}>
-        Step 3 of 3: choose a passphrase. Your data is encrypted with it in this browser before upload, so nobody else, including the site owner, can read it.
-        <strong> If you lose both the passphrase and the recovery key, the cloud copy cannot be recovered by anyone.</strong>
+        {t().vault.step3}
+        <strong> {t().vault.step3Warning}</strong>
       </p>
       {(holds.holdings || holds.profile) && (
         <p role="alert" style={{ ...note, padding: '10px 14px', borderRadius: '8px', background: 'var(--warn-dim)', color: 'var(--text)' }}>
-          This browser already holds {holds.holdings && 'holdings'}{holds.holdings && holds.profile && ' and '}{holds.profile && 'an investment profile'}, which will go into your new account.
-          If these aren't yours, use your own device or browser profile.
+          {t().vault.alreadyHolds(holds.holdings, holds.profile)}
         </p>
       )}
       <NewPassphrase onChange={setPass} />
-      <label className="field-label mt-3">Recovery key (shown once): save it somewhere safe, like a password manager or paper</label>
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <code className="field" style={{ fontFamily: 'var(--font-mono)', width: 'auto', flex: 1, userSelect: 'all', fontSize: '14px' }}>{recoveryKey}</code>
-        <Btn onClick={() => { void navigator.clipboard.writeText(recoveryKey); }}>Copy</Btn>
-        <Btn onClick={() => downloadText(`Paper Gains recovery key\n\n${recoveryKey}\n\nKeep this private. It unlocks your encrypted vault if you forget your passphrase.\n`, 'papergains-recovery-key.txt')}>Save</Btn>
+      <label className="field-label mt-3">{t().vault.recoveryLabel}</label>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+        <code className="field" style={{ fontFamily: 'var(--font-mono)', width: 'auto', flex: 1, overflowWrap: 'anywhere', userSelect: 'all', fontSize: '14px' }}>{recoveryKey}</code>
+        <Btn onClick={() => { void navigator.clipboard.writeText(recoveryKey); }}>{t().vault.copy}</Btn>
+        <Btn onClick={() => downloadText(t().vault.recoveryFile(recoveryKey), 'papergains-recovery-key.txt')}>{t().common.save}</Btn>
       </div>
       <label style={{ display: 'flex', gap: '8px', alignItems: 'center', margin: '14px 0', fontSize: '14px', color: 'var(--text)' }}>
         <input type="checkbox" checked={saved} onChange={e => setSaved(e.target.checked)} />
-        I saved my recovery key
+        {t().vault.savedKey}
       </label>
       <Btn primary disabled={!pass || !saved || busy} onClick={() => { void create(); }}>
-        {busy ? 'Encrypting…' : 'Encrypt and turn on sync'}
+        {busy ? t().vault.encrypting : t().vault.turnOn}
       </Btn>
       <ErrorLine text={err} />
     </>
@@ -250,19 +250,19 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
 
   return (
     <>
-      <p style={{ ...note, marginBottom: '6px' }}>Adding this device. Your cloud vault was last saved {fmtTime(updatedAt)}.</p>
+      <p style={{ ...note, marginBottom: '6px' }}>{t().vault.adding(fmtTime(updatedAt))}</p>
       <ol style={{ ...note, margin: '0 0 12px', paddingLeft: '20px' }}>
-        <li>You are signed in with Google. That only tells us who you are.</li>
-        <li>Unlock your data. {usePasskey ? 'If this device already has a passkey, use it. Otherwise ' : ''}Type the passphrase you chose when the vault was first set up, or use the recovery key. We can't reset it for you. A wrong one is refused and nothing changes.</li>
-        <li>Then add a passkey or tick "Remember this device" so next time is one step.</li>
+        <li>{t().vault.lock1}</li>
+        <li>{t().vault.lock2(usePasskey)}</li>
+        <li>{t().vault.lock3}</li>
       </ol>
       {usePasskey && (
         <div style={{ margin: '0 0 8px' }}>
-          <Btn primary disabled={busy} onClick={() => { void attempt(() => v.unlockPasskey(remember)); }}>Unlock with passkey</Btn>
-          <p style={{ ...note, margin: '8px 0 0', fontSize: '13px' }}>Or use your passphrase or recovery key.</p>
+          <Btn primary disabled={busy} onClick={() => { void attempt(() => v.unlockPasskey(remember)); }}>{t().vault.unlockPasskey}</Btn>
+          <p style={{ ...note, margin: '8px 0 0', fontSize: '13px' }}>{t().vault.orPassphrase}</p>
         </div>
       )}
-      <label className="field-label mt-3">{mode === 'passphrase' ? 'Vault passphrase' : 'Recovery key'}</label>
+      <label className="field-label mt-3">{mode === 'passphrase' ? t().vault.passphrase : t().vault.recoveryKey}</label>
       <input
         type={mode === 'passphrase' ? 'password' : 'text'}
         autoComplete={mode === 'passphrase' ? 'current-password' : 'off'}
@@ -276,15 +276,15 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
       {mode === 'recovery' && <NewPassphrase onChange={setNewPass} />}
       <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', margin: '14px 0 0', fontSize: '13px', color: 'var(--text)' }}>
         <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} style={{ marginTop: '3px' }} />
-        <span>Remember this device<br /><span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>Opens this vault without a passphrase next time. Anyone who uses this browser profile can open your data. Only use it on a device that is yours.</span></span>
+        <span>{t().vault.remember}<br /><span style={{ color: 'var(--text-dim)', fontSize: '13px' }}>{t().vault.rememberNote}</span></span>
       </label>
-      <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
-        <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? 'Unlocking…' : 'Unlock'}</Btn>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+        <Btn primary disabled={!ready || busy} onClick={() => { void go(); }}>{busy ? t().vault.unlocking : t().vault.unlock}</Btn>
         <button
           onClick={() => { setMode(m => (m === 'passphrase' ? 'recovery' : 'passphrase')); setSecret(''); setErr(null); }}
           className="link-btn"
         >
-          {mode === 'passphrase' ? 'Forgot passphrase? Use recovery key' : 'Use passphrase instead'}
+          {mode === 'passphrase' ? t().vault.useRecovery : t().vault.usePassphrase}
         </button>
       </div>
       <ErrorLine text={err} />
@@ -304,14 +304,14 @@ function ChooseSection({ cloud, cloudUpdatedAt, local }: { cloud: BundleSummary;
   }
   return (
     <>
-      <p style={note}>This browser and your cloud vault hold different data. Pick which one to keep; the other is replaced.</p>
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '14px' }}>
-        <div style={box}><strong>This browser</strong><br />{describe(local)}<br />changed {fmtTime(local.updatedAt)}</div>
-        <div style={box}><strong>Cloud vault</strong><br />{describe(cloud)}<br />saved {fmtTime(cloudUpdatedAt)}</div>
+      <p style={note}>{t().vault.chooseNote}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+        <div style={box}><strong>{t().vault.thisBrowser}</strong><br />{describe(local)}<br />{t().vault.changed(fmtTime(local.updatedAt))}</div>
+        <div style={box}><strong>{t().vault.cloudVault}</strong><br />{describe(cloud)}<br />{t().vault.savedAt(fmtTime(cloudUpdatedAt))}</div>
       </div>
-      <div style={{ display: 'flex', gap: '10px' }}>
-        <Btn disabled={busy} onClick={() => { void pick('local'); }}>Keep this browser's copy</Btn>
-        <Btn primary disabled={busy} onClick={() => { void pick('cloud'); }}>Use cloud copy</Btn>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+        <Btn disabled={busy} onClick={() => { void pick('local'); }}>{t().vault.keepLocal}</Btn>
+        <Btn primary disabled={busy} onClick={() => { void pick('cloud'); }}>{t().vault.useCloud}</Btn>
       </div>
     </>
   );
@@ -323,16 +323,16 @@ function SignOutChoice() {
   const [asking, setAsking] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const go = (forget: boolean) => { setErr(null); v.signOut(forget).catch(e => setErr(errText(e))); };
-  if (!asking) return <Btn onClick={() => setAsking(true)}>Sign out</Btn>;
+  if (!asking) return <Btn onClick={() => setAsking(true)}>{t().vault.signOut}</Btn>;
   return (
     <div style={{ flexBasis: '100%', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px', color: 'var(--text)' }}>
-      Sign out of this device. What should happen to the data stored in this browser?
+      {t().vault.signOutAsk}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '10px 0 4px' }}>
-        <Btn primary onClick={() => go(false)}>Keep data on this device</Btn>
-        <Btn danger onClick={() => go(true)}>Forget (clear local data)</Btn>
-        <Btn onClick={() => setAsking(false)}>Cancel</Btn>
+        <Btn primary onClick={() => go(false)}>{t().vault.keepData}</Btn>
+        <Btn danger onClick={() => go(true)}>{t().vault.forget}</Btn>
+        <Btn onClick={() => setAsking(false)}>{t().common.cancel}</Btn>
       </div>
-      <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Your encrypted cloud copy is not affected either way. Signing out also forgets this device, so you will unlock again next time.</span>
+      <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{t().vault.signOutNote}</span>
       <ErrorLine text={err} />
     </div>
   );
@@ -350,27 +350,27 @@ function PasskeySection() {
   };
   return (
     <div style={{ marginTop: '14px' }}>
-      <h3 style={sectionTitle}>Passkeys</h3>
-      <p style={note}>New device? Add a passkey here so next time is one touch. Unlock with a fingerprint or face check instead of typing the passphrase. Your passphrase and recovery key keep working. Passkeys work on this web address only.</p>
+      <h3 style={sectionTitle}>{t().vault.passkeys}</h3>
+      <p style={note}>{t().vault.passkeysNote}</p>
       {v.passkeys.map(k => (
-        <div key={k.id} style={{ display: 'flex', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
-          <strong>{k.label}</strong> added {fmtTime(k.createdAt)}
-          <Btn disabled={busy} onClick={() => { void run(() => v.removePasskey(k.id)); }}>Remove</Btn>
+        <div key={k.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '8px 0', fontSize: '13px', color: 'var(--text)' }}>
+          <strong>{k.label}</strong> {t().vault.addedAt(fmtTime(k.createdAt))}
+          <Btn disabled={busy} onClick={() => { void run(() => v.removePasskey(k.id)); }}>{t().common.remove}</Btn>
         </div>
       ))}
       {passkeysAvailable()
         ? (
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder="Name, e.g. My phone" className="field" />
-            <Btn disabled={busy} onClick={() => { void run(async () => { await v.addPasskey(name.trim() || 'Passkey'); setName(''); }); }}>{busy ? 'Waiting…' : 'Add a passkey'}</Btn>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <input value={name} maxLength={40} onChange={e => setName(e.target.value)} placeholder={t().vault.passkeyName} className="field" />
+            <Btn disabled={busy} onClick={() => { void run(async () => { await v.addPasskey(name.trim() || t().vault.passkeyDefault); setName(''); }); }}>{busy ? t().vault.waiting : t().vault.addPasskey}</Btn>
           </div>
         )
-        : <p style={note}>This browser can't unlock with a passkey.</p>}
+        : <p style={note}>{t().vault.errors.passkeyUnsupported}</p>}
       <ErrorLine text={err} />
       {v.deviceRemembered && (
         <p style={{ ...note, marginTop: '12px' }}>
-          This device is remembered: the vault opens here without a passphrase.{' '}
-          <button onClick={() => { void v.forgetThisDevice(); }} className="link-btn">Forget this device</button>
+          {t().vault.remembered}{' '}
+          <button onClick={() => { void v.forgetThisDevice(); }} className="link-btn">{t().vault.forgetDevice}</button>
         </p>
       )}
     </div>
@@ -385,23 +385,23 @@ function SyncedSection({ email }: { email: string | null }) {
   return (
     <>
       <p style={note}>
-        Signed in as <strong>{email ?? 'unknown'}</strong>. Changes are encrypted and saved automatically.
-        {v.sync.lastSavedAt && <> Last saved {fmtTime(v.sync.lastSavedAt)}.</>}
+        {t().vault.signedInAs} <strong>{email ?? t().vault.unknown}</strong>. {t().vault.autoSaved}
+        {v.sync.lastSavedAt && <> {t().vault.lastSaved(fmtTime(v.sync.lastSavedAt))}</>}
       </p>
       <ErrorLine text={v.sync.error} />
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-        <Btn onClick={() => run(v.lock)}>Lock</Btn>
+        <Btn onClick={() => run(v.lock)}>{t().vault.lockNow}</Btn>
         <SignOutChoice />
       </div>
       <PasskeySection />
       <div style={{ marginTop: '14px' }}>
         {!confirmDelete
-          ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '13px', cursor: 'pointer', padding: 0 }}>Delete cloud vault…</button>
+          ? <button onClick={() => setConfirmDelete(true)} style={{ background: 'none', border: 'none', color: 'var(--loss)', fontSize: '13px', cursor: 'pointer', padding: 0 }}>{t().vault.deleteVault}</button>
           : (
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', color: 'var(--text)' }}>
-              Delete the cloud copy for good? This browser keeps its data.
-              <Btn danger onClick={() => run(v.deleteCloudVault)}>Delete</Btn>
-              <Btn onClick={() => setConfirmDelete(false)}>Cancel</Btn>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', color: 'var(--text)' }}>
+              {t().vault.deleteAsk}
+              <Btn danger onClick={() => run(v.deleteCloudVault)}>{t().vault.delete}</Btn>
+              <Btn onClick={() => setConfirmDelete(false)}>{t().common.cancel}</Btn>
             </div>
           )}
       </div>
@@ -415,15 +415,15 @@ function CloudSection() {
   const p = v.phase;
   switch (p.kind) {
     case 'off':
-      return <p style={note}>Cloud sync is not set up on this site yet. Encrypted backup files below still work.</p>;
+      return <p style={note}>{t().vault.notSetUp}</p>;
     case 'starting':
     case 'checking':
-      return <p style={note}>Checking…</p>;
+      return <p style={note}>{t().vault.checking}</p>;
     case 'signed-out':
       return (
         <>
-          <p style={note}>Step 1 of 3: sign in with Google. Google only identifies you. Your data is encrypted in this browser with a passphrase only you know, then synced to your other devices.</p>
-          <Btn primary onClick={() => { void v.signIn(); }}>Sign in with Google</Btn>
+          <p style={note}>{t().vault.step1}</p>
+          <Btn primary onClick={() => { void v.signIn(); }}>{t().vault.google}</Btn>
         </>
       );
     case 'invite': return <InviteCodeSection />;
@@ -434,16 +434,16 @@ function CloudSection() {
     case 'conflict':
       return (
         <>
-          <p style={note}>Another device saved a newer version of your vault, so sync paused here. Nothing was overwritten. Reload to merge: unlock again and pick which copy to keep.</p>
-          <Btn primary onClick={() => window.location.reload()}>Reload to merge</Btn>
+          <p style={note}>{t().vault.conflictNote}</p>
+          <Btn primary onClick={() => window.location.reload()}>{t().vault.reload}</Btn>
         </>
       );
     case 'error':
       return (
         <>
           <ErrorLine text={p.message} />
-          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-            <Btn onClick={() => { if (p.user) window.location.reload(); else void v.signIn(); }}>Try again</Btn>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+            <Btn onClick={() => { if (p.user) window.location.reload(); else void v.signIn(); }}>{t().common.tryAgain}</Btn>
             {p.user && <SignOutChoice />}
           </div>
         </>
@@ -468,7 +468,7 @@ function BackupSection() {
 
   async function download() {
     setBusy(true); setErr(null);
-    try { await v.downloadBackup(synced ? undefined : pass ?? undefined); setDone('Backup downloaded.'); setShowDownload(false); }
+    try { await v.downloadBackup(synced ? undefined : pass ?? undefined); setDone(t().vault.downloaded); setShowDownload(false); }
     catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }
@@ -483,22 +483,22 @@ function BackupSection() {
   return (
     <>
       <p style={note}>
-        A backup file is encrypted the same way. Keep it anywhere, for example iCloud Drive.
-        {synced ? ' It opens with your vault passphrase or recovery key.' : ''}
+        {t().vault.backupNote}
+        {synced ? ` ${t().vault.backupOpens}` : ''}
       </p>
       {!showDownload
-        ? <Btn onClick={() => (synced ? void download() : setShowDownload(true))} disabled={busy}>⬇ Download encrypted backup</Btn>
+        ? <Btn onClick={() => (synced ? void download() : setShowDownload(true))} disabled={busy}>{t().vault.download}</Btn>
         : (
           <>
             <NewPassphrase onChange={setPass} />
-            <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-              <Btn primary disabled={!pass || busy} onClick={() => { void download(); }}>{busy ? 'Encrypting…' : 'Encrypt and download'}</Btn>
-              <Btn onClick={() => setShowDownload(false)}>Cancel</Btn>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+              <Btn primary disabled={!pass || busy} onClick={() => { void download(); }}>{busy ? t().vault.encrypting : t().vault.encryptDownload}</Btn>
+              <Btn onClick={() => setShowDownload(false)}>{t().common.cancel}</Btn>
             </div>
           </>
         )}
 
-      <label className="field-label mt-3">Restore from a backup file</label>
+      <label className="field-label mt-3">{t().vault.restoreLabel}</label>
       <input
         type="file"
         accept=".pgvault,application/json"
@@ -513,20 +513,20 @@ function BackupSection() {
       />
       {fileText && !opened && (
         <>
-          <label className="field-label mt-3">Passphrase or recovery key for {fileName}</label>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <label className="field-label mt-3">{t().vault.secretFor(fileName)}</label>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <input type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} className="field" />
-            <Btn disabled={!secret || busy} onClick={() => { void open(); }}>{busy ? 'Opening…' : 'Open'}</Btn>
+            <Btn disabled={!secret || busy} onClick={() => { void open(); }}>{busy ? t().vault.opening : t().vault.open}</Btn>
           </div>
         </>
       )}
       {opened && (
         <div style={{ marginTop: '12px', padding: '12px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px', color: 'var(--text)' }}>
-          Backup from {fmtTime(opened.savedAt)}: {describe(opened.summary)}.<br />
-          Restoring replaces this browser's data{synced ? ' and your cloud vault' : ''}.
-          <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-            <Btn danger onClick={() => { opened.apply(); setOpened(null); setFileText(null); setSecret(''); setDone('Backup restored.'); }}>Replace with backup</Btn>
-            <Btn onClick={() => setOpened(null)}>Cancel</Btn>
+          {t().vault.backupFrom(fmtTime(opened.savedAt), describe(opened.summary))}<br />
+          {t().vault.restoreReplaces(synced)}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '10px' }}>
+            <Btn danger onClick={() => { opened.apply(); setOpened(null); setFileText(null); setSecret(''); setDone(t().vault.restored); }}>{t().vault.replace}</Btn>
+            <Btn onClick={() => setOpened(null)}>{t().common.cancel}</Btn>
           </div>
         </div>
       )}
@@ -543,14 +543,14 @@ export function VaultModal({ onClose }: { onClose: () => void }) {
   // Until the account is set up, the window shows only the next step.
   const settingUp = phase.kind === 'invite' || phase.kind === 'setup';
   return (
-    <Modal title={settingUp ? 'Set up your account' : 'Backup and sync'} maxWidth={560} onClose={onClose}>
-        {!settingUp && <h3 style={sectionTitle}>Encrypted cloud vault</h3>}
+    <Modal title={settingUp ? t().vault.setUpTitle : t().sync.title} maxWidth={560} onClose={onClose}>
+        {!settingUp && <h3 style={sectionTitle}>{t().vault.encryptedTitle}</h3>}
         <CloudSection />
         {!settingUp && (
           <>
             <InvitesSection />
             <div style={{ borderTop: '1px solid var(--border)', margin: '22px 0 18px' }} />
-            <h3 style={sectionTitle}>Backup file</h3>
+            <h3 style={sectionTitle}>{t().vault.backupTitle}</h3>
             <BackupSection />
           </>
         )}
@@ -561,8 +561,8 @@ export function VaultModal({ onClose }: { onClose: () => void }) {
 function useNow(everyMs = 30_000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), everyMs);
+    return () => clearInterval(timer);
   }, [everyMs]);
   return now;
 }
@@ -577,13 +577,13 @@ export function HeaderSyncStatus() {
   return (
     <>
       {status?.tone === 'warn' && (
-        <button onClick={v.showModal} title="Backup and sync" className="btn">
+        <button onClick={v.showModal} title={t().sync.title} className="btn">
           <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: TONE_COLOR.warn }} />
           {status.text}
         </button>
       )}
       {(v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user)) && (
-        <button onClick={() => { void v.signIn(); }} className="btn">Sign in</button>
+        <button onClick={() => { void v.signIn(); }} className="btn">{t().common.signIn}</button>
       )}
     </>
   );
@@ -594,16 +594,16 @@ export function SidebarVaultItem({ expanded }: { expanded: boolean }) {
   const v = useVaultController();
   const now = useNow();
   const status = syncStatus(v.phase, v.sync, now);
-  const text = status?.text ?? 'Backup file only';
+  const text = status?.text ?? t().sync.backupOnly;
   return (
-    <button onClick={v.showModal} className="nav-item quiet" aria-label={`Backup and sync: ${text}`} title={`Backup and sync: ${text}`}>
+    <button onClick={v.showModal} className="nav-item quiet" aria-label={t().sync.titleWith(text)} title={t().sync.titleWith(text)}>
       <span style={{ position: 'relative', display: 'flex' }}>
         <Icon name="cloud" />
         <span style={{ position: 'absolute', right: '-3px', bottom: '-2px', width: '9px', height: '9px', borderRadius: '50%', border: '1.5px solid var(--bg-subtle)', background: TONE_COLOR[status?.tone ?? 'off'] }} />
       </span>
       {expanded && (
         <span style={{ minWidth: 0 }}>
-          Backup and sync
+          {t().sync.title}
           <span style={{ display: 'block', fontSize: '12px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{text}</span>
         </span>
       )}
@@ -616,17 +616,15 @@ export function RestoreFromCloudCard() {
   const v = useVaultController();
   const cloudOn = v.phase.kind !== 'off';
   const signedOut = v.phase.kind === 'signed-out' || (v.phase.kind === 'error' && !v.phase.user);
-  const [title, detail] = signedOut ? ['Sign in with Google', 'New members: have your invitation code ready.']
-    : v.phase.kind === 'off' ? ['Restore from a backup', 'Open an encrypted backup file.']
-    : v.phase.kind === 'invite' ? ['Enter your invitation code', "You're signed in. One more code, then a passphrase."]
-    : v.phase.kind === 'setup' ? ['Finish setting up your account', 'Choose a passphrase to protect your data.']
-    : v.phase.kind === 'locked' ? ['Unlock your data', 'Enter your vault passphrase and your data loads.']
-    : ['Backup and sync', 'See the status of your account.'];
+  const { front } = t().vault;
+  const [title, detail] = signedOut ? front.signIn
+    : v.phase.kind === 'off' || v.phase.kind === 'invite' || v.phase.kind === 'setup' || v.phase.kind === 'locked' ? front[v.phase.kind]
+    : front.other;
   return (
     <>
       {v.phase.kind === 'synced' ? <div style={{ height: '28px' }} /> : (
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%', maxWidth: '420px', margin: '28px 0 18px', color: 'var(--text-dim)', fontSize: '13px' }}>
-          <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />{cloudOn ? 'Have an invitation or an account?' : 'already use Paper Gains?'}<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+          <span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />{cloudOn ? t().vault.haveAccount : t().vault.alreadyUse}<span style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
         </div>
       )}
       <button
@@ -642,7 +640,7 @@ export function RestoreFromCloudCard() {
       </button>
       {cloudOn && signedOut && (
         <button onClick={v.showModal} className="link-btn" style={{ marginTop: '10px' }}>
-          or restore from a backup file
+          {t().vault.orRestore}
         </button>
       )}
     </>

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { IdeaRequest } from '../../api/_ideas';
 import { fetchIdeas } from './ideas';
-import { clearIdeas, giveIdeasConsent, loadIdeas } from '../storage/ideasStorage';
+import { setsLeft } from '../engine/ideas';
+import { clearIdeas, giveIdeasConsent, loadIdeaAsks, loadIdeas } from '../storage/ideasStorage';
 import { CACHE_KEYS, clearLocalData } from '../storage/vaultBundle';
 
 vi.mock('./marketData', () => ({ authHeaders: async () => ({}) }));
@@ -22,7 +23,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const body: IdeaRequest = { cashPct: 10, sector: 'best', sectors: [], holdings: [] };
 const reply = (value: unknown, status = 200) => async () => new Response(JSON.stringify(value), { status });
-const ask = (key = 'AAPL:1') => fetchIdeas(body, '2026-12-23', key);
+const ask = (key = 'AAPL:1', scope = 'all') => fetchIdeas(body, scope, '2026-12-23', key);
 
 describe('fetchIdeas', () => {
   it('sends nothing before the notice is accepted', async () => {
@@ -36,7 +37,7 @@ describe('fetchIdeas', () => {
     await ask();
     fetchMock.mockImplementation(reply({ error: 'rate-limited', retryAfter: 3600 }, 429));
     await ask('AAPL:2');
-    expect(loadIdeas()).toMatchObject({ set: { sector: 'best', ideas: [] }, tried: { key: 'AAPL:2', error: expect.stringContaining("today's 5 sets") } });
+    expect(loadIdeas('all')).toMatchObject({ set: { sector: 'best', ideas: [] }, tried: { key: 'AAPL:2', error: expect.stringContaining("today's 5 sets") } });
   });
 
   it('makes one call at a time and keeps nothing if cleared meanwhile', async () => {
@@ -47,7 +48,27 @@ describe('fetchIdeas', () => {
     clearIdeas();
     await first;
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(loadIdeas()).toEqual({});
+    expect(loadIdeas('all')).toEqual({});
+  });
+
+  it('keeps each scope apart and counts the sets used', async () => {
+    giveIdeasConsent();
+    fetchMock.mockImplementation(reply({ ideas: [] }));
+    await ask();
+    await ask('KO:1', 'account:Roth');
+    expect(loadIdeas('all').tried?.key).toBe('AAPL:1');
+    expect(loadIdeas('account:Roth').tried?.key).toBe('KO:1');
+    expect(loadIdeas('account:Taxable')).toEqual({});
+    expect(setsLeft(loadIdeaAsks(), Date.now())).toBe(3);
+    fetchMock.mockImplementation(reply({ error: 'rate-limited', retryAfter: 3600 }, 429));
+    await ask('KO:2');
+    expect(setsLeft(loadIdeaAsks(), Date.now())).toBe(0);
+    expect(setsLeft(loadIdeaAsks(), Date.now() + 3601_000)).toBe(5);
+  });
+
+  it('reads a set saved before scopes as all accounts', () => {
+    store.set('pg:me:ideas', JSON.stringify({ tried: { day: '2026-12-22', key: 'AAPL:1' } }));
+    expect(loadIdeas('all').tried?.key).toBe('AAPL:1');
   });
 
   it('is cleared with the other caches', () => {

@@ -1,4 +1,5 @@
 import type { AnalystTrend, EarningsEvent, EarningsHour, EpsQuarter, TickerEarnings } from '../types';
+import { en, type Messages } from '../i18n/en';
 
 // Pure functions for earnings data: parse Finnhub responses, compute derived numbers,
 // and decide when cached data is stale. No network, no storage.
@@ -139,13 +140,17 @@ export function consensusScore(t: AnalystTrend): number | null {
   return (t.strongBuy * 1 + t.buy * 2 + t.hold * 3 + t.sell * 4 + t.strongSell * 5) / n;
 }
 
+export function consensusRating(score: number): keyof Messages['earnings']['ratings'] {
+  if (score < 1.5) return 'strongBuy';
+  if (score < 2.5) return 'buy';
+  if (score < 3.5) return 'hold';
+  if (score < 4.5) return 'sell';
+  return 'strongSell';
+}
+
+/** English, for the AI prompt; the screens use the dictionary of the chosen language. */
 export function consensusLabel(score: number | null): string {
-  if (score == null) return '—';
-  if (score < 1.5) return 'Strong buy';
-  if (score < 2.5) return 'Buy';
-  if (score < 3.5) return 'Hold';
-  if (score < 4.5) return 'Sell';
-  return 'Strong sell';
+  return score == null ? '—' : en.earnings.ratings[consensusRating(score)];
 }
 
 /** Beats / misses / in-line counts over the quarters with both numbers. */

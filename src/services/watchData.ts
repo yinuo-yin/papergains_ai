@@ -3,6 +3,7 @@ import { finnhubFetch, needsSignIn, NoKeyError, SignInRequiredError } from './ma
 import { RateLimiter } from './rateLimiter';
 import { WATCH_BATCH_SIZE, inBatches } from '../engine/watch';
 import { DEMO_TICKERS } from '../data/seed';
+import { t } from '../i18n';
 
 /** Watch-only budget: 20 calls a minute, well under the site key's 60 shared by all members. */
 export const WATCH_CALLS_PER_MINUTE = 20;
@@ -10,7 +11,7 @@ export const WATCH_CALLS_PER_MINUTE = 20;
 export const watchLimiter = new RateLimiter(WATCH_CALLS_PER_MINUTE, 60_000);
 
 export class RateLimitedError extends Error {
-  constructor() { super('Finnhub is busy, try again in a minute.'); }
+  constructor() { super(t().errors.finnhubBusy); }
 }
 
 export interface WatchResult {

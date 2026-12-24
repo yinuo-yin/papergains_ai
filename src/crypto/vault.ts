@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * End-to-end encryption for the Paper Gains vault (browser WebCrypto only).
  *
@@ -193,7 +194,7 @@ export interface UnlockedVault {
 
 export function checkPassphrase(passphrase: string): void {
   if (passphrase.trim().length < MIN_PASSPHRASE_LENGTH) {
-    throw new VaultError('weak-passphrase', `Use at least ${MIN_PASSPHRASE_LENGTH} characters.`);
+    throw new VaultError('weak-passphrase', t().vault.errors.weak(MIN_PASSPHRASE_LENGTH));
   }
 }
 
@@ -229,7 +230,7 @@ export async function createVault(
 
   if (recoveryKey) {
     const norm = normalizeRecoveryKey(recoveryKey);
-    if (!norm) throw new VaultError('bad-format', 'Recovery key is not valid.');
+    if (!norm) throw new VaultError('bad-format', t().vault.errors.badRecovery);
     const rsalt = randomBytes(16);
     const rkek = await recoveryKek(recoveryKeyBytes(norm), rsalt);
     envelope.recovery = { kdf: 'HKDF-SHA256', salt: toB64(rsalt), wrappedKey: await wrap(dataKey, rkek, AAD_WRAP_RECOVERY) };
@@ -239,11 +240,11 @@ export async function createVault(
 
 export function parseEnvelope(json: string): VaultEnvelope {
   let obj: unknown;
-  try { obj = JSON.parse(json); } catch { throw new VaultError('bad-format', 'Not a Paper Gains vault file.'); }
+  try { obj = JSON.parse(json); } catch { throw new VaultError('bad-format', t().vault.errors.notVault); }
   const e = obj as Partial<VaultEnvelope> | null;
   const passkeysOk = e?.passkeys === undefined || Array.isArray(e.passkeys);
   if (!e || e.format !== ENVELOPE_FORMAT || e.version !== ENVELOPE_VERSION || !e.passphrase?.wrappedKey || !e.data?.ct || !passkeysOk) {
-    throw new VaultError('bad-format', 'Not a Paper Gains vault file, or made by a newer version.');
+    throw new VaultError('bad-format', t().vault.errors.newerVault);
   }
   return e as VaultEnvelope;
 }
@@ -254,20 +255,20 @@ export async function unlockWithPassphrase(envelope: VaultEnvelope, passphrase: 
   try {
     return { dataKey: await unwrap(envelope.passphrase.wrappedKey, kek, AAD_WRAP_PASS), envelope };
   } catch {
-    throw new VaultError('bad-secret', 'Wrong passphrase.');
+    throw new VaultError('bad-secret', t().vault.errors.wrongPassphrase);
   }
 }
 
 /** Unlock with the recovery key. Throws VaultError('bad-secret') if wrong. */
 export async function unlockWithRecoveryKey(envelope: VaultEnvelope, recoveryKey: string): Promise<UnlockedVault> {
-  if (!envelope.recovery) throw new VaultError('no-recovery', 'This vault has no recovery key.');
+  if (!envelope.recovery) throw new VaultError('no-recovery', t().vault.errors.noRecovery);
   const norm = normalizeRecoveryKey(recoveryKey);
-  if (!norm) throw new VaultError('bad-secret', 'Wrong recovery key.');
+  if (!norm) throw new VaultError('bad-secret', t().vault.errors.wrongRecovery);
   const kek = await recoveryKek(recoveryKeyBytes(norm), fromB64(envelope.recovery.salt));
   try {
     return { dataKey: await unwrap(envelope.recovery.wrappedKey, kek, AAD_WRAP_RECOVERY), envelope };
   } catch {
-    throw new VaultError('bad-secret', 'Wrong recovery key.');
+    throw new VaultError('bad-secret', t().vault.errors.wrongRecovery);
   }
 }
 
@@ -281,7 +282,7 @@ export async function openVault(v: UnlockedVault): Promise<string> {
     );
     return dec.decode(pt);
   } catch {
-    throw new VaultError('bad-format', 'Vault data is damaged or was changed.');
+    throw new VaultError('bad-format', t().vault.errors.damaged);
   }
 }
 
@@ -338,12 +339,12 @@ export async function addPasskey(v: UnlockedVault, p: NewPasskey, now = Date.now
 /** Unlock with the PRF output of the passkey `id`. Throws VaultError('bad-secret') if it does not fit. */
 export async function unlockWithPasskey(envelope: VaultEnvelope, id: string, prfOutput: Uint8Array<ArrayBuffer>): Promise<UnlockedVault> {
   const entry = envelope.passkeys?.find(k => k.id === id);
-  if (!entry) throw new VaultError('bad-secret', 'This passkey is not set up for this vault.');
+  if (!entry) throw new VaultError('bad-secret', t().vault.errors.passkeyNotSet);
   try {
     const kek = await passkeyKek(prfOutput, fromB64Url(entry.salt));
     return { dataKey: await unwrap({ iv: entry.iv, ct: entry.wrapped }, kek, `${AAD_WRAP_PASSKEY}:${id}`), envelope };
   } catch {
-    throw new VaultError('bad-secret', 'That passkey could not unlock the vault.');
+    throw new VaultError('bad-secret', t().vault.errors.passkeyFailed);
   }
 }
 
@@ -354,7 +355,7 @@ export function canRemovePasskey(envelope: VaultEnvelope, id: string): boolean {
 }
 
 export function removePasskey(v: UnlockedVault, id: string): UnlockedVault {
-  if (!canRemovePasskey(v.envelope, id)) throw new VaultError('last-way-in', 'This is the last way to open the vault. Add another first.');
+  if (!canRemovePasskey(v.envelope, id)) throw new VaultError('last-way-in', t().vault.errors.lastWayIn);
   const passkeys = (v.envelope.passkeys ?? []).filter(k => k.id !== id);
   return withPasskeys(v, passkeys);
 }

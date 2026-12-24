@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import type { Holding, AssetType } from '../types';
 import { isKnownETF } from '../data/etfSet';
+import { t } from '../i18n';
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
@@ -83,7 +84,7 @@ export function parseFidelityCSV(csvText: string): FidelityParseResult {
   // papaparse handles quoted fields (e.g. descriptions or amounts containing commas)
   const rows = Papa.parse<string[]>(text, { skipEmptyLines: false }).data;
   if (rows.length === 0 || rows[0].every(c => !c?.trim())) {
-    return { accounts: [], totalPositions: 0, skippedRows: 0, error: 'File is empty.' };
+    return { accounts: [], totalPositions: 0, skippedRows: 0, error: t().errors.fileEmpty };
   }
 
   // Header names are matched case- and spacing-insensitively: Fidelity switched from
@@ -100,7 +101,7 @@ export function parseFidelityCSV(csvText: string): FidelityParseResult {
       accounts: [],
       totalPositions: 0,
       skippedRows: 0,
-      error: 'This doesn\'t look like a Fidelity positions CSV. Make sure you export from Accounts → Portfolio → Download.',
+      error: t().errors.notFidelity,
     };
   }
 

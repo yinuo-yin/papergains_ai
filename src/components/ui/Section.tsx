@@ -1,7 +1,8 @@
 import { useId } from 'react';
-import { SECTION_LABELS, toggleSection, type SectionId } from '../../engine/layout';
+import { toggleSection, type SectionId } from '../../engine/layout';
 import { updateLayout, useLayout } from '../../hooks/useLayout';
 import { Icon } from './Icon';
+import { t } from '../../i18n';
 
 interface Props {
   id: SectionId;
@@ -17,7 +18,7 @@ export function Section({ id, meta, actions, children }: Props) {
   if (hidden.includes(id)) return null;
   const open = !collapsed.includes(id);
   return (
-    <section className="card" aria-label={SECTION_LABELS[id]} style={{ minWidth: 0, overflow: 'hidden' }}>
+    <section className="card" aria-label={t().sections[id]} style={{ minWidth: 0, overflow: 'hidden' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', padding: '10px 20px' }}>
         <h2 style={{ flex: '1 1 180px', margin: 0 }}>
           <button
@@ -27,8 +28,8 @@ export function Section({ id, meta, actions, children }: Props) {
             style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '40px', padding: 0, border: 0, background: 'none', textAlign: 'left', cursor: 'pointer' }}
           >
             <Icon name="down" style={{ color: 'var(--text-dim)', transform: open ? undefined : 'rotate(-90deg)' }} />
-            <span style={{ fontSize: '16px', fontWeight: 700 }}>{SECTION_LABELS[id]}</span>
-            {meta && <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{meta}</span>}
+            <span style={{ flexShrink: 0, fontSize: '16px', fontWeight: 700 }}>{t().sections[id]}</span>
+            {meta && <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: '13px', color: 'var(--text-dim)' }}>{meta}</span>}
           </button>
         </h2>
         {actions && <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>{actions}</div>}

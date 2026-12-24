@@ -23,6 +23,7 @@ import {
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
 import { hashCode } from './inviteCode';
+import { t } from '../i18n';
 
 export type VaultPhase =
   | { kind: 'off' }                         // Firebase not configured on this deployment
@@ -44,7 +45,6 @@ export interface SyncStatus {
 }
 
 const AUTOSAVE_MS = 3000;
-const REMEMBER_FAILED = "Couldn't use the remembered key on this device; unlock once to remember it again.";
 
 // The service module is small; the Firebase SDK inside it loads lazily.
 const cloud = async () => cloudSvc;
@@ -142,7 +142,7 @@ export function useVault(cloudConfigured: boolean) {
     await forgetOtherDevices(u.uid);
     const { key: dataKey, failed } = await recallDevice(u.uid);
     setDeviceRemembered(isRemembered(u.uid));
-    if (failed) setDeviceNotice(REMEMBER_FAILED);
+    if (failed) setDeviceNotice(t().vault.errors.remembered);
     if (!dataKey) return false;
     try {
       const v = { dataKey, envelope: doc.envelope };
@@ -153,14 +153,14 @@ export function useVault(cloudConfigured: boolean) {
     } catch {
       await forgetDevice(u.uid);
       setDeviceRemembered(false);
-      setDeviceNotice(REMEMBER_FAILED);
+      setDeviceNotice(t().vault.errors.remembered);
       return false;
     }
   }, [completeUnlock]);
 
   const rememberKey = useCallback(async (uid: string, dataKey: CryptoKey) => {
     try { await rememberDevice(uid, dataKey); setDeviceRemembered(true); }
-    catch { setSync(s => ({ ...s, error: "Unlocked, but this browser couldn't remember the device." })); }
+    catch { setSync(s => ({ ...s, error: t().vault.errors.cannotRemember })); }
   }, []);
 
   /** After sign-in: members go on to their vault, everyone else is asked for an invitation code. */
@@ -297,7 +297,7 @@ export function useVault(cloudConfigured: boolean) {
     const cloudJson = await openVault(v);
     rev.current = doc.rev;
     if (mode === 'recovery') {
-      if (!newPassphrase) throw new Error('Choose a new passphrase.');
+      if (!newPassphrase) throw new Error(t().vault.errors.newPassphrase);
       v = await changePassphrase(v, newPassphrase);
       rev.current = await (await cloud()).saveVault(u.uid, v.envelope, rev.current);
     }

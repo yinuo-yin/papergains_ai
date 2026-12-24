@@ -11,6 +11,7 @@
  */
 import type { VaultEnvelope } from '../crypto/vault';
 import { parseEnvelope } from '../crypto/vault';
+import { t } from '../i18n';
 
 export interface CloudUser {
   uid: string;
@@ -30,7 +31,7 @@ export const MAX_ENVELOPE_BYTES = 900_000;
 
 export class CloudConflictError extends Error {
   constructor() {
-    super('The vault was changed from another device.');
+    super(t().vault.errors.changedElsewhere);
     this.name = 'CloudConflictError';
   }
 }
@@ -75,7 +76,7 @@ async function load() {
 
 let loading: ReturnType<typeof load> | null = null;
 function sdk() {
-  if (!isCloudConfigured()) throw new Error('Cloud sync is not set up on this site.');
+  if (!isCloudConfigured()) throw new Error(t().vault.errors.notSetUp);
   return (loading ??= load());
 }
 
@@ -103,8 +104,11 @@ export function classifySignInError(code: string | undefined): SignInFailure {
 
 /** Plain-language text for a failed sign-in. */
 export function signInErrorMessage(e: unknown): string {
-  if ((e as { code?: string })?.code === 'auth/unauthorized-domain') return "This address isn't allowed in Firebase yet.";
-  return e instanceof Error ? e.message : String(e);
+  const code = (e as { code?: string })?.code;
+  if (code === 'auth/unauthorized-domain') return t().vault.errors.unauthorizedDomain;
+  if (!(e instanceof Error)) return String(e);
+  // Firebase writes its own messages in English only.
+  return e.name === 'FirebaseError' ? t().vault.errors.cloud(String(code), e.message) : e.message;
 }
 
 /** Once at startup: surfaces a failed redirect sign-in (success arrives via onAuthStateChanged). */
@@ -149,7 +153,7 @@ export async function fetchVault(uid: string): Promise<CloudVaultDoc | null> {
  */
 export async function saveVault(uid: string, envelope: VaultEnvelope, expectedRev: number): Promise<number> {
   const json = JSON.stringify(envelope);
-  if (json.length > MAX_ENVELOPE_BYTES) throw new Error('Your data is too large for one cloud vault (900 KB).');
+  if (json.length > MAX_ENVELOPE_BYTES) throw new Error(t().vault.errors.tooLarge);
   const { fs, db } = await sdk();
   const ref = fs.doc(db, 'vaults', uid);
   return fs.runTransaction(db, async tx => {

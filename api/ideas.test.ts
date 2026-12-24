@@ -5,7 +5,7 @@ import { MAX_HOLDINGS, checkIdeas, parseIdeaRequest, pickCandidates, type IdeaRe
 import { IDEA_LIMITS, makeHandler } from './ideas';
 import { buildSnapshot } from '../src/engine/calc';
 import { SECTORS as HEALTH_SECTORS } from '../src/engine/health';
-import { buildIdeaRequest } from '../src/engine/ideas';
+import { IDEAS_PER_DAY, buildIdeaRequest } from '../src/engine/ideas';
 import type { Holding } from '../src/types';
 
 const auth = vi.hoisted(() => ({ result: { ok: true, shared: false, uid: 'member-1' } as MemberAccess }));
@@ -41,6 +41,10 @@ function run(handler: ReturnType<typeof makeHandler>, body: unknown = request, m
   return handler({ method, body, headers: {} } as never, res as never).then(() => out);
 }
 const handlerForDay = () => makeHandler(undefined, () => 0);
+
+describe('the daily limit', () => {
+  it('is the one the app counts down from', () => expect(IDEAS_PER_DAY).toBe(IDEA_LIMITS.perDay));
+});
 
 describe('the idea list', () => {
   it('has no duplicates, valid tickers, enough names per sector and the health check sector names', () => {
@@ -192,5 +196,25 @@ describe('/api/ideas', () => {
     expect(out).toMatchObject({ status, body: { error } });
     expect((out.body as { reason?: string }).reason).toBe(reason);
     expect(JSON.stringify(out.body)).not.toContain('secret upstream detail');
+  });
+});
+
+describe('/api/ideas in Chinese', () => {
+  it('adds the language to the rules and keeps it out of the data', async () => {
+    fetchMock.mockImplementation(reply(pick('UNH')));
+    await run(handlerForDay(), { ...request, language: 'zh' });
+    await run(handlerForDay(), request);
+    const [chinese, english] = fetchMock.mock.calls.map(call => JSON.parse(call[1].body));
+    expect(chinese.system).toBe(`${english.system}\nAnswer in Simplified Chinese.`);
+    expect(chinese.messages).toEqual(english.messages);
+  });
+
+  it('still drops figures, and keeps index names that carry a number', () => {
+    const candidates = IDEA_LIST.slice(0, 1);
+    const kept = (why: string) => checkIdeas([pick(candidates[0].ticker, why, '需求可能下降。')], candidates).length;
+    expect(kept('跟踪标普 500 指数。')).toBe(1);
+    expect(kept('跟踪纳斯达克100指数。')).toBe(1);
+    for (const why of ['市盈率约２５倍。', '占比百分之二十。', '股价 ￥100。', '增长了 30％。', '营收约三成来自海外。', '年营收超过千亿美元。', '市值达数万亿。', '股价约五十美元。']) expect(kept(why), why).toBe(0);
+    for (const why of ['业务模式一成不变。', '已完成转型，可能成为收入来源。', '以美元结算，受汇率影响。']) expect(kept(why), why).toBe(1);
   });
 });

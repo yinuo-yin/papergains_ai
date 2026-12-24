@@ -11,6 +11,7 @@ import type { ScreenshotHolding } from '../../engine/screenshot';
 import { BrokerLinks } from './BrokerLinks';
 import { ScreenshotImport } from './ScreenshotImport';
 import { Modal } from '../ui/Modal';
+import { t, usd } from '../../i18n';
 
 interface Props {
   onClose: () => void;
@@ -52,7 +53,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
   function processFile(file: File | undefined) {
     if (!file) return;
     if (!file.name.endsWith('.csv')) {
-      setError('Please select a .csv file.');
+      setError(t().errors.csvOnly);
       return;
     }
     setError(null);
@@ -63,7 +64,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
       const result = backup ? parsePaperGainsCSV(text) : parseFidelityCSV(text);
       if (result.error) { setError(result.error); return; }
       if (result.accounts.length === 0) {
-        setError('No positions found. Make sure this is a Fidelity positions export or a papergains backup CSV.');
+        setError(t().errors.noPositions);
         return;
       }
       const aliases = loadAccountAliases();
@@ -150,7 +151,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           holdings = [...holdings, {
             id: `cash-${acct.accountNumber}-${Date.now()}`,
             ticker: 'CASH',
-            name: 'Cash (available to invest)',
+            name: t().importing.cashName,
             shares: amt,
             lastPrice: 1,
             assetType: 'cash' as const,
@@ -170,14 +171,15 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
 
   const selectedCount = selected.size;
   const found = parseResult?.accounts.length ?? 0;
+  const { titles } = t().importing;
   const title = {
-    upload: 'Import holdings',
-    select: found === 1 ? '1 account found' : `${found} accounts found`,
-    cash: 'How should we handle cash?',
-    'drypowder-detail': 'How much cash per account?',
-    confirm: 'Confirm update',
-    done: 'Imported successfully',
-    screenshot: 'Import from a screenshot',
+    upload: titles.upload,
+    select: t().importing.accountsFound(found),
+    cash: titles.cash,
+    'drypowder-detail': titles.drypowder,
+    confirm: titles.confirm,
+    done: titles.done,
+    screenshot: titles.screenshot,
   }[step];
   const canImport = selectedCount > 0 && parseResult !== null;
 
@@ -288,29 +290,29 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
     <div>
       {member ? (
         <div style={{ marginBottom: '24px' }}>
-          <button onClick={onScreenshot} className="btn btn-primary" style={{ width: '100%' }}>From a screenshot (Robinhood, Fidelity and others)</button>
+          <button onClick={onScreenshot} className="btn btn-primary" style={{ width: '100%' }}>{t().importing.fromScreenshot}</button>
           <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-            The picture is read by Anthropic's Claude. Crop out account numbers and names first.
+            {t().importing.screenshotNote}
           </p>
         </div>
       ) : (
         <p style={{ margin: '0 0 16px', fontSize: '14px', lineHeight: 1.5 }}>
-          Importing from a screenshot (Robinhood, Fidelity and others) is for invited members.
+          {t().importing.membersOnly}
         </p>
       )}
 
       <p style={{ margin: '0 0 16px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        {member ? 'Or drop' : 'Drop'} a Fidelity positions export or a papergains backup CSV below.
+        {member ? t().importing.dropMember : t().importing.drop}
       </p>
 
       {/* Format hint */}
       <div style={{ marginBottom: '20px', padding: '14px', background: 'var(--bg-elevated)', borderRadius: '8px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.7 }}>
-        <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>Accepted formats — auto-detected</div>
+        <div style={{ fontWeight: 500, color: 'var(--text)', marginBottom: '6px' }}>{t().importing.formats}</div>
         <div style={{ marginBottom: '4px' }}>
-          <span style={{ color: 'var(--text)' }}>Fidelity:</span> Accounts &amp; Trade → Portfolio → <span style={{ fontSize: '13px' }}>⬇ Download</span> — do not open in Excel first.
+          <span style={{ color: 'var(--text)' }}>{t().importing.fidelity}</span> {t().importing.fidelityHow}
         </div>
         <div>
-          <span style={{ color: 'var(--text)' }}>papergains backup:</span> the <span style={{ fontSize: '13px' }}>papergains-YYYY-MM-DD.csv</span> exported via ⬇ Export in the dashboard.
+          <span style={{ color: 'var(--text)' }}>{t().importing.backup}</span> {t().importing.backupHow}
         </div>
       </div>
 
@@ -333,10 +335,10 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
       >
         <div style={{ fontSize: '1.75rem', marginBottom: '12px', color: 'var(--text-dim)' }}>↑</div>
         <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '4px' }}>
-          {isDragging ? 'Drop to upload' : 'Drop your CSV here'}
+          {isDragging ? t().importing.dropToUpload : t().importing.dropHere}
         </div>
         <div style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
-          or <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>click to browse</span>
+          {t().importing.or} <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{t().importing.browse}</span>
         </div>
         <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-dim)' }}>
           Portfolio_Positions_*.csv · papergains-*.csv
@@ -368,10 +370,10 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
             onClick={onManualEntry}
             className="link-btn"
           >
-            Enter manually instead →
+            {t().importing.manualInstead}
           </button>
         ) : <span />}
-        <button onClick={onCancel} className="btn">Cancel</button>
+        <button onClick={onCancel} className="btn">{t().common.cancel}</button>
       </div>
     </div>
   );
@@ -397,7 +399,7 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
   return (
     <div>
       <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        Select which accounts to import and give them a name. Account numbers are hidden.
+        {t().importing.selectNote}
       </p>
 
       {/* Account list */}
@@ -412,7 +414,7 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
               key={acct.accountNumber}
               style={{
                 display: 'grid',
-                gridTemplateColumns: '20px 1fr auto',
+                gridTemplateColumns: '20px minmax(0, 1fr) auto',
                 gap: '14px',
                 alignItems: 'center',
                 padding: '16px 20px',
@@ -434,20 +436,21 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
                   <span style={{ fontSize: '12.5px', color: 'var(--text-dim)', flexShrink: 0 }}>
-                    {acct.maskedNumber}
+                    {acct.maskedNumber === 'backup' ? t().importing.backupFile : acct.maskedNumber}
                   </span>
                   {existingAccounts.includes(names[acct.accountNumber]?.trim() || acct.suggestedName) && (
                     <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--loss-dim)', color: 'var(--loss)', border: '1px solid var(--loss-dim)', flexShrink: 0 }}>
-                      will update
+                      {t().importing.willUpdate}
                     </span>
                   )}
                   <input
                     value={names[acct.accountNumber] ?? acct.suggestedName}
                     onChange={e => onRename(acct.accountNumber, e.target.value)}
                     disabled={!isSelected}
-                    placeholder="Account name"
+                    placeholder={t().common.accountName}
                     style={{
                       flex: 1,
+                      minWidth: 0,
                       background: 'transparent',
                       border: 'none',
                       borderBottom: `1px solid ${isSelected ? 'var(--border)' : 'transparent'}`,
@@ -467,7 +470,7 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
                   ))}
                   {rest > 0 && (
                     <span style={{ fontSize: '12px', color: 'var(--text-dim)', alignSelf: 'center' }}>
-                      +{rest} more
+                      {t().importing.more(rest)}
                     </span>
                   )}
                 </div>
@@ -479,7 +482,7 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
                   {acct.holdings.length}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
-                  {acct.holdings.length === 1 ? 'position' : 'positions'}
+                  {t().importing.positionWord(acct.holdings.length)}
                 </div>
               </div>
             </div>
@@ -489,18 +492,18 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
 
       {parseResult.skippedRows > 0 && (
         <p style={{ margin: '0 0 20px', fontSize: '13px', color: 'var(--text-dim)' }}>
-          {parseResult.skippedRows} non-position rows skipped (cash sweeps, pending activity, footer).
+          {t().importing.skipped(parseResult.skippedRows)}
         </p>
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} className="btn">← Back</button>
+        <button onClick={onBack} className="btn">{t().importing.back}</button>
         <button
           onClick={onImport}
           disabled={!canImport}
           className="btn btn-primary"
         >
-          Import selected →
+          {t().importing.importSelected}
         </button>
       </div>
     </div>
@@ -524,7 +527,7 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
     a => selected.has(a.accountNumber) && a.holdings.some(h => h.assetType === 'cash'),
   );
 
-  const fmtUsd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const fmtUsd = (n: number) => usd(n, { maximumFractionDigits: 0 });
 
   const OPT: React.CSSProperties = {
     display: 'flex',
@@ -550,7 +553,7 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
   return (
     <div>
       <p style={{ margin: '0 0 12px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        Cash found in your import:
+        {t().importing.cashFound}
       </p>
       <div style={{ marginBottom: '20px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {cashAccounts.flatMap(a =>
@@ -566,8 +569,8 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
       <div style={optStyle('keep')} onClick={() => onChoiceChange('keep')}>
         <input type="radio" checked={cashChoice === 'keep'} onChange={() => onChoiceChange('keep')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
-          <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>Import cash as-is</div>
-          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>Cash becomes part of your portfolio. The include/exclude toggle remains available on the dashboard.</div>
+          <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>{t().importing.keep}</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>{t().importing.keepNote}</div>
         </div>
       </div>
 
@@ -575,8 +578,8 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
       <div style={optStyle('exclude')} onClick={() => onChoiceChange('exclude')}>
         <input type="radio" checked={cashChoice === 'exclude'} onChange={() => onChoiceChange('exclude')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
-          <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>Exclude cash entirely</div>
-          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>Cash positions are dropped — never stored, never counted. All weights recompute without cash.</div>
+          <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>{t().importing.exclude}</div>
+          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>{t().importing.excludeNote}</div>
         </div>
       </div>
 
@@ -585,23 +588,23 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
         <input type="radio" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
-            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>Record only the cash to invest</span>
-            <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid var(--accent-dim)' }}>Recommended</span>
+            <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>{t().importing.only}</span>
+            <span style={{ fontSize: '12px', padding: '1px 6px', borderRadius: '3px', background: 'var(--accent-dim)', color: 'var(--accent)', border: '1px solid var(--accent-dim)' }}>{t().importing.recommended}</span>
           </div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-            Cash isn't imported. You specify how much per account you're willing to invest — shown as a cash position on the dashboard and excluded by the cash toggle.
+            {t().importing.onlyNote}
           </div>
         </div>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
-        <button onClick={onBack} className="btn">← Back</button>
+        <button onClick={onBack} className="btn">{t().importing.back}</button>
         <button
           onClick={onContinue}
           disabled={!canContinue}
           className="btn btn-primary"
         >
-          Continue →
+          {t().importing.continue}
         </button>
       </div>
     </div>
@@ -621,13 +624,13 @@ function ConfirmStep({ conflictNames, newNames, onBack, onConfirm }: ConfirmStep
   return (
     <div>
       <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        Review what will change before importing.
+        {t().importing.reviewChanges}
       </p>
 
       {conflictNames.length > 0 && (
         <div style={{ marginBottom: '16px', padding: '16px', background: 'var(--loss-dim)', border: '1px solid var(--loss-dim)', borderRadius: '8px' }}>
           <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--loss)', marginBottom: '8px' }}>
-            ↻ Existing data will be replaced
+            {t().importing.replaced}
           </div>
           {conflictNames.map(name => (
             <div key={name} style={{ fontSize: '14px', color: 'var(--text-bright)', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -641,7 +644,7 @@ function ConfirmStep({ conflictNames, newNames, onBack, onConfirm }: ConfirmStep
       {newNames.length > 0 && (
         <div style={{ marginBottom: '24px', padding: '16px', background: 'var(--gain-dim)', border: '1px solid var(--gain-dim)', borderRadius: '8px' }}>
           <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--gain)', marginBottom: '8px' }}>
-            + New accounts will be added
+            {t().importing.added}
           </div>
           {newNames.map(name => (
             <div key={name} style={{ fontSize: '14px', color: 'var(--text-bright)', padding: '3px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -653,8 +656,8 @@ function ConfirmStep({ conflictNames, newNames, onBack, onConfirm }: ConfirmStep
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} className="btn">← Back</button>
-        <button onClick={onConfirm} className="btn btn-primary">Yes, update →</button>
+        <button onClick={onBack} className="btn">{t().importing.back}</button>
+        <button onClick={onConfirm} className="btn btn-primary">{t().importing.yesUpdate}</button>
       </div>
     </div>
   );
@@ -679,14 +682,14 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
     a => selected.has(a.accountNumber) && a.holdings.some(h => h.assetType === 'cash'),
   );
 
-  const fmtUsd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+  const fmtUsd = (n: number) => usd(n, { maximumFractionDigits: 0 });
 
   const canContinue = cashAccounts.every(a => (dryPowderInputs[a.accountNumber] ?? '').trim() !== '');
 
   return (
     <div>
       <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
-        Enter a flat dollar amount or a percentage of the cash in that account.
+        {t().importing.enterAmount}
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
@@ -703,15 +706,15 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
                 <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>{label}</span>
                 <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>
-                  CSV cash: {fmtUsd(totalCash)}
+                  {t().importing.csvCash(fmtUsd(totalCash))}
                 </span>
               </div>
 
               {/* $/% toggle */}
-              <div className="segmented" role="group" aria-label={`Amount type for ${label}`} style={{ marginBottom: '10px', background: 'var(--border)' }}>
+              <div className="segmented" role="group" aria-label={t().importing.amountType(label)} style={{ marginBottom: '10px', background: 'var(--border)' }}>
                 {(['flat', 'pct'] as DryPowderMode[]).map(m => (
                   <button key={m} aria-pressed={mode === m} onClick={() => onModeChange(a.accountNumber, m)}>
-                    {m === 'flat' ? '$ amount' : '% of cash'}
+                    {m === 'flat' ? t().importing.dollarAmount : t().importing.percentOfCash}
                   </button>
                 ))}
               </div>
@@ -728,7 +731,7 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
                     value={dryPowderInputs[a.accountNumber] ?? ''}
                     onChange={e => onInputChange(a.accountNumber, e.target.value)}
                     placeholder={mode === 'flat' ? '50000' : '100'}
-                    aria-label={`Cash for ${label}`}
+                    aria-label={t().importing.cashFor(label)}
                     className="field"
                     style={{ paddingLeft: '26px' }}
                   />
@@ -745,13 +748,13 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <button onClick={onBack} className="btn">← Back</button>
+        <button onClick={onBack} className="btn">{t().importing.back}</button>
         <button
           onClick={onContinue}
           disabled={!canContinue}
           className="btn btn-primary"
         >
-          Continue →
+          {t().importing.continue}
         </button>
       </div>
     </div>
@@ -765,11 +768,10 @@ function DoneStep({ summary, onClose }: { summary: ImportSummary; onClose: () =>
     <div style={{ padding: '24px 0', textAlign: 'center' }}>
       <div style={{ fontSize: '2rem', marginBottom: '16px', color: 'var(--gain)' }}>✓</div>
       <p style={{ margin: '0 0 32px', fontSize: '14px', color: 'var(--text-dim)' }}>
-        {summary.positions} position{summary.positions !== 1 ? 's' : ''} across{' '}
-        {summary.accounts} account{summary.accounts !== 1 ? 's' : ''}
+        {t().importing.doneLine(summary.positions, summary.accounts)}
       </p>
       <button onClick={onClose} className="btn btn-primary">
-        View portfolio
+        {t().importing.view}
       </button>
     </div>
   );

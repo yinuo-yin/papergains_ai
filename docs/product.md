@@ -64,14 +64,14 @@ columns as Rose's reviews and the owner's feedback come in.
 - **Update holdings by telling or showing (v4.2.0, planned, approved 2026-12-23):** type trades in
   plain words (read in the browser, no AI), or opt in to import a holdings screenshot.
   Plan: [iterations/v4.2.0.md](iterations/v4.2.0.md).
-- **v4.5.0, Help new members get started** (approved 2026-12-23, in progress;
+- **v4.5.0, Help new members get started** (released 2026-12-23;
   plan: [iterations/v4.5.0.md](iterations/v4.5.0.md)): a gentle investment profile reminder,
   ready-made suggestions and optional AI help to fill it in, and first-visit polish.
-- **v5.0.0, Phone layout + Simplified Chinese** (approved 2026-12-23, next after v4.5.0; MAJOR, one
-  release, then shared for real user feedback). Phone layout is built first inside it so the Chinese
-  text is fitted once. Chinese sits alongside English with a language switch in Settings; the buddy,
-  Ideas and AI profile drafts answer in the chosen language, and privacy notices are translated with
-  the same care.
+- **v5.0.0, Phone layout + Simplified Chinese** (approved 2026-12-23, in progress;
+  plan: [iterations/v5.0.0.md](iterations/v5.0.0.md); MAJOR, one release, then shared for real user
+  feedback). Phone layout is built first inside it so the Chinese text is fitted once. Chinese sits
+  alongside English with a language switch in Settings; the buddy, Ideas and AI profile drafts answer
+  in the chosen language, and privacy notices are translated with the same care.
 - Guided first-run: walk a new user from empty state to a useful dashboard in minutes (v4.5.0 is
   the first step).
 - Import from more brokerages (e.g. Schwab, Vanguard CSV formats) beyond Fidelity.

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_LAYOUT, SECTION_LABELS, TAB_SECTIONS, parseLayout, toggleSection } from './layout';
+import { DEFAULT_LAYOUT, TAB_SECTIONS, parseLayout, toggleSection } from './layout';
+import { en } from '../i18n/en';
 
 describe('parseLayout', () => {
   it('uses the defaults when nothing is saved or the saved text is broken', () => {
@@ -28,5 +29,5 @@ describe('toggleSection', () => {
 });
 
 it('every section can be reached from some tab', () => {
-  expect(new Set(Object.values(TAB_SECTIONS).flat())).toEqual(new Set(Object.keys(SECTION_LABELS)));
+  expect(new Set(Object.values(TAB_SECTIONS).flat())).toEqual(new Set(Object.keys(en.sections)));
 });

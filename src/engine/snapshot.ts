@@ -1,4 +1,5 @@
 // Company snapshot: parse Finnhub /stock/metric and explain each figure in plain words.
+import { t } from '../i18n';
 
 const METRIC_KEYS = {
   salesGrowth:     ['revenueGrowthTTMYoy'],
@@ -26,9 +27,7 @@ export interface Figure {
   explain: string;
 }
 
-const NOT_REPORTED = 'Not reported for this company.';
-
-function figure(label: string, value: number | null, format: (v: number) => string, explain: (v: number) => string, missing = NOT_REPORTED): Figure {
+function figure(label: string, value: number | null, format: (v: number) => string, explain: (v: number) => string, missing = t().snapshot.notReported): Figure {
   return value == null
     ? { label, value: null, explain: missing }
     : { label, value: format(value), explain: explain(value) };
@@ -37,34 +36,32 @@ function figure(label: string, value: number | null, format: (v: number) => stri
 const percent = (v: number) => `${v.toFixed(1)}%`;
 const times = (v: number) => `${v.toFixed(1)}×`;
 
-function growth(label: string, noun: string, value: number | null): Figure {
+function growth(label: string, what: 'sales' | 'eps', value: number | null): Figure {
   return figure(label, value, v => `${v > 0 ? '+' : ''}${percent(v)}`,
-    v => `${noun} over the past year, compared with the year before: ${v > 0 ? 'higher' : v < 0 ? 'lower' : 'unchanged'}.`);
+    v => t().snapshot.growth(what, v > 0 ? 'higher' : v < 0 ? 'lower' : 'unchanged'));
 }
 
-function margin(label: string, after: string, value: number | null): Figure {
-  return figure(label, value, percent,
-    v => `${v < 0 ? 'Loses' : 'Keeps'} about ${Math.abs(v).toFixed(0)} cents of each $1 of sales ${after}.`);
+function margin(label: string, kind: 'gross' | 'operating' | 'net', value: number | null): Figure {
+  return figure(label, value, percent, v => t().snapshot.margin(kind, v < 0, Math.abs(v).toFixed(0)));
 }
 
 export function snapshotGroups(m: Metrics): { title: string; figures: Figure[] }[] {
   const lossMaking = (m.eps ?? m.netMargin ?? 0) < 0 || (m.pe != null && m.pe <= 0);
+  const words = t().snapshot;
+  const { labels, groups } = words;
   return [
-    { title: 'Growth', figures: [
-      growth('Sales growth', 'Sales', m.salesGrowth),
-      growth('Earnings per share growth', 'Profit for each share', m.epsGrowth),
+    { title: groups.growth, figures: [
+      growth(labels.salesGrowth, 'sales', m.salesGrowth),
+      growth(labels.epsGrowth, 'eps', m.epsGrowth),
     ] },
-    { title: 'Margins', figures: [
-      margin('Gross margin', 'after the direct cost of what it sells', m.grossMargin),
-      margin('Operating margin', 'after the costs of running the business', m.operatingMargin),
-      margin('Net margin', 'after all costs, interest and tax', m.netMargin),
+    { title: groups.margins, figures: [
+      margin(labels.grossMargin, 'gross', m.grossMargin),
+      margin(labels.operatingMargin, 'operating', m.operatingMargin),
+      margin(labels.netMargin, 'net', m.netMargin),
     ] },
-    { title: 'Valuation', figures: [
-      figure('Price to earnings', lossMaking ? null : m.pe, times,
-        v => `The share price is ${v.toFixed(1)} times the past year’s earnings per share.`,
-        lossMaking ? 'Does not apply: the company made a loss over the past year.' : NOT_REPORTED),
-      figure('Price to sales', m.ps, times,
-        v => `The company’s market value is ${v.toFixed(1)} times its past year of sales.`),
+    { title: groups.valuation, figures: [
+      figure(labels.pe, lossMaking ? null : m.pe, times, v => words.pe(v.toFixed(1)), lossMaking ? words.peLoss : words.notReported),
+      figure(labels.ps, m.ps, times, v => words.ps(v.toFixed(1))),
     ] },
   ];
 }

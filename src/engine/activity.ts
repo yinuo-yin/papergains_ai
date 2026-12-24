@@ -1,5 +1,6 @@
 import type { Holding } from '../types';
 import { localISODate } from './earnings';
+import { locale, t, usd } from '../i18n';
 
 export const MAX_ACTIVITY = 200;
 
@@ -10,33 +11,32 @@ export interface ActivityEntry {
   date?: string;
 }
 
-const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 4 });
-const money = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const num = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 4 });
+
+// New entries are written in the language in use; stored ones are never rewritten.
 
 export function describeTrade(ticker: string, deltaShares: number, price: number, account: string): string {
-  const verb = deltaShares > 0 ? 'Bought' : 'Sold';
-  const at = price > 0 ? ` at ${money(price)}` : '';
-  return `${verb} ${num(Math.abs(deltaShares))} ${ticker.toUpperCase()}${at} in ${account}`;
+  return t().activity.trade(deltaShares > 0, num(Math.abs(deltaShares)), ticker.toUpperCase(), price > 0 ? usd(price) : null, account);
 }
 
 export function describeEdit(ticker: string, account: string, shares: number): string {
-  return `Edited ${ticker.toUpperCase()} in ${account}: now ${num(shares)} shares`;
+  return t().activity.edit(ticker.toUpperCase(), account, num(shares));
 }
 
 export function describeAddition(ticker: string, account: string, shares: number): string {
-  return `Added ${ticker.toUpperCase()} to ${account}: ${num(shares)} shares`;
+  return t().activity.addition(ticker.toUpperCase(), account, num(shares));
 }
 
 export function describeRemoval(ticker: string, account: string | null): string {
-  return `Removed ${ticker.toUpperCase()} from ${account ?? 'all accounts'}`;
+  return t().activity.removal(ticker.toUpperCase(), account);
 }
 
 export function describeAccountRemoval(account: string, count: number): string {
-  return `Removed account ${account} (${count} ${count === 1 ? 'holding' : 'holdings'})`;
+  return t().activity.accountRemoval(account, count);
 }
 
 export function describeRename(from: string, to: string): string {
-  return `Renamed ${from} to ${to}`;
+  return t().activity.rename(from, to);
 }
 
 /** Newest first, oldest dropped past the cap. */
@@ -79,24 +79,26 @@ export function diffAccount(before: Holding[], after: Holding[]): AccountDiff {
   const old = new Map(before.map(h => [h.ticker.toUpperCase(), h]));
   const now = new Map(after.map(h => [h.ticker.toUpperCase(), h]));
   let added = 0, changed = 0;
-  for (const [t, h] of now) {
-    const prev = old.get(t);
+  for (const [ticker, h] of now) {
+    const prev = old.get(ticker);
     if (!prev) added++;
     else if (!sameLot(prev, h)) changed++;
   }
-  return { added, soldOut: [...old.keys()].filter(t => !now.has(t)).length, changed };
+  return { added, soldOut: [...old.keys()].filter(ticker => !now.has(ticker)).length, changed };
 }
 
 function describeDiff({ added, soldOut, changed }: AccountDiff): string {
+  const words = t().activity;
   const parts = [
-    added && `${added} new`,
-    soldOut && `${soldOut} sold out`,
-    changed && `${changed} changed`,
+    added && words.added(added),
+    soldOut && words.soldOut(soldOut),
+    changed && words.changed(changed),
   ].filter(Boolean);
-  return parts.length ? parts.join(', ') : 'no changes';
+  return parts.length ? parts.join(words.listSeparator) : words.noChanges;
 }
 
 export function describeImport(imports: { account: string; diff: AccountDiff }[]): string {
-  if (imports.length === 1) return `${imports[0].account} import: ${describeDiff(imports[0].diff)}`;
-  return `Import: ${imports.map(i => `${i.account} ${describeDiff(i.diff)}`).join('; ')}`;
+  const words = t().activity;
+  if (imports.length === 1) return words.importOne(imports[0].account, describeDiff(imports[0].diff));
+  return words.importMany(imports.map(i => ({ account: i.account, what: describeDiff(i.diff) })));
 }

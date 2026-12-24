@@ -3,6 +3,8 @@ import {
   daysBetween, formatHour, formatEps, formatRevenue, formatPct,
   beatRecord, averageSurprise, analystTotal, consensusScore, consensusLabel,
 } from './earnings';
+import { getLanguage } from '../i18n';
+import { answerIn } from '../../api/_language';
 
 export const RULES = `You are my portfolio sparring partner. Rules:
 1. Never compute or fabricate any number. Use only values present in the snapshot below.
@@ -86,6 +88,7 @@ export function buildPrompt(
     buildWatchlistSection(snapshot, watchItems, buckets),
     buildEarningsSection(snapshot, earnings),
     `--- MY QUESTION ---\n${question}`,
+    answerIn(getLanguage()),
   ].filter(Boolean);
 
   return parts.join('\n\n');

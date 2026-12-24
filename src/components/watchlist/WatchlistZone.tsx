@@ -3,12 +3,15 @@ import type { Position, WatchItem, HoldingBucket } from '../../types';
 import type { useWatchData } from '../../hooks/useWatchData';
 import type { BoardDrag } from '../../hooks/useBoardDrag';
 import { WATCH_CAP, canAddWatch, canDropOnBoard, rangePosition, rangeWords, type BoardDragItem, type BoardZone } from '../../engine/watch';
+import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
+import { Tooltip } from '../ui/Tooltip';
 import { Icon } from '../ui/Icon';
-import { DECISIONS } from './decisions';
+import { decisions } from './decisions';
+import { t } from '../../i18n';
 
-const ZONES: { id: BoardZone; label: string; hint: string; color: string; background: string }[] = [
-  ...DECISIONS,
-  { id: 'add-watch', label: 'Watching', hint: 'New tickers', color: 'var(--watch)', background: 'var(--watch-dim)' },
+const zones = (): { id: BoardZone; label: string; hint: string; color: string; background: string }[] => [
+  ...decisions(),
+  { id: 'add-watch', label: t().board.watching, hint: t().board.newTickers, color: 'var(--watch)', background: 'var(--watch-dim)' },
 ];
 
 interface Props {
@@ -26,16 +29,18 @@ interface Props {
 
 /** The decision board: stacked in the side panel, side by side where there is more room. */
 export function WatchlistZone({ positions, markable, watchItems, watch, buckets, drag, onDragStart, onSetBucket, onAddWatchItem, onRemoveWatchItem }: Props) {
+  // Without a mouse (or with holdings shown as cards) nothing can be dragged.
+  const tapOnly = useMediaQuery(`(hover: none), ${NARROW}`);
   const holdingTickers = new Set(positions.map(p => p.ticker.toUpperCase()));
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(210px, 100%), 1fr))', gap: '8px' }}>
       {(watch.progress || watch.error) && (
         <p style={{ gridColumn: '1 / -1', margin: 0, fontSize: '12.5px', color: watch.error ? 'var(--warn)' : 'var(--text-dim)' }}>
-          {watch.error ?? `Loading watch prices: ${watch.progress!.done} of ${watch.progress!.total}`}
+          {watch.error ?? t().board.watchProgress(watch.progress!.done, watch.progress!.total)}
         </p>
       )}
-      {ZONES.map(zone => {
+      {zones().map(zone => {
         const cards = zone.id === 'add-watch'
           ? watchItems.map(w => ({ key: w.id, ticker: w.ticker, remove: () => onRemoveWatchItem(w.id) }))
           : positions.filter(p => buckets[p.ticker.toUpperCase()] === zone.id)
@@ -67,15 +72,15 @@ export function WatchlistZone({ positions, markable, watchItems, watch, buckets,
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minHeight: '30px' }}>
                     <strong style={{ fontSize: '13px', color: zone.color }}>{card.ticker}</strong>
-                    {zone.id === 'add-watch' && holdingTickers.has(card.ticker.toUpperCase()) && <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>Held</span>}
-                    <button onClick={card.remove} aria-label={`Remove ${card.ticker} from ${zone.label}`} className="icon-btn" style={{ minWidth: '28px', minHeight: '28px', marginLeft: 'auto', color: zone.color }}><Icon name="close" size={12} /></button>
+                    {zone.id === 'add-watch' && holdingTickers.has(card.ticker.toUpperCase()) && <span style={{ fontSize: '12px', color: 'var(--text-dim)' }}>{t().board.held}</span>}
+                    <button onClick={card.remove} aria-label={t().board.removeFrom(card.ticker, zone.label)} className="icon-btn" style={{ minWidth: '28px', minHeight: '28px', marginLeft: 'auto', color: zone.color }}><Icon name="close" size={12} /></button>
                   </div>
                   {zone.id === 'add-watch' && !holdingTickers.has(card.ticker.toUpperCase()) && <WatchDetail ticker={card.ticker.toUpperCase()} watch={watch} />}
                 </div>
               ))}
               {cards.length === 0 && (
                 <span style={{ fontSize: '12.5px', color: 'var(--text-dim)', lineHeight: '30px' }}>
-                  {zone.id === 'add-watch' ? 'Nothing here yet' : 'Drop a holding here'}
+                  {zone.id === 'add-watch' ? t().board.nothing : tapOnly ? t().board.tap : t().board.drop}
                 </span>
               )}
             </div>
@@ -93,7 +98,7 @@ function WatchDetail({ ticker, watch }: { ticker: string; watch: Props['watch'] 
   if (!d) {
     return (
       <p style={{ margin: 0, paddingBottom: '8px', fontSize: '12.5px', color: 'var(--text-dim)' }}>
-        {watch.signInTickers.includes(ticker) ? 'Sign in for live prices' : watch.progress ? 'Loading…' : 'No price yet'}
+        {watch.signInTickers.includes(ticker) ? t().board.signIn : watch.progress ? t().common.loading : t().board.noPrice}
       </p>
     );
   }
@@ -104,12 +109,12 @@ function WatchDetail({ ticker, watch }: { ticker: string; watch: Props['watch'] 
       <span style={{ color: d.changePct >= 0 ? 'var(--gain)' : 'var(--loss)', fontWeight: 600 }}>{d.changePct >= 0 ? '+' : ''}{d.changePct.toFixed(2)}%</span>
       {d.name && <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</div>}
       {pos !== null && (
-        <div title={`52-week range $${d.low52?.toFixed(2)} to $${d.high52?.toFixed(2)}`}>
+        <Tooltip block text={t().board.range(`$${d.low52?.toFixed(2)}`, `$${d.high52?.toFixed(2)}`)}>
           <div style={{ position: 'relative', height: '4px', margin: '6px 0 4px', borderRadius: '2px', background: 'var(--border-strong)' }}>
             <div style={{ position: 'absolute', left: `calc(${pos * 100}% - 4px)`, top: '-2px', width: '8px', height: '8px', borderRadius: '50%', background: 'var(--watch)' }} />
           </div>
           {rangeWords(pos)}
-        </div>
+        </Tooltip>
       )}
     </div>
   );
@@ -137,16 +142,16 @@ function AddWatchInput({ holdingTickers, full, onAdd }: {
       <div style={{ display: 'flex', gap: '6px' }}>
         <input
           className="field"
-          aria-label="Ticker to watch"
-          placeholder="Add a ticker"
+          aria-label={t().board.tickerToWatch}
+          placeholder={t().board.addTicker}
           value={value}
           onChange={e => { setValue(e.target.value.toUpperCase()); setHeld(false); }}
           style={{ minWidth: 0, minHeight: '34px', padding: '4px 10px', fontSize: '13px' }}
         />
-        <button type="submit" className="btn btn-sm" disabled={full || !value.trim()} style={{ minHeight: '34px' }}>Watch</button>
+        <button type="submit" className="btn btn-sm" disabled={full || !value.trim()} style={{ minHeight: '34px', whiteSpace: 'nowrap' }}>{t().board.watch}</button>
       </div>
-      {held && <p role="alert" style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--loss)' }}>Already in your portfolio.</p>}
-      {full && <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--warn)' }}>Watching {WATCH_CAP} tickers is the limit. Remove one to add another.</p>}
+      {held && <p role="alert" style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--loss)' }}>{t().board.alreadyHeld}</p>}
+      {full && <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--warn)' }}>{t().board.full(WATCH_CAP)}</p>}
     </form>
   );
 }

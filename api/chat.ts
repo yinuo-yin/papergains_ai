@@ -1,31 +1,34 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authorizeMember, isOwner } from './_auth.js';
 import { BUDDY_RULES } from './_buddyRules.js';
+import { answerIn, toLanguage, type Language } from './_language.js';
 import { makeChatLimiter } from './_chatLimits.js';
-import { claudeProvider, geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
+import { claudeProvider, CUT_SHORT_NOTE, geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
 
 export const LIMITS = { question: 1000, context: 8000, turnText: 6000, turns: 10, answer: 6000 };
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 /** 'gemini' is the free Gemini tier, which only the owner may pick (for testing); everyone else gets Claude. */
 export type AiChoice = 'claude' | 'gemini';
-type ChatRequest = { context: string; turns: Turn[]; ai: AiChoice };
+type ChatRequest = { context: string; turns: Turn[]; ai: AiChoice; language: Language };
 
 const isTurn = (t: unknown): t is Turn => {
   const { role, content } = (t ?? {}) as Partial<Turn>;
   return (role === 'user' || role === 'assistant') && typeof content === 'string' && content.trim() !== '';
 };
 
-/** Body: { context?: string, messages: [{ role: 'user' | 'assistant', content }] } ending with the user's question. Keeps the last LIMITS.turns. */
+const CUT_SHORT_NOTE_ZH = '\n\n*（回答被截断了。请让投资助手继续。）*';
+
+/** Body: { context?: string, language?: 'en' | 'zh', messages: [{ role: 'user' | 'assistant', content }] } ending with the user's question. Keeps the last LIMITS.turns. */
 function parseChatRequest(body: unknown): ChatRequest | 'bad-request' | 'too-long' {
-  const { context = '', messages, ai = 'claude' } = (body ?? {}) as { context?: unknown; messages?: unknown; ai?: unknown };
+  const { context = '', messages, ai = 'claude', language } = (body ?? {}) as { context?: unknown; messages?: unknown; ai?: unknown; language?: unknown };
   if (ai !== 'claude' && ai !== 'gemini') return 'bad-request';
   if (typeof context !== 'string' || !Array.isArray(messages) || !messages.every(isTurn)) return 'bad-request';
   const turns = messages.slice(-LIMITS.turns);
   if (turns.length === 0 || turns[turns.length - 1].role !== 'user') return 'bad-request';
   const question = turns[turns.length - 1].content;
   if (context.length > LIMITS.context || question.length > LIMITS.question || turns.some(t => t.content.length > LIMITS.turnText)) return 'too-long';
-  return { context, turns, ai };
+  return { context, turns, ai, language: toLanguage(language) };
 }
 
 /** Pass a provider factory to override the real ones, a limiter for a fake clock and an owner check (tests). */
@@ -49,10 +52,11 @@ export function makeHandler(providerFor: (ai: AiChoice) => ChatProvider | null, 
       res.setHeader('Retry-After', String(permit.retryAfterS));
       return res.status(429).json({ error: 'rate-limited', retryAfter: permit.retryAfterS });
     }
-    const system = [BUDDY_RULES, parsed.context].filter(Boolean).join('\n\n');
+    const system = [BUDDY_RULES, parsed.context, answerIn(parsed.language)].filter(Boolean).join('\n\n');
     const messages: ChatMessage[] = [{ role: 'system', content: system }, ...parsed.turns];
     try {
-      const answer = await provider.send(messages);
+      let answer = await provider.send(messages);
+      if (parsed.language === 'zh') answer = answer.replace(CUT_SHORT_NOTE, CUT_SHORT_NOTE_ZH);
       return res.json({ answer: answer.length > LIMITS.answer ? answer.slice(0, LIMITS.answer - 1) + '…' : answer });
     } catch (e) {
       if (e instanceof ProviderError && e.code === 'rate-limited') return res.status(429).json({ error: 'rate-limited' });
@@ -65,7 +69,7 @@ export function makeHandler(providerFor: (ai: AiChoice) => ChatProvider | null, 
 }
 
 /**
- * POST /api/chat  { context?: string, messages: [{ role, content }], ai?: 'claude' | 'gemini' }  ->  { answer: string }
+ * POST /api/chat  { context?: string, messages: [{ role, content }], ai?: 'claude' | 'gemini', language?: 'en' | 'zh' }  ->  { answer: string }
  *
  * The investment buddy. Members only (a signed-in member's Firebase ID token as `Authorization: Bearer`),
  * and closed when FIREBASE_PROJECT_ID is unset, so the key is never reachable without a member check.

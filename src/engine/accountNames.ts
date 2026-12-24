@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 export const MAX_ACCOUNT_NAME = 40;
 
 /** Old account name to its current name. Names only. */
@@ -6,10 +7,10 @@ export type AccountAliases = Record<string, string>;
 /** A plain message when `name` cannot be used for `current`, otherwise null. A case-only change is fine. */
 export function checkAccountName(name: string, current: string, accounts: string[]): string | null {
   const clean = name.trim();
-  if (!clean) return 'Enter a name for the account.';
-  if (clean.length > MAX_ACCOUNT_NAME) return `Use ${MAX_ACCOUNT_NAME} characters or fewer.`;
+  if (!clean) return t().errors.accountNameNeeded;
+  if (clean.length > MAX_ACCOUNT_NAME) return t().errors.nameTooLong(MAX_ACCOUNT_NAME);
   const taken = accounts.some(a => a !== current && a.toLowerCase() === clean.toLowerCase());
-  return taken ? 'You already have an account with that name.' : null;
+  return taken ? t().errors.nameTaken : null;
 }
 
 /**

@@ -2,10 +2,9 @@ import type { PortfolioSnapshot } from '../../types';
 import type { AccountFilter } from '../../hooks/usePortfolio';
 import { coloredSectors } from '../charts/sectorColors';
 import { Section } from '../ui/Section';
+import { sectorName, t, usd } from '../../i18n';
 
-function fmtUsd(n: number): string {
-  return n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
-}
+const fmtUsd = (n: number) => usd(n, { minimumFractionDigits: 2 });
 
 const signed = (n: number, text: string) => (n >= 0 ? '+' : '') + text;
 
@@ -34,27 +33,27 @@ function Stat({ label, value, children }: { label: string; value: string; childr
 export function SummaryCard({ snapshot, selectedAccount }: { snapshot: PortfolioSnapshot; selectedAccount: AccountFilter }) {
   const sectors = coloredSectors(snapshot.sectorWeights);
   return (
-    <Section id="summary" meta={selectedAccount === 'all' ? 'All accounts' : selectedAccount}>
+    <Section id="summary" meta={selectedAccount === 'all' ? t().common.allAccounts : selectedAccount}>
       <div style={{ padding: '0 20px 20px' }}>
         <dl style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '16px 36px', margin: 0 }}>
           <div style={{ flex: '1 1 260px' }}>
-            <dt style={{ fontSize: '13px', color: 'var(--text-dim)' }}>Total value</dt>
+            <dt style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{t().summary.total}</dt>
             <dd style={{ margin: 0, fontSize: 'clamp(32px, 4vw, 42px)', lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtUsd(snapshot.totalValue)}</dd>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 32px' }}>
-            <Change label="Today" value={snapshot.dayPnL} pct={snapshot.dayPnLPct} />
-            <Stat label="Invested (ex. cash)" value={snapshot.investedCost !== null ? fmtUsd(snapshot.investedCost) : '—'} />
-            <Change label="Return on invested" value={snapshot.investedPnL} pct={snapshot.investedPnLPct} />
+            <Change label={t().common.today} value={snapshot.dayPnL} pct={snapshot.dayPnLPct} />
+            <Stat label={t().summary.invested} value={snapshot.investedCost !== null ? fmtUsd(snapshot.investedCost) : '—'} />
+            <Change label={t().summary.returnOnInvested} value={snapshot.investedPnL} pct={snapshot.investedPnLPct} />
           </div>
         </dl>
         <div aria-hidden="true" style={{ display: 'flex', gap: '3px', height: '18px', margin: '18px 0 10px' }}>
           {sectors.map(s => <div key={s.sector} style={{ flex: `${s.weightPct} 0 4px`, borderRadius: '5px', background: s.color }} />)}
         </div>
-        <ul aria-label="Sector weights" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', margin: 0, padding: 0, listStyle: 'none', fontSize: '13px' }}>
+        <ul aria-label={t().summary.sectorWeights} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', margin: 0, padding: 0, listStyle: 'none', fontSize: '13px' }}>
           {sectors.map(s => (
             <li key={s.sector} style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <span style={{ width: '10px', height: '10px', borderRadius: '3px', background: s.color }} />
-              {s.sector} <span style={{ color: 'var(--text-dim)' }}>{s.weightPct.toFixed(1)}%</span>
+              {sectorName(s.sector)} <span style={{ color: 'var(--text-dim)' }}>{s.weightPct.toFixed(1)}%</span>
             </li>
           ))}
         </ul>

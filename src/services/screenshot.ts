@@ -1,26 +1,17 @@
 import { authHeaders } from './marketData';
 import { hasScreenshotConsent } from '../engine/screenshot';
+import { t } from '../i18n';
 
 /** Matches the route's limit, so an oversized picture is not uploaded just to be refused. */
 const MAX_IMAGE_CHARS = 4_000_000;
 export const MAX_SIDE = 1568;
 
-const MESSAGES: Record<string, string> = {
-  'sign-in-required': 'Please sign in again to import a screenshot.',
-  'members-only': 'Screenshot import is for invited members.',
-  'budget-used': "This month's AI budget is used up. It's back once the owner adds credit.",
-  'daily-limit': "You've reached today's limit of screenshots. Please try again tomorrow.",
-  'rate-limited': 'The service is busy. Please try again in a minute.',
-  unreadable: "The picture couldn't be read. Try a sharper screenshot of just the holdings table.",
-  'too-large': 'That picture is too large. Crop it to the holdings table.',
-  unavailable: 'Screenshot import is unavailable right now. Please try again later.',
-};
-
 export class ScreenshotError extends Error {
   /** `reason` is the server's short diagnostic code, shown so a failure can be traced. */
   constructor(code: string, reason?: string) {
-    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
-    super((MESSAGES[code] ?? MESSAGES.unavailable) + detail);
+    const messages: Record<string, string> = t().screenshot.errors;
+    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
+    super((messages[code] ?? messages.unavailable) + detail);
   }
 }
 

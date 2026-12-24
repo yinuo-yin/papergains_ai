@@ -8,8 +8,12 @@ const MAX_BOX = 600;
 export type DraftAnswers = Record<(typeof ANSWER_KEYS)[number], string>;
 export type ProfileDraft = Record<(typeof DRAFT_KEYS)[number], string>;
 
-/** A dollar sign or a long run of digits (an account number or an amount) is not sent on. */
-export const looksSensitive = (text: string) => /\$|\d{6,}/.test(text);
+// A dollar or yuan sign, a long run of digits (an account number or an amount), or an amount written the Chinese way
+// such as 5万 or 3000元. Chinese numerals need a unit, so everyday words like 千万不要 or 万一 pass.
+const SENSITIVE = /[$¥]|\d{6,}|\d ?(?:万|亿|千元|元|块|美元|美金|刀)|[一二三四五六七八九十百两] ?[万亿]|[一二两三四五六七八九]千万|[一二三四五六七八九十百千万两] ?(?:元|美元|美金)|[百千万] ?[块刀]/;
+
+/** NFKC folds full-width digits, ￥ and ＄ into the plain ones. */
+export const looksSensitive = (text: string) => SENSITIVE.test(text.normalize('NFKC'));
 
 /** Rebuilds the request answer by answer, so nothing else can reach the model. */
 export function parseDraftRequest(body: unknown): DraftAnswers | 'bad-request' | 'too-long' {

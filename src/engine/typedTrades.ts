@@ -3,6 +3,7 @@ import { isTradeDate } from './activity';
 import { localISODate } from './earnings';
 import { applyTrades, type Trade } from './trade';
 import type { Holding } from '../types';
+import { locale, t } from '../i18n';
 
 /** A review row. Numbers stay as text so they can be edited. */
 export interface TradeDraft {
@@ -28,6 +29,11 @@ const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
 export const TICKER = String.raw`[a-z]{1,5}(?:[.-][a-z])?`;
 const LINE = new RegExp(
   String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})(?:(?: at | ?@ ?)\$?(${NUM}))?(?: (?:in )?(.+))?$`,
+  'i',
+);
+// Simple forms only: 买入 or 卖出, shares, ticker and an optional price. No account or date.
+const ZH_LINE = new RegExp(
+  String.raw`^(买入|买了|买|卖出|卖了|卖) ?(${NUM}) ?股? ?(${TICKER})(?: ?(?:价格|单价|每股|以|@)? ?:? ?\$?(${NUM}) ?(?:美元|美金|刀)?)?$`,
   'i',
 );
 // The date must end there, or "on 12/20th" would glue "th" onto the ticker.
@@ -67,11 +73,12 @@ function parseDay(typed: string, today: string): string | null {
 
 function parseLine(line: string, id: number, context: Context): TradeDraft | null {
   const { accounts, selectedAccount, today = localISODate() } = context;
-  let rest = line.replace(/\s+/g, ' ').replace(/\.$/, '');
+  // NFKC turns the full-width digits and punctuation of a Chinese keyboard into plain ones.
+  let rest = line.normalize('NFKC').replace(/\s+/g, ' ').replace(/[.。]$/, '');
   const on = ON_DATE.exec(rest);
   const date = on ? parseDay(on[1], today) : today;
   if (on) rest = rest.replace(ON_DATE, '');
-  const match = LINE.exec(rest);
+  const match = LINE.exec(rest) ?? ZH_LINE.exec(rest);
   if (!match || !date) return null;
   const [, verb, shares, ticker, price = '', typedAccount] = match;
   const fallback = accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : '';
@@ -79,7 +86,7 @@ function parseLine(line: string, id: number, context: Context): TradeDraft | nul
   if (account === null || toNumber(shares) <= 0) return null;
   return {
     id,
-    side: /^b/i.test(verb) ? 'buy' : 'sell',
+    side: /^[b买]/i.test(verb) ? 'buy' : 'sell',
     ticker: ticker.toUpperCase(),
     shares,
     price,
@@ -109,14 +116,14 @@ export function toTrade({ side, ticker, shares, price, account, date }: TradeDra
 
 function checkRow(row: TradeDraft, holdings: Holding[], today: string): string | null {
   const { ticker, account, deltaShares, price } = toTrade(row);
-  if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return 'Enter a ticker.';
-  if (!(Math.abs(deltaShares) > 0 && Number.isFinite(deltaShares))) return 'Enter how many shares.';
-  if (row.price.trim() && !(price > 0 && Number.isFinite(price))) return 'Enter a price above zero, or leave it empty.';
-  if (!account) return 'Pick an account.';
-  if (!isTradeDate(row.date, today)) return 'Pick a trade date from 1970 to today.';
+  if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return t().errors.enterTicker;
+  if (!(Math.abs(deltaShares) > 0 && Number.isFinite(deltaShares))) return t().errors.enterShares;
+  if (row.price.trim() && !(price > 0 && Number.isFinite(price))) return t().errors.priceAboveZero;
+  if (!account) return t().errors.pickAccount;
+  if (!isTradeDate(row.date, today)) return t().errors.pickTradeDate;
   const held = holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0;
   if (-deltaShares > held) {
-    return held === 0 ? `You don't hold ${ticker} in ${account}.` : `You only hold ${held.toLocaleString()} shares of ${ticker} in ${account}.`;
+    return held === 0 ? t().errors.notHeld(ticker, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), ticker, account);
   }
   return null;
 }
