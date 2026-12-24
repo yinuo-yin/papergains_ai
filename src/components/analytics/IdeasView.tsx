@@ -106,7 +106,7 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
       {selected && (
         <div role="group" aria-label={t().ideas.scope} className="segmented" style={{ alignSelf: 'flex-start', maxWidth: '100%', border: '1px solid var(--border)' }}>
           {[true, false].map(all => (
-            <button key={String(all)} aria-pressed={oneAccount !== all} onClick={() => setShowAll(all)} style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+            <button key={String(all)} aria-pressed={oneAccount !== all} onClick={() => setShowAll(all)} style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
               {all ? t().common.allAccounts : t().ideas.thisAccount(selected.account)}
             </button>
           ))}

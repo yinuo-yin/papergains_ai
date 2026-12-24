@@ -161,7 +161,7 @@ body {
   background: var(--bg-elevated);
 }
 .segmented > button {
-  flex: 1;
+  flex: 1 0 auto; /* grow to share the row, but never narrower than the label */
   min-height: 34px;
   padding: 0 14px;
   border: 0;
@@ -342,7 +342,9 @@ tr.holding-row:hover { background: #FAFBFA; }
   .header-tools .popover-panel { position: static !important; width: auto !important; box-shadow: none !important; }
 
   .more-menu { display: flex; flex-direction: column; gap: 4px; }
-  .more-menu .account-actions { position: static !important; justify-content: flex-end; opacity: 1; }
+  .more-menu .account-row { display: flex; align-items: center; }
+  .more-menu .account-row > .nav-item { flex: 1; min-width: 0; }
+  .more-menu .account-actions { position: static !important; display: inline-flex; flex-shrink: 0; opacity: 1; }
   .more-menu .account-value { visibility: visible !important; }
   .more-menu .account-row span { white-space: normal !important; overflow-wrap: anywhere; }
   .more-menu .account-row .account-value { white-space: nowrap !important; flex-shrink: 0; }

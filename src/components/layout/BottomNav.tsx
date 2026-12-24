@@ -3,6 +3,7 @@ import { SidebarVaultItem } from '../../vault/VaultModal';
 import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
 import { AccountList } from './AccountList';
+import { LanguageSwitch } from './LanguageSwitch';
 import type { NavProps } from './Sidebar';
 import { TABS } from './tabs';
 import { t } from '../../i18n';
@@ -31,6 +32,9 @@ export function BottomNav({ onEditProfile, onSettings, activeTab, onTabChange, .
             <button className="nav-item" onClick={pick(onEditProfile)}><Icon name="user" />{t().nav.profile}</button>
             <div onClick={() => setMore(false)}><SidebarVaultItem expanded /></div>
             <button className="nav-item" onClick={pick(onSettings)}><Icon name="gear" />{t().nav.settings}</button>
+            <hr style={{ width: '100%', border: 0, borderTop: '1px solid var(--border)' }} />
+            <h3 style={{ margin: 0, fontSize: '13px', color: 'var(--text-dim)' }}>{t().language.label}</h3>
+            <LanguageSwitch />
           </div>
         </Modal>
       )}

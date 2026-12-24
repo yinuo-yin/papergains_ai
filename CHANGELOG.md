@@ -16,6 +16,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ## [Unreleased]
 
 ### Added
+- On a phone, the language switch is also at the bottom of the More menu.
 - Phone layout: a bottom bar (Portfolio, Earnings, Analytics, More), with accounts, profile, sync and settings under More.
 - On screens narrower than 1024px, holdings and earnings rows show as cards. Holdings can be sorted, and a tap opens the details and actions.
 - Simplified Chinese screens, including privacy notices and errors. The app starts in Chinese when the browser is set to Chinese; switch in Settings or on the first screen. The choice stays on this device.
