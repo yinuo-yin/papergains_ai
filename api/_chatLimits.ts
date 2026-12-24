@@ -10,7 +10,7 @@ const DAY_MS = 24 * HOUR_MS;
 const BUSY_RETRY_S = 5;
 const MEMBERS_MAX = 500;
 
-export type ChatPermit = { ok: true; done: () => void } | { ok: false; retryAfterS: number };
+export type ChatPermit = { ok: true; done: (failed?: boolean) => void } | { ok: false; retryAfterS: number };
 
 /** Seconds until the oldest of `times` leaves a window of `windowMs`, once `limit` is reached; 0 while there is room. */
 function waitFor(times: number[], limit: number, windowMs: number, now: number): number {
@@ -18,19 +18,30 @@ function waitFor(times: number[], limit: number, windowMs: number, now: number):
   return inWindow.length < limit ? 0 : Math.ceil((inWindow[inWindow.length - limit] + windowMs - now) / 1000);
 }
 
-export function makeChatLimiter(clock: () => number = Date.now, limits = CHAT_LIMITS) {
-  const asks = new Map<string, number[]>();
+/**
+ * With `attemptsPerDay`, a request finished as failed no longer counts toward `perDay`, only toward that
+ * looser cap and the hourly one.
+ */
+export function makeChatLimiter(clock: () => number = Date.now, limits: typeof CHAT_LIMITS & { attemptsPerDay?: number } = CHAT_LIMITS) {
+  const asks = new Map<string, { at: number; failed?: boolean }[]>();
   const busy = new Set<string>();
 
   return function begin(uid: string): ChatPermit {
     const now = clock();
     if (busy.has(uid)) return { ok: false, retryAfterS: BUSY_RETRY_S };
-    const times = (asks.get(uid) ?? []).filter(t => now - t < DAY_MS);
-    const retryAfterS = Math.max(waitFor(times, limits.perHour, HOUR_MS, now), waitFor(times, limits.perDay, DAY_MS, now));
+    const recent = (asks.get(uid) ?? []).filter(a => now - a.at < DAY_MS);
+    const times = recent.map(a => a.at);
+    const counted = recent.filter(a => !a.failed).map(a => a.at);
+    const retryAfterS = Math.max(
+      waitFor(times, limits.perHour, HOUR_MS, now),
+      waitFor(counted, limits.perDay, DAY_MS, now),
+      waitFor(times, limits.attemptsPerDay ?? limits.perDay, DAY_MS, now),
+    );
     if (retryAfterS > 0) return { ok: false, retryAfterS };
     if (!asks.has(uid) && asks.size >= MEMBERS_MAX) asks.delete(asks.keys().next().value!);
-    asks.set(uid, [...times, now]);
+    const ask: { at: number; failed?: boolean } = { at: now };
+    asks.set(uid, [...recent, ask]);
     busy.add(uid);
-    return { ok: true, done: () => { busy.delete(uid); } };
+    return { ok: true, done: failed => { ask.failed = failed; busy.delete(uid); } };
   };
 }

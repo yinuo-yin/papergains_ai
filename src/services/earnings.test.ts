@@ -32,6 +32,6 @@ describe('watched earnings calls', () => {
       status: 429, message: 'Finnhub is busy, try again in a minute.',
     });
     expect(vi.mocked(finnhubFetch)).toHaveBeenCalledTimes(1);
-    expect(new FinnhubError(429, 'x')).toBeInstanceOf(FinnhubError);
+    expect(new FinnhubError(429, () => 'x')).toBeInstanceOf(FinnhubError);
   });
 });

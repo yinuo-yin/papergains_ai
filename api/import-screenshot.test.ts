@@ -69,6 +69,29 @@ describe('/api/import-screenshot', () => {
     expect(fetchMock).toHaveBeenCalledTimes(SCREENSHOT_LIMITS.perDay);
   });
 
+  it('does not count failed reads toward the day, up to a looser cap', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const good = message(JSON.stringify({ rows }));
+    const bad = message('{"rows":[]}');
+    const handler = makeHandler();
+    const read = async (upstream: typeof good) => {
+      vi.advanceTimersByTime(7 * 60_000); // under the hourly limit
+      fetchMock.mockImplementation(upstream);
+      return (await run(handler)).status;
+    };
+    for (let i = 0; i < SCREENSHOT_LIMITS.attemptsPerDay - SCREENSHOT_LIMITS.perDay; i++) expect(await read(bad)).toBe(422);
+    for (let i = 0; i < SCREENSHOT_LIMITS.perDay; i++) expect(await read(good)).toBe(200);
+    expect(await read(good)).toBe(429);
+    vi.useRealTimers();
+  });
+
+  it('holds failed reads to the hourly limit', async () => {
+    fetchMock.mockImplementation(apiError(500, 'api_error'));
+    const handler = makeHandler();
+    for (let i = 0; i < SCREENSHOT_LIMITS.perHour; i++) await run(handler);
+    expect((await run(handler)).status).toBe(429);
+  });
+
   it('refuses a second request while one is running', async () => {
     let release = () => {};
     fetchMock.mockImplementation(() => new Promise(resolve => { release = () => resolve(message(JSON.stringify({ rows }))()); }));

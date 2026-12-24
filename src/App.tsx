@@ -50,7 +50,7 @@ import { WatchSignals } from './components/signals/WatchSignals';
 import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
 import { defaultAccount } from './engine/accountNames';
-import { t } from './i18n';
+import { t, type Text } from './i18n';
 
 export default function App() {
   const {
@@ -115,7 +115,7 @@ export default function App() {
 
   const pageAccount = defaultAccount(selectedAccount, accounts);
 
-  function handleRename(from: string, to: string): string | null {
+  function handleRename(from: string, to: string): Text | null {
     const result = renameAccount(from, to);
     if (!result.ok) return result.message;
     renameProfileAccount(from, to.trim());

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { ProfileAnswers } from '../../types';
 import { ANSWER_KEYS, DRAFT_KEYS, MAX_ANSWER, type DraftAnswers, type ProfileDraft } from '../../../api/_profileDraft';
 import { DraftError, fetchDraft, giveDraftConsent, hasDraftConsent } from '../../services/profileDraft';
-import { t } from '../../i18n';
+import { t, useMessage } from '../../i18n';
 
 const NO_ANSWERS = Object.fromEntries(ANSWER_KEYS.map(k => [k, ''])) as DraftAnswers;
 const PANEL: React.CSSProperties = { marginBottom: '16px', padding: '16px', border: '1px solid var(--border)', borderRadius: '8px' };
@@ -15,7 +15,7 @@ export function ProfileHelper({ current, onSave }: { current: ProfileAnswers; on
   const [answers, setAnswers] = useState(NO_ANSWERS);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useMessage();
 
   // Cancel moves this on, so a draft that arrives afterwards is dropped.
   const request = useRef(0);
@@ -31,7 +31,7 @@ export function ProfileHelper({ current, onSave }: { current: ProfileAnswers; on
       const next = await fetchDraft(answers);
       if (current()) setDraft(next);
     } catch (e) {
-      if (current()) setError(e instanceof DraftError ? e.message : new DraftError('unavailable').message);
+      if (current()) setError((e instanceof DraftError ? e : new DraftError('unavailable')).text);
     } finally {
       if (current()) setSending(false);
     }

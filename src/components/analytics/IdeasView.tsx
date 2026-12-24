@@ -6,7 +6,7 @@ import { localISODate } from '../../engine/earnings';
 import { FUNDS, SECTORS, isCompany } from '../../engine/health';
 import { IDEAS_PER_DAY, beforeAfter, buildIdeaRequest, cashSummary, holdingsKey, ideaScope, isAutoRefreshDue, sectorShares, setsLeft } from '../../engine/ideas';
 import { useIndustries } from '../../hooks/useIndustries';
-import { fetchIdeas, pendingIdeas } from '../../services/ideas';
+import { fetchIdeas, ideaErrorText, pendingIdeas } from '../../services/ideas';
 import { giveIdeasConsent, hasIdeasConsent, loadIdeaAsks, loadIdeas, loadIdeasProfile, saveIdeasProfile } from '../../storage/ideasStorage';
 import { useVaultController } from '../../vault/VaultContext';
 import { IdeaCard } from './IdeaCard';
@@ -177,7 +177,7 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
             <div style={{ marginTop: '8px' }}>{profileChoice}</div>
             <p style={{ ...DIM, marginTop: '8px' }}>{t().ideas.setsLeft(setsLeft(loadIdeaAsks()), IDEAS_PER_DAY)}</p>
             {looking && <p role="status" style={{ ...DIM, marginTop: '10px' }}>{t().ideas.looking}</p>}
-            {!looking && tried?.error && <p role="alert" style={{ margin: '10px 0 0', color: 'var(--loss)' }}>{tried.error}</p>}
+            {!looking && tried?.error && <p role="alert" style={{ margin: '10px 0 0', color: 'var(--loss)' }}>{ideaErrorText(tried.error)}</p>}
             {set && <p style={{ ...DIM, marginTop: '10px' }}>{t().ideas.from(sectorLabel(set.sector), new Date(set.at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }))}</p>}
           </>
         ))}

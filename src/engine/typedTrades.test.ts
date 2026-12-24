@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
-import { checkTrades, parseTrades, toTrade } from './typedTrades';
+import { checkTrades, parseTrades, pickAmount, toTrade } from './typedTrades';
 
 const context = {
   accounts: ['Roth IRA', 'Taxable'],
@@ -83,7 +83,7 @@ describe('checkTrades', () => {
 
 describe('parseTrades in Chinese', () => {
   it('reads buy and sell with a ticker and an optional price', () => {
-    const { rows, unread } = parse('买入 10 股 AAPL 价格 190\n卖出 5 股 MSFT 410.5\n买入 3 股 VTI', { selectedAccount: 'Roth' });
+    const { rows, unread } = parse('买入 10 股 AAPL 价格 190\n卖出 5 股 MSFT @410.5\n买入 3 股 VTI', { selectedAccount: 'Roth' });
     expect(unread).toEqual([]);
     expect(rows.map(r => [r.side, r.ticker, r.shares, r.price])).toEqual([['buy', 'AAPL', '10', '190'], ['sell', 'MSFT', '5', '410.5'], ['buy', 'VTI', '3', '']]);
   });
@@ -95,7 +95,26 @@ describe('parseTrades in Chinese', () => {
   });
 
   it('leaves anything else unread', () => {
-    const lines = ['买入 1千 股 AAPL', '买入 2 万股 AAPL', '买入 1000美元 AAPL', '买入 10 股 AAPL 总价 1900', '想买 10 股 AAPL', '不卖 10 股 AAPL', '买点苹果', '买入 AAPL', '买入 10 股 苹果', '买入 0 股 AAPL', '昨天买入 10 股 AAPL'];
+    const lines = ['买入 1千 股 AAPL', '买入 2 万股 AAPL', '买入 1000美元 AAPL', '想买 10 股 AAPL', '不卖 10 股 AAPL', '买点苹果', '买入 AAPL', '买入 10 股 苹果', '买入 0 股 AAPL', '昨天买入 10 股 AAPL'];
     expect(parse(lines.join('\n'))).toEqual({ rows: [], unread: lines });
   });
+});
+
+describe('a typed dollar amount', () => {
+  it.each([
+    'bought 10 AAPL at 190', 'buy 10 AAPL @190', 'buy 10 AAPL $190 each', 'buy 10 AAPL for $1900 total', 'buy 10 AAPL total $1,900',
+    '买入 10 股 AAPL 每股 190美元', '买入 10 股 AAPL 190美元每股', '买入 10 股 AAPL，总共 1900美元', '买入 10 股 AAPL 共1900美元', '买入 10 股 AAPL 总价 1900',
+  ])('settles by itself when marked: %s', line => {
+    expect(one(line)).toMatchObject({ price: '190', askPrice: false });
+  });
+
+  it.each(['buy 10 AAPL $2000', 'buy 10 AAPL for 2000 dollars', 'buy 10 AAPL 2000 in Roth', '买入 10 股 AAPL 2000美元', '买入 10 股 AAPL 2000'])(
+    'asks which it is, and does not save until picked: %s', line => {
+      const row = { ...one(line), account: 'Taxable' };
+      expect(row).toMatchObject({ price: '2000', askPrice: true });
+      expect(checkTrades([row], [], context.today)[0]).toMatch(/per share or the total/);
+      expect(toTrade(pickAmount(row, 'share')).price).toBe(2000);
+      expect(toTrade(pickAmount(row, 'total')).price).toBe(200);
+      expect(checkTrades([pickAmount(row, 'total')], [], context.today)).toEqual([null]);
+    });
 });

@@ -1,20 +1,20 @@
 import { getIdToken } from './cloudVault';
 import { FINNHUB_ENDPOINTS, finnhubSearch, type FinnhubEndpoint } from '../../api/_finnhubRequest';
-import { t } from '../i18n';
+import { t, TextError, type Text } from '../i18n';
 
 const DIRECT_BASE = 'https://finnhub.io/api/v1';
 
 /** Thrown when the site has no Finnhub key and the user has not added their own. */
-export class NoKeyError extends Error {
-  constructor(message = t().errors.noKey) {
-    super(message);
+export class NoKeyError extends TextError {
+  constructor(text: Text = () => t().errors.noKey) {
+    super(text);
   }
 }
 
 /** The site serves live prices to signed-in members only (demo tickers excepted). */
 export class SignInRequiredError extends NoKeyError {
   constructor() {
-    super(t().errors.signInForPrices);
+    super(() => t().errors.signInForPrices);
   }
 }
 

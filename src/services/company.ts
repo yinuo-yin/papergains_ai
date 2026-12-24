@@ -3,6 +3,7 @@ import { METRICS_CACHE, SECTORS_CACHE, readCached, writeCached } from '../storag
 import { fetchIndustry, fetchMetrics, loadErrorMessage, FinnhubError } from './earnings';
 import { NoKeyError, SignInRequiredError } from './marketData';
 import { DEMO_TICKERS } from '../data/seed';
+import type { Text } from '../i18n';
 
 const pending = new Map<string, Promise<unknown>>();
 
@@ -33,8 +34,8 @@ export function cachedIndustries(tickers: string[]): Record<string, string | nul
  * Fetch the industries not in the cache, one at a time. Returns a message if any could not load.
  * A busy Finnhub or a missing key stops everything; after a sign-in refusal only demo tickers go on.
  */
-export async function loadIndustries(tickers: string[], token: string | null, isCancelled: () => boolean): Promise<string | null> {
-  let message: string | null = null;
+export async function loadIndustries(tickers: string[], token: string | null, isCancelled: () => boolean): Promise<Text | null> {
+  let message: Text | null = null;
   let signedOut = false;
   for (const ticker of tickers) {
     if (isCancelled()) break;

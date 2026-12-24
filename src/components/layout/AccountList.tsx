@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AccountFilter } from '../../hooks/usePortfolio';
 import { Icon } from '../ui/Icon';
-import { t, usd } from '../../i18n';
+import { t, usd, useMessage, type Text } from '../../i18n';
 
 export interface AccountListProps {
   accounts: string[];
@@ -12,7 +12,7 @@ export interface AccountListProps {
   onClearAccount: (name: string) => void;
   renamableAccounts: string[];
   /** Returns a message when the new name is refused, otherwise null. */
-  onRenameAccount: (from: string, to: string) => string | null;
+  onRenameAccount: (from: string, to: string) => Text | null;
   onAddAccount: () => void;
 }
 
@@ -95,10 +95,10 @@ function AccountRow({ label, value, active, onClick, onRename, onRemove }: {
 function RenameBox({ current, onCancel, onSave }: {
   current: string;
   onCancel: () => void;
-  onSave: (name: string) => string | null;
+  onSave: (name: string) => Text | null;
 }) {
   const [name, setName]   = useState(current);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useMessage();
 
   return (
     <form onSubmit={e => { e.preventDefault(); setError(onSave(name)); }} style={{ padding: '10px', borderRadius: '10px', background: 'var(--bg-elevated)' }}>

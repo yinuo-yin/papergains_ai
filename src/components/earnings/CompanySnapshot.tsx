@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { snapshotGroups, type Metrics } from '../../engine/snapshot';
 import { loadMetrics } from '../../services/company';
 import { loadErrorMessage } from '../../services/earnings';
-import { t } from '../../i18n';
+import { t, type Text } from '../../i18n';
 
 /** Mounted when a row is opened, so a ticker's figures are only fetched on demand. */
 export function CompanySnapshot({ ticker, finnhubKey, compact }: { ticker: string; finnhubKey: string | null; compact?: boolean }) {
-  const [result, setResult] = useState<{ metrics?: Metrics; error?: string }>({});
+  const [result, setResult] = useState<{ metrics?: Metrics; error?: Text }>({});
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function CompanySnapshot({ ticker, finnhubKey, compact }: { ticker: strin
         </div>
       ) : result.error ? (
         <p style={{ margin: 0, fontSize: '13px', color: 'var(--loss)' }}>
-          {result.error}
+          {result.error()}
           <button onClick={() => { setResult({}); setAttempt(n => n + 1); }} className="btn btn-sm" style={{ marginLeft: '10px' }}>{t().common.retry}</button>
         </p>
       ) : (

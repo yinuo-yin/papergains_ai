@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authHeaders } from '../services/marketData';
+import { t } from '../i18n';
 import {
   BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage,
   emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat, type AiChoice,
@@ -68,8 +69,8 @@ export function useBuddy(session: number) {
       if (controller.signal.aborted) return;
       const { code, retryAfterS, reason } = e instanceof RequestError ? e : { code: undefined, retryAfterS: undefined, reason: undefined };
       if (retryAfterS) waitMs = retryAfterS * 1000;
-      const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? ` (code: ${reason})` : '';
-      setChat(c => failChat(c, id, buddyErrorMessage(code, retryAfterS) + detail));
+      const detail = () => (reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '');
+      setChat(c => failChat(c, id, () => buddyErrorMessage(code, retryAfterS) + detail()));
     } finally {
       // A cleared chat has already let go of this request.
       if (abort.current === controller) {

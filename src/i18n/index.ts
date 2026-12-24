@@ -1,5 +1,5 @@
 // The app's two languages. `t()` returns the words for the one in use; the choice stays on this device.
-import { useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { formatRevenue } from '../engine/earnings';
 import { en, type Messages } from './en';
 import { zh } from './zh';
@@ -48,6 +48,27 @@ function subscribe(listener: () => void) {
 
 /** Re-renders the caller, and so everything below it, when the language changes. */
 export const useLanguage = () => useSyncExternalStore(subscribe, getLanguage);
+
+/** Words picked when called, so a message kept on screen follows the language. */
+export type Text = () => string;
+
+/** An error whose message is worded when read. */
+export class TextError extends Error {
+  readonly text: Text;
+  constructor(text: Text) {
+    super();
+    this.text = text;
+    Object.defineProperty(this, 'message', { get: text });
+  }
+}
+
+/** State for a message on screen, worded at each render. */
+export function useMessage() {
+  const [text, set] = useState<Text | null>(null);
+  // Wrapped, or React would take the function for an updater.
+  const setText = useCallback((next: Text | null) => set(() => next), []);
+  return [text?.() ?? null, setText] as const;
+}
 
 /** For dates and numbers. */
 export const locale = () => (language === 'zh' ? 'zh-CN' : 'en-US');

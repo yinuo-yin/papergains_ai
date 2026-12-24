@@ -23,7 +23,7 @@ import {
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
 import { hashCode } from './inviteCode';
-import { t } from '../i18n';
+import { t, useMessage, type Text } from '../i18n';
 
 export type VaultPhase =
   | { kind: 'off' }                         // Firebase not configured on this deployment
@@ -44,12 +44,16 @@ export interface SyncStatus {
   error: string | null;
 }
 
+// As held in state: messages are worded when read.
+type PhaseState = Exclude<VaultPhase, { kind: 'error' }> | { kind: 'error'; user: CloudUser | null; message: Text };
+type SyncState = Omit<SyncStatus, 'error'> & { error: Text | null };
+
 const AUTOSAVE_MS = 3000;
 
 // The service module is small; the Firebase SDK inside it loads lazily.
 const cloud = async () => cloudSvc;
 
-function message(e: unknown): string {
+function message(e: unknown): Text {
   return cloudSvc.signInErrorMessage(e);
 }
 
@@ -71,12 +75,12 @@ export function backupFilename(now = new Date()): string {
 }
 
 export function useVault(cloudConfigured: boolean) {
-  const [phase, setPhase] = useState<VaultPhase>(cloudConfigured ? { kind: 'starting' } : { kind: 'off' });
-  const [sync, setSync] = useState<SyncStatus>({ saving: false, lastSavedAt: null, error: null });
+  const [phase, setPhase] = useState<PhaseState>(cloudConfigured ? { kind: 'starting' } : { kind: 'off' });
+  const [sync, setSync] = useState<SyncState>({ saving: false, lastSavedAt: null, error: null });
   const [dataVersion, setDataVersion] = useState(0);
   const [passkeys, setPasskeys] = useState<PasskeyEntry[]>([]);
   const [deviceRemembered, setDeviceRemembered] = useState(false);
-  const [deviceNotice, setDeviceNotice] = useState<string | null>(null);
+  const [deviceNotice, setDeviceNotice] = useMessage();
 
   const vault = useRef<UnlockedVault | null>(null);
   const rev = useRef(0);
@@ -142,7 +146,7 @@ export function useVault(cloudConfigured: boolean) {
     await forgetOtherDevices(u.uid);
     const { key: dataKey, failed } = await recallDevice(u.uid);
     setDeviceRemembered(isRemembered(u.uid));
-    if (failed) setDeviceNotice(t().vault.errors.remembered);
+    if (failed) setDeviceNotice(() => t().vault.errors.remembered);
     if (!dataKey) return false;
     try {
       const v = { dataKey, envelope: doc.envelope };
@@ -153,14 +157,14 @@ export function useVault(cloudConfigured: boolean) {
     } catch {
       await forgetDevice(u.uid);
       setDeviceRemembered(false);
-      setDeviceNotice(t().vault.errors.remembered);
+      setDeviceNotice(() => t().vault.errors.remembered);
       return false;
     }
-  }, [completeUnlock]);
+  }, [completeUnlock, setDeviceNotice]);
 
   const rememberKey = useCallback(async (uid: string, dataKey: CryptoKey) => {
     try { await rememberDevice(uid, dataKey); setDeviceRemembered(true); }
-    catch { setSync(s => ({ ...s, error: t().vault.errors.cannotRemember })); }
+    catch { setSync(s => ({ ...s, error: () => t().vault.errors.cannotRemember })); }
   }, []);
 
   /** After sign-in: members go on to their vault, everyone else is asked for an invitation code. */
@@ -182,7 +186,7 @@ export function useVault(cloudConfigured: boolean) {
     if (!cloudConfigured) return;
     let unsub: (() => void) | null = null;
     let cancelled = false;
-    let redirectError: string | null = null;
+    let redirectError: Text | null = null;
     cloud().then(async c => {
       await c.checkRedirectResult().catch(e => { redirectError = message(e); });
       return c;
@@ -424,7 +428,9 @@ export function useVault(cloudConfigured: boolean) {
   }, [remount]);
 
   return {
-    phase, sync, dataVersion, chatSession, passkeys, deviceRemembered, deviceNotice,
+    phase: phase.kind === 'error' ? { ...phase, message: phase.message() } : phase,
+    sync: { ...sync, error: sync.error?.() ?? null },
+    dataVersion, chatSession, passkeys, deviceRemembered, deviceNotice,
     signIn, signOut, redeemInvite, createCloudVault, unlock, unlockPasskey, choose, addPasskey, removePasskey, forgetThisDevice, lock, deleteCloudVault,
     downloadBackup, openBackup, saveNow,
   };

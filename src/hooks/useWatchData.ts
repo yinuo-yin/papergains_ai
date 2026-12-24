@@ -3,7 +3,7 @@ import type { WatchData, WatchItem } from '../types';
 import { watchingTickers, watchNeedingData } from '../engine/watch';
 import { fetchWatchData } from '../services/watchData';
 import { loadWatchData, saveWatchData } from '../storage/watchDataStorage';
-import { t } from '../i18n';
+import { t, useMessage } from '../i18n';
 
 /**
  * Price, day change and 52-week range for watched tickers you do not hold. Loads on open (missing or
@@ -16,7 +16,7 @@ export function useWatchData(
   const [data, setData] = useState(() => loadWatchData());
   const [signInTickers, setSignInTickers] = useState<string[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useMessage();
   const inFlight = useRef(false);
   const autoTried = useRef(new Set<string>());
 
@@ -36,15 +36,15 @@ export function useWatchData(
       saveWatchData(merged);
       setData(merged);
       setSignInTickers(res.signInTickers);
-      if (res.rateLimited) setError(t().errors.finnhubBusy);
-      else if (res.failed.length) setError(t().errors.watchFailedFor(res.failed.join(', ')));
+      if (res.rateLimited) setError(() => t().errors.finnhubBusy);
+      else if (res.failed.length) setError(() => t().errors.watchFailedFor(res.failed.join(', ')));
     } catch {
-      setError(t().errors.watchFailed);
+      setError(() => t().errors.watchFailed);
     } finally {
       inFlight.current = false;
       setProgress(null);
     }
-  }, [finnhubKey]);
+  }, [finnhubKey, setError]);
 
   useEffect(() => {
     if (!hasMarketData || !ready) return;

@@ -1,17 +1,19 @@
 import { authHeaders } from './marketData';
 import { hasScreenshotConsent } from '../engine/screenshot';
-import { t } from '../i18n';
+import { t, TextError } from '../i18n';
 
 /** Matches the route's limit, so an oversized picture is not uploaded just to be refused. */
 const MAX_IMAGE_CHARS = 4_000_000;
 export const MAX_SIDE = 1568;
 
-export class ScreenshotError extends Error {
+export class ScreenshotError extends TextError {
   /** `reason` is the server's short diagnostic code, shown so a failure can be traced. */
   constructor(code: string, reason?: string) {
-    const messages: Record<string, string> = t().screenshot.errors;
-    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
-    super((messages[code] ?? messages.unavailable) + detail);
+    super(() => {
+      const messages: Record<string, string> = t().screenshot.errors;
+      const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
+      return (messages[code] ?? messages.unavailable) + detail;
+    });
   }
 }
 

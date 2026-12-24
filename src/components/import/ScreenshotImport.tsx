@@ -6,7 +6,7 @@ import {
 } from '../../engine/screenshot';
 import { ScreenshotError, sendScreenshot, toJpeg } from '../../services/screenshot';
 import { MAX_ACCOUNT_NAME } from '../../engine/accountNames';
-import { locale, t } from '../../i18n';
+import { locale, t, useMessage } from '../../i18n';
 
 interface Props {
   accounts: string[];
@@ -27,7 +27,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
   const account = choice === NEW_ACCOUNT ? screenshotAccount(newName, accounts) : choice;
   const note = choice === NEW_ACCOUNT ? newAccountNote(newName, accounts) : null;
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useMessage();
   const [file, setFile] = useState<File | null>(null);
   const [review, setReview] = useState<ReturnType<typeof toDrafts> | null>(null);
   const abort = useRef<AbortController>(null);
@@ -43,7 +43,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     try {
       setReview(toDrafts(await sendScreenshot(await toJpeg(file), abort.current.signal)));
     } catch (e) {
-      setError(e instanceof ScreenshotError ? e.message : new ScreenshotError('unavailable').message);
+      setError((e instanceof ScreenshotError ? e : new ScreenshotError('unavailable')).text);
     } finally {
       setReading(false);
     }

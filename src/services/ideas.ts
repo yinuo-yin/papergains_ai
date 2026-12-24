@@ -1,16 +1,18 @@
 import { authHeaders } from './marketData';
-import { hasIdeasConsent, loadIdeaAsks, loadIdeas, saveIdeaAsks, saveIdeas } from '../storage/ideasStorage';
+import { hasIdeasConsent, loadIdeaAsks, loadIdeas, saveIdeaAsks, saveIdeas, type IdeaError } from '../storage/ideasStorage';
 import { spentAsks } from '../engine/ideas';
 import type { Idea, IdeaRequest } from '../../api/_ideas';
 import { getLanguage, t } from '../i18n';
 
-function message(code = 'unavailable', reason?: string): string {
+export function ideaErrorText(error: IdeaError | string): string {
+  if (typeof error === 'string') return error;
+  const { code, reason } = error;
   const messages: Record<string, string> = t().ideas.errors;
   const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
   return (messages[code] ?? messages.unavailable) + detail;
 }
 
-type Result = ({ ideas: Idea[] } | { error: string }) & { asks?: (before: number[]) => number[] };
+type Result = ({ ideas: Idea[] } | { error: IdeaError }) & { asks?: (before: number[]) => number[] };
 
 /** Replies that used one of the day's sets. */
 const COUNTED = new Set([200, 422, 503]);
@@ -28,11 +30,11 @@ async function request(body: IdeaRequest): Promise<Result> {
     // A wait of over a minute is the daily limit; a short one is a request still in progress.
     const code = reply.error === 'rate-limited' && (reply.retryAfter ?? 0) > 60 ? 'daily-limit' : reply.error;
     return {
-      error: message(code, reply.reason ?? (reply.error ? undefined : `http-${res.status}`)),
+      error: { code: code ?? 'unavailable', reason: reply.reason ?? (reply.error ? undefined : `http-${res.status}`) },
       asks: code === 'daily-limit' ? () => spentAsks(reply.retryAfter!, Date.now()) : asks,
     };
   } catch {
-    return { error: message('unavailable', 'no-connection') };
+    return { error: { code: 'unavailable', reason: 'no-connection' } };
   }
 }
 

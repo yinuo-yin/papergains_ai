@@ -117,6 +117,8 @@ export const zh: Messages = {
     unread: '以下内容无法识别，不会保存：',
     nothing: '没有可保存的交易。',
     pricePlaceholder: '价格（选填）',
+    isPerShare: (amount: string) => `每股 $${amount}`,
+    isTotal: (amount: string) => `总共 $${amount}`,
   },
 
   edit: {
@@ -131,6 +133,7 @@ export const zh: Messages = {
     priceAboveZero: '请输入大于零的价格，或留空。',
     costAboveZero: '请输入大于零的成本，或留空。',
     pickAccount: '请选择账户。',
+    pickAmount: '这个金额是每股价格还是总金额？请选择。',
     pickTradeDate: '请选择 1970 年至今天之间的成交日期。',
     notHeld: (ticker: string, account: string) => `你在 ${account} 中没有持有 ${ticker}。`,
     onlyHold: (_n: number, held: string, ticker: string, account: string) => `你在 ${account} 中只持有 ${held} 股 ${ticker}。`,
@@ -484,7 +487,7 @@ export const zh: Messages = {
       'sign-in-required': '请重新登录后导入截图。',
       'members-only': '截图导入仅限受邀成员使用。',
       'budget-used': '本月的 AI 预算已用完。站长充值后即可恢复。',
-      'daily-limit': '今天的截图次数已达上限。请明天再试。',
+      'daily-limit': '截图导入次数暂时已达上限，请稍后再试。',
       'rate-limited': '服务繁忙。请一分钟后再试。',
       unreadable: '无法识别这张图片。请换一张只包含持仓列表、更清晰的截图。',
       'too-large': '图片太大。请裁剪到只保留持仓列表。',

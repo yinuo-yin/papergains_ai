@@ -8,7 +8,7 @@ import { withoutFailed, failedAmong } from '../engine/fetchGate';
 import { NoKeyError } from '../services/marketData';
 import { fetchEarningsCalendar, fetchEpsHistory, fetchAnalystTrends, FinnhubError } from '../services/earnings';
 import { loadEarnings, saveEarnings, type EarningsStore } from '../storage/earningsStorage';
-import { t } from '../i18n';
+import { t, useMessage, type Text } from '../i18n';
 
 /** Only individual stocks report earnings; ETFs, funds, crypto and cash are skipped. */
 export function earningsTickers(positions: Position[]): string[] {
@@ -31,7 +31,7 @@ function useEarningsQueue(wanted: string[], finnhubKey: string | null, watch: bo
   const [store, setStore]       = useState<EarningsStore>(() => loadEarnings());
   const [loading, setLoading]   = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
-  const [error, setError]       = useState<string | null>(null);
+  const [error, setError]       = useMessage();
 
   const tickerKey = wanted.join(',');
   const tickers = useMemo(() => (tickerKey ? tickerKey.split(',') : []), [tickerKey]);
@@ -48,7 +48,7 @@ function useEarningsQueue(wanted: string[], finnhubKey: string | null, watch: bo
     if (!auto) setError(null);
     setProgress({ done: 0, total: queue.length });
 
-    let fatal: string | null = null;
+    let fatal: Text | null = null;
 
     for (let i = 0; i < queue.length && !fatal; i++) {
       const ticker = queue[i];
@@ -73,7 +73,7 @@ function useEarningsQueue(wanted: string[], finnhubKey: string | null, watch: bo
         }
         failedTickers.current.delete(ticker);
       } catch (err) {
-        if (err instanceof NoKeyError || (err instanceof FinnhubError && (err.status === 401 || (watch && err.status === 429)))) fatal = err.message;
+        if (err instanceof NoKeyError || (err instanceof FinnhubError && (err.status === 401 || (watch && err.status === 429)))) fatal = err.text;
         else {
           failedTickers.current.add(ticker);
         }
@@ -89,13 +89,13 @@ function useEarningsQueue(wanted: string[], finnhubKey: string | null, watch: bo
     if (fatal) setError(fatal);
     else {
       const stillFailed = failedAmong(tickers, failedTickers.current);
-      setError(stillFailed.length ? t().errors.earningsFailed(stillFailed.join(', ')) : null);
+      setError(stillFailed.length ? () => t().errors.earningsFailed(stillFailed.join(', ')) : null);
     }
 
     inFlight.current = false;
     setLoading(false);
     setProgress(null);
-  }, [finnhubKey, tickers, watch]);
+  }, [finnhubKey, tickers, watch, setError]);
 
   const retryFailed = useCallback(() => {
     failedTickers.current.clear();

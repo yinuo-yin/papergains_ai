@@ -4,7 +4,7 @@ import { localISODate } from '../../engine/earnings';
 import type { UndoResult } from '../../hooks/usePortfolio';
 import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
 import { Section } from '../ui/Section';
-import { getLanguage, locale, t } from '../../i18n';
+import { getLanguage, locale, t, type Text } from '../../i18n';
 
 interface Props {
   entries: ActivityEntry[];
@@ -62,7 +62,7 @@ function EntryDate({ entry, onSetDate }: { entry: ActivityEntry; onSetDate: Prop
 
 export function RecentChanges({ entries, undoText, onUndo, onSetDate }: Props) {
   // Tied to the log it was shown for, so any later log change (a new entry or an undo) hides it.
-  const [blocked, setBlocked] = useState<{ message: string; log: ActivityEntry[] } | null>(null);
+  const [blocked, setBlocked] = useState<{ message: Text; log: ActivityEntry[] } | null>(null);
 
   const narrow = useMediaQuery(NARROW);
 
@@ -79,7 +79,7 @@ export function RecentChanges({ entries, undoText, onUndo, onSetDate }: Props) {
     >
       {narrow && undoText && <p style={{ margin: 0, padding: '0 20px 10px', fontSize: '13px', color: 'var(--text-dim)' }}>{t().recent.willReverse(undoText)}</p>}
       {blocked?.log === entries && (
-        <p style={{ margin: 0, padding: '10px 20px', fontSize: '13px', color: 'var(--loss)' }}>{blocked.message}</p>
+        <p style={{ margin: 0, padding: '10px 20px', fontSize: '13px', color: 'var(--loss)' }}>{blocked.message()}</p>
       )}
       {entries.length === 0 ? (
         <p style={{ margin: 0, padding: '4px 20px 20px', fontSize: '14px', color: 'var(--text-dim)' }}>

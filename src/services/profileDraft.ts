@@ -1,6 +1,6 @@
 import { authHeaders } from './marketData';
 import { ANSWER_KEYS, looksSensitive, type DraftAnswers, type ProfileDraft } from '../../api/_profileDraft';
-import { getLanguage, t } from '../i18n';
+import { getLanguage, t, TextError } from '../i18n';
 
 /** Device-only (DEVICE_KEYS). */
 export const DRAFT_ACK_KEY = 'pg:profile-draft-ack';
@@ -8,11 +8,13 @@ export const DRAFT_ACK_KEY = 'pg:profile-draft-ack';
 export const hasDraftConsent = () => localStorage.getItem(DRAFT_ACK_KEY) === '1';
 export const giveDraftConsent = () => localStorage.setItem(DRAFT_ACK_KEY, '1');
 
-export class DraftError extends Error {
+export class DraftError extends TextError {
   constructor(code: string, reason?: string) {
-    const messages: Record<string, string> = t().helper.errors;
-    const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
-    super((messages[code] ?? messages.unavailable) + detail);
+    super(() => {
+      const messages: Record<string, string> = t().helper.errors;
+      const detail = reason && /^[a-z0-9-]{1,30}$/.test(reason) ? t().common.code(reason) : '';
+      return (messages[code] ?? messages.unavailable) + detail;
+    });
   }
 }
 

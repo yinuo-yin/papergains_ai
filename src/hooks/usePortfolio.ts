@@ -22,16 +22,17 @@ import { loadActivity, saveActivity, clearActivity } from '../storage/activitySt
 import { clearWatchItems } from '../storage/watchlistStorage';
 import { clearWatchData } from '../storage/watchDataStorage';
 import { clearCompanyCaches } from '../storage/companyStorage';
-import { clearIdeas } from '../storage/ideasStorage';
+import { clearIdeas, renameIdeas } from '../storage/ideasStorage';
+import { ideaScope } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
-import { t } from '../i18n';
+import { t, useMessage, type Text } from '../i18n';
 
 const newId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
 /** `renamed` is set when the undo reversed a rename, so other per-account data can follow. */
-export type UndoResult = { ok: true; renamed?: { from: string; to: string } } | { ok: false; message: string };
-export type RenameResult = { ok: true } | { ok: false; message: string };
+export type UndoResult = { ok: true; renamed?: { from: string; to: string } } | { ok: false; message: Text };
+export type RenameResult = { ok: true } | { ok: false; message: Text };
 
 interface LastChange {
   /** The log lines this change added. */
@@ -92,7 +93,7 @@ export function usePortfolio(): UsePortfolioReturn {
   const [pickedAccount, setSelectedAccountRaw] = useState<AccountFilter>('all');
   const [dryPowder]               = useState<Record<string, number> | null>(() => loadDryPowder());
   const [quotesLoading, setQuotesLoading] = useState(false);
-  const [quotesError, setQuotesError]     = useState<string | null>(null);
+  const [quotesError, setQuotesError]     = useMessage();
   const [finnhubKey, setFinnhubKeyState]  = useState<string | null>(() => loadFinnhubKey());
   const hasMarketData = useHasMarketData(finnhubKey);
 
@@ -178,16 +179,16 @@ export function usePortfolio(): UsePortfolioReturn {
       }
 
       if (failed.length > 0) {
-        setQuotesError(t().errors.quotesFailedFor(failed.join(', ')));
+        setQuotesError(() => t().errors.quotesFailedFor(failed.join(', ')));
       }
     } catch (err) {
       // No site key and no own key: the header now offers the key prompt instead of an error.
-      if (!(err instanceof NoKeyError)) setQuotesError(t().errors.quotesFailed);
+      if (!(err instanceof NoKeyError)) setQuotesError(() => t().errors.quotesFailed);
     } finally {
       quotesInFlight.current = false;
       setQuotesLoading(false);
     }
-  }, [commit, finnhubKey, hasMarketData, holdings]);
+  }, [commit, finnhubKey, hasMarketData, holdings, setQuotesError]);
 
   // Load missing or stale quotes without a Refresh click (app open, demo, import). Each ticker is
   // tried once per session so a failing ticker cannot cause a retry loop.
@@ -294,21 +295,22 @@ export function usePortfolio(): UsePortfolioReturn {
 
   const renameAccount = useCallback((from: string, to: string): RenameResult => {
     const name = to.trim();
-    const message = checkAccountName(name, from, [...new Set(holdingsRef.current.map(h => h.account))]);
-    if (message) return { ok: false, message };
+    const taken = [...new Set(holdingsRef.current.map(h => h.account))];
+    if (checkAccountName(name, from, taken)) return { ok: false, message: () => checkAccountName(name, from, taken)! };
     if (name === from) return { ok: true };
     const rows = holdingsRef.current.filter(h => h.account === from);
-    if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: t().errors.demoRename };
+    if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: () => t().errors.demoRename };
     const aliasesBefore = loadAccountAliases();
     saveAccountAliases(addAlias(aliasesBefore, from, name));
+    renameIdeas(ideaScope(from), ideaScope(name));
     recordChange(describeRename(from, name), prev => prev.map(h => (h.account === from ? { ...h, account: name } : h)), { from, to: name, aliasesBefore });
     setSelectedAccountRaw(prev => (prev === from ? name : prev));
     return { ok: true };
   }, [recordChange]);
 
   const undoLastChange = useCallback((): UndoResult => {
-    if (!lastChange) return { ok: false, message: t().errors.nothingToUndo };
-    if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: t().errors.undoBlocked };
+    if (!lastChange) return { ok: false, message: () => t().errors.nothingToUndo };
+    if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: () => t().errors.undoBlocked };
     commit(prev => undoChange(prev, lastChange.snapshot));
     const log = removeActivity(loadActivity(), lastChange.entries);
     saveActivity(log);
@@ -317,6 +319,7 @@ export function usePortfolio(): UsePortfolioReturn {
     const { rename } = lastChange;
     if (!rename) return { ok: true };
     saveAccountAliases(rename.aliasesBefore);
+    renameIdeas(ideaScope(rename.to), ideaScope(rename.from));
     setSelectedAccountRaw(prev => (prev === rename.to ? rename.from : prev));
     return { ok: true, renamed: { from: rename.to, to: rename.from } };
   }, [commit, lastChange]);

@@ -99,7 +99,7 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
           )}
           {error && (
             <p style={{ ...SMALL, color: 'var(--text)' }}>
-              {error} {failed && <button className="link-btn" onClick={() => submit(failed)}>{t().common.retry}</button>}
+              {error()} {failed && <button className="link-btn" onClick={() => submit(failed)}>{t().common.retry}</button>}
             </p>
           )}
         </div>
