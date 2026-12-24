@@ -28,8 +28,8 @@ export function Section({ id, meta, actions, children }: Props) {
             style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: '40px', padding: 0, border: 0, background: 'none', textAlign: 'left', cursor: 'pointer' }}
           >
             <Icon name="down" style={{ color: 'var(--text-dim)', transform: open ? undefined : 'rotate(-90deg)' }} />
-            <span style={{ fontSize: '16px', fontWeight: 700 }}>{t().sections[id]}</span>
-            {meta && <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{meta}</span>}
+            <span style={{ flexShrink: 0, fontSize: '16px', fontWeight: 700 }}>{t().sections[id]}</span>
+            {meta && <span style={{ minWidth: 0, overflowWrap: 'anywhere', fontSize: '13px', color: 'var(--text-dim)' }}>{meta}</span>}
           </button>
         </h2>
         {actions && <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>{actions}</div>}

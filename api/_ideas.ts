@@ -70,10 +70,14 @@ const NUMBERED_NAMES = /\b(?:S&P (?:[456]00|100)|Russell [123]000|Nasdaq[- ]100|
 
 const NUMBERED_NAMES_ZH = /(?:标普|纳斯达克|纳指|罗素) ?(?:[456]00|100|[123]000)(?![\d]|[.,]\d)/g;
 
+// Figures written out in Chinese, such as 三成 or 千亿美元. "一成不变" and "两成为" are not figures.
+const FIGURES_ZH = /百分之|[百千万]亿|[一二两三四五六七八九十百千万亿几数] ?美元|[二两三四五六七八九]成(?![为长立果熟本员功就])/;
+
 /** The model may not state money, percentages or other figures: it cannot know current ones. */
 const usable = (text: unknown): text is string =>
   typeof text === 'string' && text.trim() !== ''
-  && !/[$€£¥%\d]|\bpercent|百分之/i.test(text.normalize('NFKC').replace(NUMBERED_NAMES, '').replace(NUMBERED_NAMES_ZH, ''));
+  && !/[$€£¥%\d]|\bpercent/i.test(text.normalize('NFKC').replace(NUMBERED_NAMES, '').replace(NUMBERED_NAMES_ZH, ''))
+  && !FIGURES_ZH.test(text);
 
 /** Drops unlisted or repeated tickers and any idea with a figure in its text. */
 export function checkIdeas(raw: unknown, candidates: Listed[]): Idea[] {

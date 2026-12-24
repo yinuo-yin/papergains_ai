@@ -450,6 +450,7 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
                     placeholder={t().common.accountName}
                     style={{
                       flex: 1,
+                      minWidth: 0,
                       background: 'transparent',
                       border: 'none',
                       borderBottom: `1px solid ${isSelected ? 'var(--border)' : 'transparent'}`,

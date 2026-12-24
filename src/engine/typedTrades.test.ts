@@ -95,7 +95,7 @@ describe('parseTrades in Chinese', () => {
   });
 
   it('leaves anything else unread', () => {
-    const lines = ['买点苹果', '买入 AAPL', '买入 10 股 苹果', '买入 0 股 AAPL', '昨天买入 10 股 AAPL'];
+    const lines = ['买入 1千 股 AAPL', '买入 2 万股 AAPL', '买入 1000美元 AAPL', '买入 10 股 AAPL 总价 1900', '想买 10 股 AAPL', '不卖 10 股 AAPL', '买点苹果', '买入 AAPL', '买入 10 股 苹果', '买入 0 股 AAPL', '昨天买入 10 股 AAPL'];
     expect(parse(lines.join('\n'))).toEqual({ rows: [], unread: lines });
   });
 });

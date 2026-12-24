@@ -94,7 +94,7 @@ describe('/api/profile-draft language and privacy', () => {
   });
 
   it('stops amounts typed the Chinese way, and lets everyday words through', () => {
-    for (const text of ['￥100', '¥100', '＄100', '１２３４５６７', '我有5万', '大约 3 亿', '3000元', '两千美元', '十万', '五千万', '2000块']) {
+    for (const text of ['￥100', '¥100', '＄100', '１２３４５６７', '我有5万', '大约 3 亿', '3000元', '两千美元', '十万', '五千万', '2000块', '亏了五千块', '存了几百刀']) {
       expect(looksSensitive(text), text).toBe(true);
     }
     for (const text of ['千万不要亏钱', '万一下跌我会担心', '十年后买房', '放在一块投资', '跌 20% 也可以']) {

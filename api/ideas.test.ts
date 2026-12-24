@@ -214,6 +214,7 @@ describe('/api/ideas in Chinese', () => {
     const kept = (why: string) => checkIdeas([pick(candidates[0].ticker, why, '需求可能下降。')], candidates).length;
     expect(kept('跟踪标普 500 指数。')).toBe(1);
     expect(kept('跟踪纳斯达克100指数。')).toBe(1);
-    for (const why of ['市盈率约２５倍。', '占比百分之二十。', '股价 ￥100。', '增长了 30％。']) expect(kept(why), why).toBe(0);
+    for (const why of ['市盈率约２５倍。', '占比百分之二十。', '股价 ￥100。', '增长了 30％。', '营收约三成来自海外。', '年营收超过千亿美元。', '市值达数万亿。', '股价约五十美元。']) expect(kept(why), why).toBe(0);
+    for (const why of ['业务模式一成不变。', '已完成转型，可能成为收入来源。', '以美元结算，受汇率影响。']) expect(kept(why), why).toBe(1);
   });
 });
