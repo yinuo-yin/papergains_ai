@@ -1,5 +1,7 @@
 // What /api/ideas accepts, which names it offers the model, and what it lets back out.
 import { FUND_SECTOR, IDEA_LIST, SECTORS, type Listed } from './_ideaList.js';
+import type { Metrics } from './_metrics.js';
+import { scoreSector, type Scorecard } from './_score.js';
 
 export const MAX_CANDIDATES = 20;
 export const MAX_IDEAS = 5;
@@ -8,7 +10,12 @@ export const MAX_PROFILE = 8000;
 const MAX_TEXT = 300;
 const PER_THIN_SECTOR = 4;
 const THIN_SECTORS = 4;
+/** Only two are scored, to stay within Finnhub's limit. */
+const SCORED_THIN_SECTORS = 2;
+const TOP_IN_SECTOR = 8;
 const BEST_FIT_FUNDS = 3;
+/** The words for the four steps, as the model sees them. */
+const STEP_WORDS = ['weak', 'fair', 'good', 'strong'];
 
 export interface IdeaRequest {
   cashPct: number;
@@ -19,7 +26,15 @@ export interface IdeaRequest {
   profile?: string;
 }
 
-export interface Idea extends Listed { kind: 'company' | 'fund'; why: string; risk: string }
+export type Candidate = Listed & { scorecard?: Scorecard };
+
+export interface Idea extends Candidate {
+  kind: 'company' | 'fund';
+  why: string;
+  risk: string;
+  /** What could go wrong, from the second call. Shown in place of `risk`. */
+  concern?: string;
+}
 
 const WEIGHTED = new Set([...SECTORS, FUND_SECTOR, 'Unknown', 'Cash']);
 const TICKER = /^[A-Z0-9][A-Z0-9.-]{0,11}$/;
@@ -53,16 +68,66 @@ function heldSet(tickers: string[]): Set<string> {
 
 const rotate = <T>(list: T[], by: number): T[] => list.map((_, i) => list[(i + by) % list.length]);
 
-/** At most MAX_CANDIDATES names not already held. `day` moves the starting point so ideas vary. */
+const take = (name: string, count: number, held: Set<string>, day: number) =>
+  rotate(IDEA_LIST.filter(c => c.sector === name && !held.has(c.ticker)), day * count).slice(0, count);
+
+function thinnestSectors(sectors: IdeaRequest['sectors'], day: number, count: number): string[] {
+  const weight = (name: string) => sectors.find(s => s.sector === name)?.pct ?? 0;
+  return rotate(SECTORS, day).sort((a, b) => weight(a) - weight(b)).slice(0, count);
+}
+
+/** At most MAX_CANDIDATES names not already held, without figures. `day` moves the starting point so ideas vary. */
 export function pickCandidates({ sector, sectors, holdings }: IdeaRequest, day: number): Listed[] {
   const held = heldSet(holdings.map(h => h.ticker));
-  const take = (name: string, count: number) =>
-    rotate(IDEA_LIST.filter(c => c.sector === name && !held.has(c.ticker)), day * count).slice(0, count);
-  if (sector === 'funds') return take(FUND_SECTOR, MAX_CANDIDATES);
-  if (sector !== 'best') return take(sector, MAX_CANDIDATES);
-  const weight = (name: string) => sectors.find(s => s.sector === name)?.pct ?? 0;
-  const thinnest = rotate(SECTORS, day).sort((a, b) => weight(a) - weight(b)).slice(0, THIN_SECTORS);
-  return [...thinnest.flatMap(name => take(name, PER_THIN_SECTOR)), ...take(FUND_SECTOR, BEST_FIT_FUNDS)];
+  if (sector === 'funds') return take(FUND_SECTOR, MAX_CANDIDATES, held, day);
+  if (sector !== 'best') return take(sector, MAX_CANDIDATES, held, day);
+  return [
+    ...thinnestSectors(sectors, day, THIN_SECTORS).flatMap(name => take(name, PER_THIN_SECTOR, held, day)),
+    ...take(FUND_SECTOR, BEST_FIT_FUNDS, held, day),
+  ];
+}
+
+const scoredSectors = ({ sector, sectors }: IdeaRequest, day: number) =>
+  sector === 'funds' ? [] : sector === 'best' ? thinnestSectors(sectors, day, SCORED_THIN_SECTORS) : [sector];
+
+/** The companies whose figures are needed: every peer in the scored sectors, held or not. */
+export function peerTickers(request: IdeaRequest, day: number): string[] {
+  const names = scoredSectors(request, day);
+  return IDEA_LIST.filter(c => names.includes(c.sector)).map(c => c.ticker);
+}
+
+/** The best scored names not held. With no sector scored, the same candidates as without figures. */
+export function shortlist(request: IdeaRequest, day: number, metrics: Map<string, Metrics>): Candidate[] {
+  const held = heldSet(request.holdings.map(h => h.ticker));
+  const best = request.sector === 'best';
+  const count = best ? PER_THIN_SECTOR : TOP_IN_SECTOR;
+  const sectors = scoredSectors(request, day).map(name => {
+    const peers = IDEA_LIST.filter(c => c.sector === name);
+    const cards = scoreSector(name, new Map(peers.flatMap(c => (metrics.has(c.ticker) ? [[c.ticker, metrics.get(c.ticker)!]] : []))));
+    const top: Candidate[] = rotate(peers, day)
+      .flatMap(c => (cards.has(c.ticker) && !held.has(c.ticker) ? [{ ...c, scorecard: cards.get(c.ticker)! }] : []))
+      .sort((a, b) => b.scorecard.score - a.scorecard.score)
+      .slice(0, count);
+    return { name, top };
+  });
+  if (sectors.every(s => s.top.length === 0)) return pickCandidates(request, day);
+  return [
+    ...sectors.flatMap(s => (s.top.length ? s.top : take(s.name, count, held, day))),
+    ...(best ? take(FUND_SECTOR, BEST_FIT_FUNDS, held, day) : []),
+  ];
+}
+
+/** A candidate as the model sees it: public facts only, nothing about the member. */
+export function publicFacts({ ticker, name, sector, scorecard }: Candidate) {
+  if (!scorecard) return { ticker, name, sector };
+  const { grades, figures, loss, negativeEquity } = scorecard;
+  return {
+    ticker, name, sector,
+    grades: Object.fromEntries(Object.entries(grades).map(([g, step]) => [g, step ? STEP_WORDS[step - 1] : 'not graded'])),
+    figures,
+    ...(loss && { loss }),
+    ...(negativeEquity && { negativeEquity }),
+  };
 }
 
 /** Names with digits in them; they are not figures. */
@@ -80,7 +145,7 @@ const usable = (text: unknown): text is string =>
   && !FIGURES_ZH.test(text);
 
 /** Drops unlisted or repeated tickers and any idea with a figure in its text. */
-export function checkIdeas(raw: unknown, candidates: Listed[]): Idea[] {
+export function checkIdeas(raw: unknown, candidates: Candidate[]): Idea[] {
   const left = new Map(candidates.map(c => [c.ticker, c]));
   const ideas: Idea[] = [];
   for (const pick of Array.isArray(raw) ? raw : []) {
@@ -91,4 +156,13 @@ export function checkIdeas(raw: unknown, candidates: Listed[]): Idea[] {
     ideas.push({ ...listed, kind: listed.sector === FUND_SECTOR ? 'fund' : 'company', why: why.slice(0, MAX_TEXT), risk: risk.slice(0, MAX_TEXT) });
   }
   return ideas;
+}
+
+/** Adds the second call's text to each idea, unless it is missing or has a figure. */
+export function addConcerns(ideas: Idea[], raw: unknown): Idea[] {
+  const all: { ticker?: unknown; concern?: unknown }[] = Array.isArray(raw) ? raw : [];
+  return ideas.map(idea => {
+    const concern = all.find(c => c?.ticker === idea.ticker)?.concern;
+    return usable(concern) ? { ...idea, concern: concern.slice(0, MAX_TEXT) } : idea;
+  });
 }

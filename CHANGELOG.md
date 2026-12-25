@@ -15,6 +15,15 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- Ideas grade each company against the sector peers on our list: growth, profitability, debt (not for Financials) and value, with the figures behind each grade. The AI picks from the top scorers. Needs the site's Finnhub key; without it, or if too few figures arrive, ideas come back without a scorecard.
+- "What could go wrong" with each pick, from a second AI request that is sent only the picks and their public figures and grades. If it fails, the card shows "Main risk" as before.
+
+### Changed
+- "Best fit for me" shortlists from the two thinnest sectors (was four) when their figures are available.
+- On a scored card the scorecard replaces the company snapshot. Fund cards say "Broad fund: no company scorecard".
+- The Ideas notice and disclaimer describe the public figures, grades and second request.
+
 ## [5.0.1] - 2026-12-24
 
 ### Fixed

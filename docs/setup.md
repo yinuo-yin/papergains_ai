@@ -9,7 +9,8 @@ This is for the site owner (or anyone self-hosting). Members of an existing site
   encrypted there before it leaves the device (`src/crypto/`, `src/vault/`).
 - **Vercel functions** (`api/`): `api/finnhub.ts` (quotes, profiles, earnings), `api/history.ts`
   (price history) and `api/_auth.ts` (checks the caller's Firebase ID token and membership).
-  The Finnhub key stays on the server.
+  `api/ideas.ts` also looks up public company figures (at most 45 a request, 5 at a time,
+  cached for a day per server instance) for its scorecard. The Finnhub key stays on the server.
 - **Firebase Auth** (Google sign-in, identity only) and **Firestore**, with three collections:
   - `vaults/{uid}`: one encrypted envelope per member (ciphertext only).
   - `members/{uid}`: who may use the app, created by redeeming an invite.
@@ -34,7 +35,7 @@ by design. See [.env.example](../.env.example).
 | `VITE_OWNER_UID` | optional | Production + Preview, browser | Your Firebase uid; a shortcut so the app knows you are the owner. Without it the app tries an owner-only read. If it is wrong, the Invites section will not show |
 | `FIREBASE_PROJECT_ID` | for members-only market data | Production + Preview, **server-only** | Same value as `VITE_FIREBASE_PROJECT_ID`. Unset means `/api/*` stays open to anyone |
 | `FIREBASE_OWNER_UID` | optional | Production + Preview, **server-only** | Saves a Firestore call for the owner, who has no `members` doc |
-| `FINNHUB_API_KEY` | for keyless data | Production + Preview, **server-only** | Free key from [finnhub.io](https://finnhub.io/dashboard). No `VITE_` prefix, never mark public. Unset: each user pastes their own key |
+| `FINNHUB_API_KEY` | for keyless data | Production + Preview, **server-only** | Free key from [finnhub.io](https://finnhub.io/dashboard). No `VITE_` prefix, never mark public. Unset: each user pastes their own key, and Ideas have no scorecard. Its 60 calls a minute are shared by quotes, earnings and Ideas |
 | `ANTHROPIC_API_KEY` | for the investment buddy | Production + Preview, **server-only** | Key from the [Claude Console](https://platform.claude.com/settings/keys). No `VITE_` prefix, never mark public. Unset: the buddy says it is unavailable. Needs `FIREBASE_PROJECT_ID` too: with that unset the buddy stays closed to everyone |
 | `ANTHROPIC_MODEL` | optional | Production + Preview, **server-only** | Defaults to `claude-haiku-5-5` |
 | `GEMINI_API_KEY` | optional, owner testing | Production + Preview, **server-only** | Free key from [Google AI Studio](https://aistudio.google.com/apikey) in a project with no billing. Lets the owner switch the buddy to free Gemini to test without spending credit; the server refuses it for everyone else. Optional `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS` |
