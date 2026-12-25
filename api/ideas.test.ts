@@ -253,7 +253,7 @@ describe('scoreSector', () => {
 
   it('ranks a loss and negative equity weakest, never best', () => {
     const cards = scoreSector('Technology', five({ pe: null, eps: -1, ps: 0.1 }, { debtToEquity: -3, roe: 90 }, {}, {}, {}));
-    expect(cards.get('A')).toMatchObject({ loss: true, grades: { value: 3 } }); // P/E rank 0, P/S rank 1
+    expect(cards.get('A')).toMatchObject({ loss: true, grades: { value: 2 } }); // P/E rank 0, P/S rank 1, capped
     expect(cards.get('A')!.figures).not.toHaveProperty('pe');
     expect(cards.get('B')!.negativeEquity).toBe(true);
     expect(cards.get('B')!.figures).not.toHaveProperty('roe');
@@ -261,6 +261,13 @@ describe('scoreSector', () => {
     expect(cards.get('B')!.grades).toMatchObject({ debt: 2, profitability: 2 });
     const worst = scoreSector('Technology', five({ pe: null, eps: -1, ps: null }));
     expect(worst.get('A')!.grades.value).toBe(1);
+  });
+
+  it('grades a loss on value and negative equity on debt no better than Fair, however good the other figure', () => {
+    const cards = scoreSector('Technology', five({ pe: null, eps: -1, ps: 0.1 }, { bookValue: -1, interestCover: 99 }));
+    expect(cards.get('A')!.grades.value).toBe(2);
+    expect(cards.get('B')!.grades.debt).toBe(2);
+    expect(cards.get('C')!.grades).toMatchObject({ debt: 3, value: 3 });
   });
 
   it('does not grade debt for Financials, which need two grades', () => {
@@ -300,6 +307,21 @@ describe('shortlist', () => {
     const list = shortlist(thin, 0, new Map([...sectorFigures(first), ...sectorFigures(second)]));
     expect(list.map(c => c.ticker).slice(0, 8)).toEqual([first, second].flatMap(s => [...sectorFigures(s).keys()].slice(-4).reverse()));
     expect(list.slice(8).map(c => c.sector)).toEqual(Array(3).fill('Funds (not broken down)'));
+  });
+
+  it('uses unscored names for a thin sector whose figures did not arrive', () => {
+    const [first, second] = SECTORS;
+    const list = shortlist(thin, 0, sectorFigures(first));
+    expect(list.filter(c => c.sector === first).every(c => c.scorecard)).toBe(true);
+    const others = list.filter(c => c.sector === second);
+    expect(others).toHaveLength(4);
+    expect(others.some(c => c.scorecard)).toBe(false);
+  });
+
+  it('is the same as without figures when every scored name is held', () => {
+    const metrics = new Map([...sectorFigures('Healthcare')].slice(0, 5));
+    const held: IdeaRequest = { ...request, holdings: [...metrics.keys()].map(ticker => ({ ticker, pct: 1 })) };
+    expect(shortlist(held, 0, metrics)).toEqual(pickCandidates(held, 0));
   });
 
   it('is the same as without figures when nothing can be scored, and scores nothing for funds', () => {
@@ -392,6 +414,12 @@ describe('/api/ideas with figures', () => {
     expect(rest).toEqual({});
     expect(picks.map((p: object) => Object.keys(p).sort())).toEqual([['figures', 'grades', 'name', 'sector', 'ticker']]);
     for (const secret of ['Calm and patient', 'AAPL', 'member-1', 'cashPct']) expect(JSON.stringify(second)).not.toContain(secret);
+  });
+
+  it('asks both AI calls to answer in the chosen language', async () => {
+    serve();
+    await run(handlerForDay(), { ...request, language: 'zh' });
+    expect(aiCalls().map(c => c.system.endsWith('Answer in Simplified Chinese.'))).toEqual([true, true]);
   });
 
   it.each([

@@ -25,6 +25,8 @@ export interface Scorecard {
 const WEIGHTS: Record<GradeName, number> = { profitability: 0.35, debt: 0.25, growth: 0.25, value: 0.15 };
 const LOWER_IS_BETTER = new Set<FigureName>(['debtToEquity', 'pe', 'ps']);
 const MIN_PEERS = 5;
+/** Just under the middle, so the grade is Fair at best. */
+const BELOW_MIDDLE = 0.49;
 const GRADE_NAMES = Object.keys(GRADE_FIGURES) as GradeName[];
 
 const isLoss = (m: Metrics) => (m.eps ?? m.netMargin ?? 0) < 0 || (m.pe !== null && m.pe <= 0);
@@ -60,7 +62,10 @@ export function scoreSector(sector: string, metrics: Map<string, Metrics>): Map<
         const all = values.get(name)!;
         return value === null || all.length < MIN_PEERS ? [] : [rank(value, all)];
       });
-      return found.length ? [{ grade, rank: average(found) }] : [];
+      if (!found.length) return [];
+      // The other figure in the grade must not make a loss or negative equity read as better than most peers.
+      const capped = (grade === 'value' && isLoss(m)) || (grade === 'debt' && hasNegativeEquity(m));
+      return [{ grade, rank: Math.min(average(found), capped ? BELOW_MIDDLE : 1) }];
     });
     if (ranks.length < (financials ? 2 : 3)) continue;
     const grades: Scorecard['grades'] = { growth: null, profitability: null, debt: null, value: null };
