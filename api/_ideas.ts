@@ -7,7 +7,18 @@ export const MAX_CANDIDATES = 20;
 export const MAX_IDEAS = 5;
 export const MAX_HOLDINGS = 300;
 export const MAX_PROFILE = 8000;
-const MAX_TEXT = 300;
+const MAX_TEXT = 600;
+
+/** Ends long text at its last full sentence (or word) within MAX_TEXT, so a card never stops mid-word. */
+export function clip(text: string): string {
+  const t = text.trim();
+  if (t.length <= MAX_TEXT) return t;
+  const cut = t.slice(0, MAX_TEXT);
+  const end = Math.max(...['. ', '! ', '? ', '。', '！', '？'].map(m => cut.lastIndexOf(m)));
+  if (end > MAX_TEXT / 3) return cut.slice(0, end + 1).trim();
+  const space = cut.lastIndexOf(' ');
+  return `${(space > MAX_TEXT / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
 const PER_THIN_SECTOR = 4;
 const THIN_SECTORS = 4;
 /** Only two are scored, to stay within Finnhub's limit. */
@@ -153,7 +164,7 @@ export function checkIdeas(raw: unknown, candidates: Candidate[]): Idea[] {
     const listed = left.get(ticker ?? '');
     if (!listed || !usable(why) || !usable(risk) || ideas.length === MAX_IDEAS) continue;
     left.delete(listed.ticker);
-    ideas.push({ ...listed, kind: listed.sector === FUND_SECTOR ? 'fund' : 'company', why: why.slice(0, MAX_TEXT), risk: risk.slice(0, MAX_TEXT) });
+    ideas.push({ ...listed, kind: listed.sector === FUND_SECTOR ? 'fund' : 'company', why: clip(why), risk: clip(risk) });
   }
   return ideas;
 }
@@ -163,6 +174,6 @@ export function addConcerns(ideas: Idea[], raw: unknown): Idea[] {
   const all: { ticker?: unknown; concern?: unknown }[] = Array.isArray(raw) ? raw : [];
   return ideas.map(idea => {
     const concern = all.find(c => c?.ticker === idea.ticker)?.concern;
-    return usable(concern) ? { ...idea, concern: concern.slice(0, MAX_TEXT) } : idea;
+    return usable(concern) ? { ...idea, concern: clip(concern) } : idea;
   });
 }

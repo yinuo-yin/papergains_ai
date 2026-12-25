@@ -23,6 +23,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - "Best fit for me" shortlists from the two thinnest sectors (was four) when their figures are available.
 - On a scored card the scorecard replaces the company snapshot. Fund cards say "Broad fund: no company scorecard".
 - The Ideas notice and disclaimer describe the public figures, grades and second request.
+- Idea text no longer stops mid-word: long text ends at its last full sentence, and the AI is asked to keep it short.
+- Ideas written in another language say so, with a pointer to New ideas to get them in the current language.
 
 ## [5.0.1] - 2026-12-24
 

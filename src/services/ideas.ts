@@ -17,12 +17,12 @@ type Result = ({ ideas: Idea[] } | { error: IdeaError }) & { asks?: (before: num
 /** Replies that used one of the day's sets. */
 const COUNTED = new Set([200, 422, 503]);
 
-async function request(body: IdeaRequest): Promise<Result> {
+async function request(body: IdeaRequest, language: string): Promise<Result> {
   try {
     const res = await fetch('/api/ideas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-      body: JSON.stringify({ ...body, language: getLanguage() }),
+      body: JSON.stringify({ ...body, language }),
     });
     const reply = await res.json().catch(() => ({})) as { ideas?: Idea[]; error?: string; retryAfter?: number; reason?: string };
     const asks = COUNTED.has(res.status) ? (before: number[]) => [...before.slice(-9), Date.now()] : undefined;
@@ -47,14 +47,15 @@ export const pendingIdeas = () => pending;
 export function fetchIdeas(body: IdeaRequest, scope: string, day: string, key: string): Promise<void> {
   if (pending || !hasIdeasConsent()) return pending?.done ?? Promise.resolve();
   saveIdeas(scope, { ...loadIdeas(scope), tried: { day, key } });
-  const done = request(body).then(result => {
+  const lang = getLanguage();
+  const done = request(body, lang).then(result => {
     pending = null;
     const saved = loadIdeas(scope);
     // Data cleared while waiting: keep nothing.
     if (saved.tried?.key !== key) return;
     if (result.asks) saveIdeaAsks(result.asks(loadIdeaAsks()));
     saveIdeas(scope, 'ideas' in result
-      ? { ...saved, set: { at: Date.now(), sector: body.sector, ideas: result.ideas } }
+      ? { ...saved, set: { at: Date.now(), sector: body.sector, ideas: result.ideas, lang } }
       : { ...saved, tried: { day, key, error: result.error } });
   });
   pending = { scope, done };

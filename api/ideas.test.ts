@@ -483,3 +483,17 @@ describe('addConcerns', () => {
     expect(addConcerns(ideas, 'nonsense')).toEqual(ideas);
   });
 });
+
+describe('clip', () => {
+  it('keeps short text and ends long text at a full sentence or word', async () => {
+    const { clip } = await import('./_ideas.js');
+    expect(clip(' Short. ')).toBe('Short.');
+    const sentence = 'A steady business with loyal customers. '.repeat(20);
+    const out = clip(sentence);
+    expect(out.length).toBeLessThanOrEqual(600);
+    expect(out.endsWith('customers.')).toBe(true);
+    const words = 'word '.repeat(200);
+    expect(clip(words).endsWith('word…')).toBe(true);
+    expect(clip('很稳定的公司。'.repeat(100)).endsWith('。')).toBe(true);
+  });
+});
