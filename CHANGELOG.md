@@ -15,6 +15,19 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-25
+
+### Added
+- Ideas grade each company against the sector peers on our list: growth, profitability, debt (not for Financials) and value, with the figures behind each grade. The AI picks from the top scorers. Needs the site's Finnhub key; without it, or if too few figures arrive, ideas come back without a scorecard.
+- "What could go wrong" with each pick, from a second AI request that is sent only the picks and their public figures and grades. If it fails, the card shows "Main risk" as before.
+
+### Changed
+- "Best fit for me" shortlists from the two thinnest sectors (was four) when their figures are available.
+- On a scored card the scorecard replaces the company snapshot. Fund cards say "Broad fund: no company scorecard".
+- The Ideas notice and disclaimer describe the public figures, grades and second request.
+- Idea text no longer stops mid-word: long text ends at its last full sentence, and the AI is asked to keep it short.
+- Ideas are written in English and Simplified Chinese at once, so switching language shows the same ideas straight away, without asking again.
+
 ## [5.0.1] - 2026-12-24
 
 ### Fixed
@@ -310,6 +323,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.1.0]: docs/iterations/v5.1.0.md
 [5.0.1]: docs/iterations/v5.0.1.md
 [5.0.0]: docs/iterations/v5.0.0.md
 [4.5.0]: docs/iterations/v4.5.0.md

@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, check fo
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 5.0.1** (2026-12-24) · [What's new](CHANGELOG.md#501---2026-12-24)
+**Current version: 5.1.0** (2026-12-25) · [What's new](CHANGELOG.md#510---2026-12-25)
 
 ---
 
@@ -38,7 +38,10 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 
 **Analytics → Ideas** shows the cash in each account and which sectors are thin (under 5%) or crowded (40% or more), worked out in your browser. Signed-in, invited members also get 3 to 5 companies or broad funds to research, picked by Anthropic's Claude from a fixed list, through `/api/ideas`. They are ideas, not financial advice.
 
-- **What is sent:** cash and sector percentages, held tickers with their percentages, the candidate list and the sector you ask for. Profile text only if you tick the box. Never dollar amounts, share counts or account names. Nothing is sent until you accept the notice.
+- **Scorecard:** with `FINNHUB_API_KEY` set, the server grades companies on growth, profitability, debt (not for Financials) and value against the sector peers on the list, and Claude picks from the top scorers (for "Best fit", in your two thinnest sectors). The grades are worked out in code, not by the AI. Funds have no scorecard.
+- **What could go wrong:** a second request to Claude argues against each pick. It is sent only the picks, their public figures and grades, and the language.
+
+- **What is sent:** cash and sector percentages, held tickers with their percentages, the candidate list with its public figures and grades, and the sector you ask for. Profile text only if you tick the box. Never dollar amounts, share counts or account names. Nothing is sent until you accept the notice.
 - Ideas follow the account selected in the side menu, or all accounts; a switch on the Ideas view changes between them.
 - For all accounts, a new set is asked for when you first open Ideas each day or after your holdings change. For one account, only when you press the button. Up to 5 a day per member. The last set for each stays in your browser only.
 
