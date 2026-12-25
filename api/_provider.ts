@@ -140,14 +140,18 @@ const CONCERN_MAX_TOKENS = 2000;
 /** Short, so figures, both calls and the reply fit in the route's 60s. */
 const CONCERN_TIMEOUT_MS = 15_000;
 
-interface PerTicker { list: string; fields: string[]; tickers: string[]; rules: string; data: object; maxTokens: number; timeout?: number }
+interface PerTicker { list: string; fields: string[]; tickers: string[]; rules: string; data: object; maxTokens: number; timeout?: number; bilingual?: boolean }
+
+/** Ideas are written once in both languages, so switching language shows the same ideas without asking again. */
+const BOTH_LANGUAGES = 'Write each English field, and the same text in Simplified Chinese in the matching field ending in _zh.';
+const withChinese = (fields: string[]) => fields.flatMap(f => [f, `${f}_zh`]);
 
 /** A structured reply with a list of text `fields` for each ticker, unchecked. */
-async function askPerTicker(apiKey: string, { list, fields, tickers, rules, data, maxTokens, timeout }: PerTicker, model: string, language: Language): Promise<unknown> {
+async function askPerTicker(apiKey: string, { list, fields, tickers, rules, data, maxTokens, timeout, bilingual }: PerTicker, model: string, language: Language = 'en'): Promise<unknown> {
   const reply = await askForJson(apiKey, {
     model,
     max_tokens: maxTokens,
-    system: [rules, answerIn(language)].filter(Boolean).join('\n'),
+    system: bilingual ? `${rules}\n${BOTH_LANGUAGES}` : [rules, answerIn(language)].filter(Boolean).join('\n'),
     output_config: { effort: 'low', format: { type: 'json_schema', schema: {
       type: 'object', additionalProperties: false, required: [list],
       properties: { [list]: { type: 'array', items: {
@@ -160,16 +164,16 @@ async function askPerTicker(apiKey: string, { list, fields, tickers, rules, data
   return (reply as Record<string, unknown> | null)?.[list];
 }
 
-/** The model's picks, unchecked. `data` is everything it sees about the member. */
-export const suggestIdeas = (apiKey: string, data: object, tickers: string[], model = DEFAULT_MODEL, language: Language = 'en') =>
-  askPerTicker(apiKey, { list: 'ideas', fields: ['why', 'risk'], tickers, rules: IDEA_RULES, data, maxTokens: IDEA_MAX_TOKENS }, model, language);
+/** The model's picks in English and Chinese, unchecked. `data` is everything it sees about the member. */
+export const suggestIdeas = (apiKey: string, data: object, tickers: string[], model = DEFAULT_MODEL) =>
+  askPerTicker(apiKey, { list: 'ideas', fields: withChinese(['why', 'risk']), tickers, rules: IDEA_RULES, data, maxTokens: IDEA_MAX_TOKENS, bilingual: true }, model);
 
-/** What could go wrong with each pick, unchecked. `picks` holds public facts only. */
-export const argueAgainst = (apiKey: string, picks: { ticker: string }[], model = DEFAULT_MODEL, language: Language = 'en') =>
+/** What could go wrong with each pick, in English and Chinese, unchecked. `picks` holds public facts only. */
+export const argueAgainst = (apiKey: string, picks: { ticker: string }[], model = DEFAULT_MODEL) =>
   askPerTicker(apiKey, {
-    list: 'concerns', fields: ['concern'], tickers: picks.map(p => p.ticker), rules: CONCERN_RULES, data: { picks },
-    maxTokens: CONCERN_MAX_TOKENS, timeout: CONCERN_TIMEOUT_MS,
-  }, model, language);
+    list: 'concerns', fields: withChinese(['concern']), tickers: picks.map(p => p.ticker), rules: CONCERN_RULES, data: { picks },
+    maxTokens: CONCERN_MAX_TOKENS, timeout: CONCERN_TIMEOUT_MS, bilingual: true,
+  }, model);
 
 const DRAFT_RULES = `You turn an investor's answers into a short draft of their investment profile, in the first person and in plain sentences.
 goal is what the money is for and when it is needed; style is their attitude to risk and their experience; rules is anything to avoid or limits; other is anything else.

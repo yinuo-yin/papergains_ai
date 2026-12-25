@@ -1,6 +1,5 @@
 // The last set of cash ideas for each scope (all accounts, or one). A cache in this browser only: not synced or backed up.
 import type { Idea } from '../../api/_ideas';
-import type { Language } from '../../api/_language';
 
 const KEY = 'pg:me:ideas';
 /** Both device-only (DEVICE_KEYS). */
@@ -10,8 +9,7 @@ const PROFILE_KEY = 'pg:ideas-profile';
 export interface IdeaError { code: string; reason?: string }
 
 export interface SavedIdeas {
-  /** `lang`: the language the AI wrote in (missing before v5.1.0 means English). */
-  set?: { at: number; sector: string; ideas: Idea[]; lang?: Language };
+  set?: { at: number; sector: string; ideas: Idea[] };
   /** The last day and holdings a set was asked for, and why it failed if it did. Up to v5.0.0 the reason was saved as words. */
   tried?: { day: string; key: string; error?: IdeaError | string };
 }

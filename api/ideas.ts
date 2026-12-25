@@ -2,7 +2,6 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authorizeMember } from './_auth.js';
 import { makeChatLimiter } from './_chatLimits.js';
 import { addConcerns, checkIdeas, parseIdeaRequest, peerTickers, pickCandidates, publicFacts, shortlist, type Candidate } from './_ideas.js';
-import { toLanguage } from './_language.js';
 import { loadMetrics } from './_metrics.js';
 import { ProviderError, argueAgainst, suggestIdeas } from './_provider.js';
 
@@ -45,11 +44,10 @@ export function makeHandler(begin = makeChatLimiter(Date.now, IDEA_LIMITS), toda
       const candidates: Candidate[] = finnhubKey ? shortlist(parsed, day, await loadMetrics(peerTickers(parsed, day), finnhubKey)) : unscored;
       const data = { ...parsed, candidates: candidates.map(c => ({ ...publicFacts(c), ...(c.scorecard && { score: Math.round(c.scorecard.score * 100) }) })) };
       const model = process.env.ANTHROPIC_MODEL || undefined;
-      const language = toLanguage(req.body?.language);
-      const raw = await suggestIdeas(key, data, candidates.map(c => c.ticker), model, language);
+      const raw = await suggestIdeas(key, data, candidates.map(c => c.ticker), model);
       const ideas = checkIdeas(raw, candidates);
       if (ideas.length === 0) return res.status(422).json({ error: 'unreadable', reason: 'no-ideas' });
-      const concerns = await argueAgainst(key, ideas.map(publicFacts), model, language).catch(() => undefined);
+      const concerns = await argueAgainst(key, ideas.map(publicFacts), model).catch(() => undefined);
       return res.json({ ideas: addConcerns(ideas, concerns) });
     } catch (e) {
       const code = e instanceof ProviderError ? e.code : 'buddy-unavailable';

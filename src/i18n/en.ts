@@ -657,7 +657,6 @@ export const en = {
     newIdeas: 'New ideas',
     looking: 'Looking for ideas…',
     from: (label: string, when: string) => `${label} · from ${when}`,
-    otherLanguage: 'These ideas were written in Chinese before you switched language. Press New ideas to get them in English.',
     disclaimer: 'Ideas to research, not financial advice. Grades compare public figures from Finnhub with sector peers on our list only, so they are rough. The text is written by AI and may be wrong or out of date. Ideas come from a list of large companies and broad funds.',
     why: 'Why it fits:',
     risk: 'Main risk:',

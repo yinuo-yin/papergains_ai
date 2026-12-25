@@ -45,6 +45,8 @@ export interface Idea extends Candidate {
   risk: string;
   /** What could go wrong, from the second call. Shown in place of `risk`. */
   concern?: string;
+  /** The same text in Simplified Chinese, shown when the app is in Chinese. Missing in sets saved before v5.1.0. */
+  zh?: { why: string; risk: string; concern?: string };
 }
 
 const WEIGHTED = new Set([...SECTORS, FUND_SECTOR, 'Unknown', 'Cash']);
@@ -160,20 +162,24 @@ export function checkIdeas(raw: unknown, candidates: Candidate[]): Idea[] {
   const left = new Map(candidates.map(c => [c.ticker, c]));
   const ideas: Idea[] = [];
   for (const pick of Array.isArray(raw) ? raw : []) {
-    const { ticker, why, risk } = (pick ?? {}) as { ticker?: string; why?: unknown; risk?: unknown };
+    const { ticker, why, risk, why_zh, risk_zh } = (pick ?? {}) as { ticker?: string; why?: unknown; risk?: unknown; why_zh?: unknown; risk_zh?: unknown };
     const listed = left.get(ticker ?? '');
     if (!listed || !usable(why) || !usable(risk) || ideas.length === MAX_IDEAS) continue;
     left.delete(listed.ticker);
-    ideas.push({ ...listed, kind: listed.sector === FUND_SECTOR ? 'fund' : 'company', why: clip(why), risk: clip(risk) });
+    const zh = usable(why_zh) && usable(risk_zh) ? { zh: { why: clip(why_zh), risk: clip(risk_zh) } } : {};
+    ideas.push({ ...listed, kind: listed.sector === FUND_SECTOR ? 'fund' : 'company', why: clip(why), risk: clip(risk), ...zh });
   }
   return ideas;
 }
 
 /** Adds the second call's text to each idea, unless it is missing or has a figure. */
 export function addConcerns(ideas: Idea[], raw: unknown): Idea[] {
-  const all: { ticker?: unknown; concern?: unknown }[] = Array.isArray(raw) ? raw : [];
+  const all: { ticker?: unknown; concern?: unknown; concern_zh?: unknown }[] = Array.isArray(raw) ? raw : [];
   return ideas.map(idea => {
-    const concern = all.find(c => c?.ticker === idea.ticker)?.concern;
-    return usable(concern) ? { ...idea, concern: clip(concern) } : idea;
+    const { concern, concern_zh } = all.find(c => c?.ticker === idea.ticker) ?? {};
+    if (!usable(concern)) return idea;
+    // Both languages or neither, so the two always tell the same story.
+    if (idea.zh && !usable(concern_zh)) return idea;
+    return { ...idea, concern: clip(concern), ...(idea.zh && { zh: { ...idea.zh, concern: clip(concern_zh as string) } }) };
   });
 }

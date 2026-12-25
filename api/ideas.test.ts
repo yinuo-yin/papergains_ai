@@ -205,13 +205,33 @@ describe('/api/ideas', () => {
 });
 
 describe('/api/ideas in Chinese', () => {
-  it('adds the language to the rules and keeps it out of the data', async () => {
+  it('asks for English and Chinese in one call, whatever the app language', async () => {
     fetchMock.mockImplementation(reply(pick('UNH')));
     await run(handlerForDay(), { ...request, language: 'zh' });
     await run(handlerForDay(), request);
     const [chinese, , english] = fetchMock.mock.calls.map(call => JSON.parse(call[1].body));
-    expect(chinese.system).toBe(`${english.system}\nAnswer in Simplified Chinese.`);
-    expect(chinese.messages).toEqual(english.messages);
+    expect(chinese).toEqual(english);
+    expect(english.system).toContain('Simplified Chinese in the matching field ending in _zh');
+    const item = english.output_config.format.schema.properties.ideas.items;
+    expect(item.required).toEqual(['ticker', 'why', 'why_zh', 'risk', 'risk_zh']);
+  });
+
+  it('keeps the Chinese text beside the English, or neither', () => {
+    const candidates = IDEA_LIST.slice(0, 2);
+    const [a, b] = candidates.map(c => c.ticker);
+    const ideas = checkIdeas([
+      { ticker: a, why: 'Adds a new sector.', risk: 'Demand can fall.', why_zh: '增加一个新行业。', risk_zh: '需求可能下降。' },
+      { ticker: b, why: 'Adds a new sector.', risk: 'Demand can fall.', why_zh: '增加一个新行业。' },
+    ], candidates);
+    expect(ideas[0].zh).toEqual({ why: '增加一个新行业。', risk: '需求可能下降。' });
+    expect(ideas[1].zh).toBeUndefined();
+    const withConcerns = addConcerns(ideas, [
+      { ticker: a, concern: 'Rivals catch up.', concern_zh: '对手追上来。' },
+      { ticker: b, concern: 'Rivals catch up.' },
+    ]);
+    expect(withConcerns[0]).toMatchObject({ concern: 'Rivals catch up.', zh: { concern: '对手追上来。' } });
+    expect(withConcerns[1].concern).toBe('Rivals catch up.');
+    expect(addConcerns([ideas[0]], [{ ticker: a, concern: 'Rivals catch up.' }])[0].concern).toBeUndefined();
   });
 
   it('still drops figures, and keeps index names that carry a number', () => {
@@ -416,10 +436,10 @@ describe('/api/ideas with figures', () => {
     for (const secret of ['Calm and patient', 'AAPL', 'member-1', 'cashPct']) expect(JSON.stringify(second)).not.toContain(secret);
   });
 
-  it('asks both AI calls to answer in the chosen language', async () => {
+  it('asks both AI calls for English and Chinese', async () => {
     serve();
     await run(handlerForDay(), { ...request, language: 'zh' });
-    expect(aiCalls().map(c => c.system.endsWith('Answer in Simplified Chinese.'))).toEqual([true, true]);
+    expect(aiCalls().map(c => c.system.includes('ending in _zh') && !c.system.includes('Answer in Simplified Chinese.'))).toEqual([true, true]);
   });
 
   it.each([

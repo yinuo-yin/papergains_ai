@@ -10,7 +10,7 @@ import { fetchIdeas, ideaErrorText, pendingIdeas } from '../../services/ideas';
 import { giveIdeasConsent, hasIdeasConsent, loadIdeaAsks, loadIdeas, loadIdeasProfile, saveIdeasProfile } from '../../storage/ideasStorage';
 import { useVaultController } from '../../vault/VaultContext';
 import { IdeaCard } from './IdeaCard';
-import { locale, sectorName, t, usd, useLanguage } from '../../i18n';
+import { locale, sectorName, t, usd } from '../../i18n';
 
 interface Props {
   holdings: Holding[];
@@ -47,7 +47,6 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
   const scope = ideaScope(account);
   const oneAccount = account !== null;
   const { industries, loading: sectorsLoading } = useIndustries(allPositions.filter(isCompany).map(p => p.ticker), finnhubKey, hasMarketData);
-  const language = useLanguage();
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [consent, setConsent] = useState(hasIdeasConsent);
   const [useProfileText, setUseProfileText] = useState(loadIdeasProfile);
@@ -179,7 +178,6 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
             <p style={{ ...DIM, marginTop: '8px' }}>{t().ideas.setsLeft(setsLeft(loadIdeaAsks()), IDEAS_PER_DAY)}</p>
             {looking && <p role="status" style={{ ...DIM, marginTop: '10px' }}>{t().ideas.looking}</p>}
             {!looking && tried?.error && <p role="alert" style={{ margin: '10px 0 0', color: 'var(--loss)' }}>{ideaErrorText(tried.error)}</p>}
-            {set && (set.lang ?? 'en') !== language && <p style={{ ...DIM, marginTop: '10px' }}>{t().ideas.otherLanguage}</p>}
             {set && <p style={{ ...DIM, marginTop: '10px' }}>{t().ideas.from(sectorLabel(set.sector), new Date(set.at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }))}</p>}
           </>
         ))}

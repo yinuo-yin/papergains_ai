@@ -658,7 +658,6 @@ export const zh: Messages = {
     newIdeas: '换一批',
     looking: '正在寻找思路…',
     from: (label: string, when: string) => `${label} · 生成于 ${when}`,
-    otherLanguage: '这批建议是切换语言前用英文写的。点「换一批」即可获得中文版本。',
     disclaimer: '这些只是供你研究的思路，不构成投资建议。评级只是把 Finnhub 的公开数据与名单内的同行业公司比较，仅供粗略参考。文字由 AI 撰写，可能有误或过时。思路来自一份大型公司和宽基基金名单。',
     why: '为什么适合：',
     risk: '主要风险：',
