@@ -25,7 +25,7 @@ export const en = {
 
   assetTypes: { stock: 'Stock', etf: 'ETF', etf_broad: 'ETF (broad)', commodity: 'Commodity', crypto: 'Crypto', thematic_basket: 'Thematic', cash: 'Cash' },
 
-  tabs: { portfolio: 'Portfolio', earnings: 'Earnings', analytics: 'Analytics' },
+  tabs: { portfolio: 'Portfolio', earnings: 'Earnings', analytics: 'Analytics', playground: 'Playground' },
 
   sections: {
     summary: 'Summary', standout: 'What stands out', holdings: 'Holdings', board: 'Decision board', recent: 'Recent changes',
@@ -543,6 +543,7 @@ export const en = {
   },
 
   buddy: {
+    tryPlayground: (ticker: string) => `Try ${ticker} in playground`,
     title: 'Investment buddy',
     panel: 'Chat with the buddy',
     closeChat: 'Close chat',
@@ -689,6 +690,7 @@ export const en = {
     addWatch: 'Add to watchlist',
     watchFull: 'Watchlist is full',
     askBuddy: 'Ask the buddy',
+    tryPlayground: 'Try in playground',
     errors: {
       'sign-in-required': 'Please sign in again to get ideas.',
       'members-only': 'Ideas are for invited members.',
@@ -700,6 +702,55 @@ export const en = {
       'budget-used': "This month's AI budget is used up. It's back once the owner adds credit.",
       unavailable: 'Ideas are unavailable right now. Please try again later.',
     },
+  },
+
+  playground: {
+    pretend: 'Pretend',
+    banner: 'Pretend money only. Nothing here buys or sells anything real, and your real holdings never change.',
+    sample: 'This is sample data: the playground works, but it is not saved.',
+    startTitle: 'Start a pretend portfolio',
+    startText: 'You start with pretend cash and no holdings, and it only moves forward from today.',
+    startShare: (share: number, amount: string, cash: string) => `Start with ${share}% of your cash: ${amount} of ${cash}`,
+    startAmount: 'No cash is recorded. Pretend cash to start with (dollars)',
+    start: 'Start pretending',
+    startFirst: (ticker: string) => `Start first, then the pretend buy of ${ticker} opens.`,
+    startedWith: (cash: string, date: string) => `Started with ${cash} of pretend cash, priced ${date}.`,
+    value: 'Pretend value',
+    cash: 'Pretend cash left',
+    buy: 'Pretend buy',
+    holdingsList: 'Pretend holdings',
+    noHoldings: 'Nothing bought yet.',
+    bySource: 'Gain or loss by source',
+    source: { ideas: 'From Ideas', buddy: 'From buddy', own: 'Your own pick' },
+    sellOf: (ticker: string) => `Pretend sell ${ticker}`,
+    chartTitle: (voo: string) => `Playground and ${voo}`,
+    chartMine: 'Your playground',
+    chartVoo: (voo: string) => `Same cash in ${voo}`,
+    noChart: 'The chart needs prices, which are not available right now.',
+    history: 'Pretend trades',
+    traded: (bought: boolean, text: string, n: number, ticker: string, price: string) => `${bought ? 'Bought' : 'Sold'} ${text} share${s(n)} of ${ticker} at ${price}`,
+    startOver: 'Start over',
+    startOverAsk: 'Erase this pretend portfolio and its trades? Your real holdings are not touched.',
+    tradeTitle: { buy: 'Pretend buy', sell: 'Pretend sell' },
+    confirmTrade: { buy: 'Buy with pretend money', sell: 'Sell for pretend money' },
+    priceOn: (price: string, date: string) => `Price ${price} on ${date}`,
+    noPrice: (ticker: string) => `No price found for ${ticker}.`,
+    cashLeft: (cash: string) => `Pretend cash left: ${cash}`,
+    youHave: (shares: string, value: string) => `This line holds ${shares} shares (${value}).`,
+    amountIn: 'Enter in',
+    dollars: 'Dollars',
+    sellAll: 'Sell all',
+    refused: { amount: 'Enter an amount above zero.', cash: 'That is more than the pretend cash left.', shares: 'That is more than this line holds.' },
+    aboutTitle: 'What these numbers mean',
+    about: [
+      'Gain or loss is the pretend value now, minus the pretend cash you started with.',
+      'The VOO line is the same starting cash put into VOO, an S&P 500 fund, on day one and left there.',
+      'Your idle cash does not move, while the VOO line is fully invested from the start.',
+      'A few weeks is too short to judge a pick.',
+      'Dividends, fees and taxes are left out of both.',
+    ],
+    toIdeas: 'Go to Ideas',
+    toBuddy: 'Ask the buddy',
   },
 
   sync: {

@@ -16,12 +16,14 @@ interface Props extends OwnAiPromptProps {
   onClose: () => void;
   /** Set where the decision board shares this panel. */
   onShowBoard?: () => void;
+  spotTickers: (text: string) => string[];
+  onTry: (ticker: string) => void;
 }
 
 type View = 'buddy' | 'own';
 const VIEWS: View[] = ['buddy', 'own'];
 
-export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, ...portfolio }: Props) {
+export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, spotTickers, onTry, ...portfolio }: Props) {
   const { chatSession } = useVaultController();
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -91,7 +93,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, ...portfo
       {view === 'own'
         ? <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px 16px' }}><OwnAiPrompt {...portfolio} /></div>
         // Keyed so that Forget shows the notice again in an open panel.
-        : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings }} buddy={buddy} onEditProfile={portfolio.onEditProfile} />}
+        : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings }} buddy={buddy} onEditProfile={portfolio.onEditProfile} spotTickers={spotTickers} onTry={onTry} />}
     </aside>
   );
 }

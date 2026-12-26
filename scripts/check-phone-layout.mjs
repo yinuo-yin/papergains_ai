@@ -159,6 +159,22 @@ for (const width of [375, 390, 768]) {
   await openAccounts();
   await page.getByRole('button', { name: new RegExp(`^${LONG_NAME}`) }).first().click();
   await at('ideas one account');
+
+  // The playground, with made-up prices so it can be filled in without any API.
+  await page.route('**/api/finnhub?**', route => route.fulfill({ json: { c: 100, dp: 0, t: Math.floor(Date.now() / 1000) } }));
+  await page.route('**/api/history?**', route => route.fulfill({ json: { closes: [], splits: [] } }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation').getByRole('button', { name: w.tabs.playground }).click();
+  await at('playground start');
+  await tap(w.playground.start);
+  await tap(w.playground.buy); await at('pretend buy');
+  await page.getByRole('dialog').locator('input:not([readonly])').first().fill('AAPL');
+  await page.getByRole('dialog').locator('input[inputmode=decimal]').fill('500');
+  await page.getByRole('dialog').locator('button[type=submit]:enabled').click();
+  await page.getByRole('list', { name: w.playground.holdingsList }).waitFor();
+  await at('playground'); await shot('playground');
+  await tap(w.playground.sellOf('AAPL')); await at('pretend sell'); await close();
+  await tap(w.playground.startOver); await at('start over'); await close();
   await context.close();
 }
 

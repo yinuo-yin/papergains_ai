@@ -54,6 +54,21 @@ export function DashboardHeader({ tab, selectedAccount, excludeCash, onToggleCas
     </>
   );
 
+  // The playground shows nothing about real money, and no real "Record buy/sell".
+  if (tab === 'playground') {
+    return (
+      <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 16px' }}>
+        <h1 style={{ margin: 0, fontSize: '24px', lineHeight: 1.3, fontWeight: 700, letterSpacing: '-0.02em' }}>
+          {t().tabs[tab]} <span className="chip pretend" style={{ verticalAlign: 'middle' }}>{t().playground.pretend}</span>
+        </h1>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+          <HeaderSyncStatus />
+          <button className="btn" onClick={e => onOpenChat(e.currentTarget)}><Icon name="chat" size={16} />{t().header.buddy}</button>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px 16px' }}>
       <div>

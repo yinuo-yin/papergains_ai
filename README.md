@@ -45,6 +45,16 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 - Ideas follow the account selected in the side menu, or all accounts; a switch on the Ideas view changes between them.
 - For all accounts, a new set is asked for when you first open Ideas each day or after your holdings change. For one account, only when you press the button. Up to 5 a day per member. The last set for each stays in your browser only.
 
+## Playground (pretend money)
+
+The **Playground** page lets you try buying and selling without real money, and see how it does against putting the same cash in VOO.
+
+- Start with all the cash across your accounts or a share of it (with no cash, type an amount). There are no holdings at the start, and it only moves forward: no backtests or past-dated trades.
+- Trade by dollars or shares at the latest price. **Try in playground** on an idea card or under a buddy answer fills in the ticker.
+- Each line is tagged From Ideas, From buddy or Your own pick, with the gain or loss for each.
+- Stock splits are applied. Dividends, fees and taxes are left out of both the playground and the VOO line.
+- It never changes your real holdings and is never sent to the AI. Price lookups send only tickers. It is synced in your encrypted vault and removed by **Clear all data**. With sample data only, it works but is not saved.
+
 ## Screenshot import (members only, opt-in)
 
 **From a screenshot (Robinhood, Fidelity and others)**, the first choice in the import window, reads your holdings from a picture of your brokerage's table, into an existing or a new account. Crypto and cash lines are not imported. You are asked once per device before first use.
@@ -77,7 +87,7 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 
 ## Finding your way around
 
-- **Left menu:** Portfolio, Earnings, Analytics and your accounts. Collapse it to icons with the button at the top.
+- **Left menu:** Portfolio, Earnings, Analytics, Playground and your accounts. Collapse it to icons with the button at the top.
 - **Side panel:** the decision board and the buddy share a panel beside your holdings. Mark a holding with the **Decision** menu on its row, or drag the row onto the board.
 - **Show less:** click a section's title to collapse it, or use **Customize** to hide it. Your choices are remembered on that device only.
 - **Settings** (left menu): the name shown in the menu, Export and Clear all data.

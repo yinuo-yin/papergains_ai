@@ -3,7 +3,8 @@ import { RULES, formatProfile, buildEarningsSection } from './prompt';
 
 /** The server adds these to every request itself (api/_buddyRules.ts, kept equal by a test); here they only feed the preview. */
 export const BUDDY_RULES = `${RULES}
-4. You only see percentages and tickers, never dollar amounts or share counts. Do not ask for them, and do not guess them.`;
+4. You only see percentages and tickers, never dollar amounts or share counts. Do not ask for them, and do not guess them.
+5. When you name a company or fund, give its ticker too, like Apple (AAPL).`;
 
 const BUCKET_LABELS: Record<HoldingBucket, string> = {
   'add':        'Want to add more',

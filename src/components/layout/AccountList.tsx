@@ -14,17 +14,19 @@ export interface AccountListProps {
   /** Returns a message when the new name is refused, otherwise null. */
   onRenameAccount: (from: string, to: string) => Text | null;
   onAddAccount: () => void;
+  /** The playground shows no real totals. */
+  hideValues?: boolean;
 }
 
 const fmt = (n: number) => usd(n, { maximumFractionDigits: 0 });
 
-export function AccountList({ accounts, selected, onSelect, allValue, accountValues, onClearAccount, renamableAccounts, onRenameAccount, onAddAccount }: AccountListProps) {
+export function AccountList({ accounts, selected, onSelect, allValue, accountValues, onClearAccount, renamableAccounts, onRenameAccount, onAddAccount, hideValues }: AccountListProps) {
   const [removing, setRemoving] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
 
   return (
     <>
-      <AccountRow label={t().common.allAccounts} value={allValue} active={selected === 'all'} onClick={() => onSelect('all')} />
+      <AccountRow label={t().common.allAccounts} value={hideValues ? undefined : allValue} active={selected === 'all'} onClick={() => onSelect('all')} />
       {accounts.map(acct => {
         if (renaming === acct) {
           return (
@@ -55,7 +57,7 @@ export function AccountList({ accounts, selected, onSelect, allValue, accountVal
           <AccountRow
             key={acct}
             label={acct}
-            value={accountValues[acct] ?? 0}
+            value={hideValues ? undefined : accountValues[acct] ?? 0}
             active={selected === acct}
             onClick={() => onSelect(acct)}
             onRename={renamableAccounts.includes(acct) ? () => setRenaming(acct) : undefined}
@@ -70,7 +72,7 @@ export function AccountList({ accounts, selected, onSelect, allValue, accountVal
 
 function AccountRow({ label, value, active, onClick, onRename, onRemove }: {
   label: string;
-  value: number;
+  value?: number;
   active: boolean;
   onClick: () => void;
   onRename?: () => void;
@@ -80,7 +82,7 @@ function AccountRow({ label, value, active, onClick, onRename, onRemove }: {
     <div className="account-row" style={{ position: 'relative' }}>
       <button className="nav-item" aria-pressed={active} onClick={onClick} title={label} style={{ justifyContent: 'space-between', gap: '8px', minHeight: '38px', padding: '0 10px', fontSize: '13px', fontWeight: active ? 600 : 500 }}>
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-        <span className="account-value" style={{ color: 'var(--text-dim)', fontWeight: 500 }}>{fmt(value)}</span>
+        <span className="account-value" style={{ color: 'var(--text-dim)', fontWeight: 500 }}>{value !== undefined && fmt(value)}</span>
       </button>
       {onRemove && (
         <span className="account-actions" style={{ position: 'absolute', right: '4px', top: '3px' }}>
