@@ -35,9 +35,11 @@ const count = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits:
 function Start({ cash, finnhubKey, onStart }: { cash: number; finnhubKey: string | null; onStart: (next: Playground) => void }) {
   const [share, setShare] = useState(100);
   const [typed, setTyped] = useState('');
+  // With little or no cash, any pretend amount can be typed instead.
+  const [custom, setCustom] = useState(cash <= 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useMessage();
-  const amount = Math.round((cash > 0 ? (cash * share) / 100 : Number(typed.replace(/[,$\s]/g, ''))) * 100) / 100;
+  const amount = Math.round((custom ? Number(typed.replace(/[,$\s]/g, '')) : (cash * share) / 100) * 100) / 100;
   const ready = Number.isFinite(amount) && amount > 0;
 
   async function start(e: React.FormEvent) {
@@ -61,14 +63,23 @@ function Start({ cash, finnhubKey, onStart }: { cash: number; finnhubKey: string
     <form className="card" style={{ ...CARD, display: 'flex', flexDirection: 'column', gap: '12px' }} onSubmit={start}>
       <h2 style={{ ...H2, margin: 0 }}>{t().playground.startTitle}</h2>
       <p style={{ margin: 0 }}>{t().playground.startText}</p>
-      {cash > 0 ? (
+      {cash > 0 && (
+        <div role="group" aria-label={t().playground.startTitle} className="segmented" style={{ alignSelf: 'flex-start', maxWidth: '100%', border: '1px solid var(--border)' }}>
+          {[false, true].map(c => (
+            <button key={String(c)} type="button" aria-pressed={custom === c} onClick={() => setCustom(c)} style={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'normal' }}>
+              {c ? t().playground.customAmount : t().playground.shareOfCash}
+            </button>
+          ))}
+        </div>
+      )}
+      {!custom ? (
         <label>
           <span className="field-label">{t().playground.startShare(share, usd(amount), usd(cash))}</span>
           <input type="range" min={5} max={100} step={5} value={share} onChange={e => setShare(Number(e.target.value))} style={{ width: '100%', maxWidth: '420px', minHeight: '40px', accentColor: 'var(--pretend)' }} />
         </label>
       ) : (
         <label>
-          <span className="field-label">{t().playground.startAmount}</span>
+          <span className="field-label">{cash > 0 ? t().playground.startCustom : t().playground.startAmount}</span>
           <input className="field" inputMode="decimal" value={typed} onChange={e => setTyped(e.target.value)} style={{ maxWidth: '240px' }} />
         </label>
       )}

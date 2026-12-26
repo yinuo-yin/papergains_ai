@@ -26,6 +26,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ### Fixed
 - Price history for class shares such as BRK.B.
+- Playground start: choose a share of your cash or type a custom amount.
 
 ## [5.1.0] - 2026-12-25
 
