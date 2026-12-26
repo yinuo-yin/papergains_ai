@@ -26,7 +26,7 @@ export const zh: Messages = {
 
   assetTypes: { stock: '股票', etf: 'ETF', etf_broad: '宽基 ETF', commodity: '大宗商品', crypto: '加密货币', thematic_basket: '主题组合', cash: '现金' },
 
-  tabs: { portfolio: '持仓', earnings: '财报', analytics: '分析' },
+  tabs: { portfolio: '持仓', earnings: '财报', analytics: '分析', playground: '模拟盘' },
 
   sections: {
     summary: '总览', standout: '值得注意', holdings: '持仓明细', board: '决策板', recent: '最近变动',
@@ -544,6 +544,7 @@ export const zh: Messages = {
   },
 
   buddy: {
+    tryPlayground: (ticker: string) => `在模拟盘试 ${ticker}`,
     title: '投资助手',
     panel: '与投资助手对话',
     closeChat: '关闭对话',
@@ -690,6 +691,7 @@ export const zh: Messages = {
     addWatch: '加入关注列表',
     watchFull: '关注列表已满',
     askBuddy: '问助手',
+    tryPlayground: '在模拟盘试一试',
     errors: {
       'sign-in-required': '请重新登录后获取投资思路。',
       'members-only': '投资思路仅限受邀成员使用。',
@@ -701,6 +703,55 @@ export const zh: Messages = {
       'budget-used': '本月的 AI 预算已用完。站长充值后即可恢复。',
       unavailable: '投资思路暂时不可用。请稍后再试。',
     },
+  },
+
+  playground: {
+    pretend: '模拟',
+    banner: '这里全是模拟资金。任何操作都不会真的买卖，也不会改变你的真实持仓。',
+    sample: '当前是示例数据：模拟盘可以使用，但不会保存。',
+    startTitle: '开始一个模拟组合',
+    startText: '你从一笔模拟现金开始，没有任何持仓，并且只从今天往后走。',
+    startShare: (share: number, amount: string, cash: string) => `用你现金的 ${share}% 开始：${cash} 中的 ${amount}`,
+    startAmount: '没有记录任何现金。请输入起始模拟现金（美元）',
+    start: '开始模拟',
+    startFirst: (ticker: string) => `请先开始，之后会打开 ${ticker} 的模拟买入窗口。`,
+    startedWith: (cash: string, date: string) => `起始模拟现金 ${cash}，价格日期 ${date}。`,
+    value: '模拟总值',
+    cash: '剩余模拟现金',
+    buy: '模拟买入',
+    holdingsList: '模拟持仓',
+    noHoldings: '还没有买入任何东西。',
+    bySource: '按来源看盈亏',
+    source: { ideas: '来自投资思路', buddy: '来自助手', own: '自己选的' },
+    sellOf: (ticker: string) => `模拟卖出 ${ticker}`,
+    chartTitle: (voo: string) => `模拟盘与 ${voo}`,
+    chartMine: '你的模拟盘',
+    chartVoo: (voo: string) => `同样现金买 ${voo}`,
+    noChart: '图表需要价格数据，目前无法获取。',
+    history: '模拟交易记录',
+    traded: (bought: boolean, text: string, _n: number, ticker: string, price: string) => `以 ${price} ${bought ? '买入' : '卖出'} ${text} 股 ${ticker}`,
+    startOver: '重新开始',
+    startOverAsk: '要清除这个模拟组合和它的交易记录吗？你的真实持仓不受影响。',
+    tradeTitle: { buy: '模拟买入', sell: '模拟卖出' },
+    confirmTrade: { buy: '用模拟资金买入', sell: '卖出换回模拟资金' },
+    priceOn: (price: string, date: string) => `${date} 价格 ${price}`,
+    noPrice: (ticker: string) => `找不到 ${ticker} 的价格。`,
+    cashLeft: (cash: string) => `剩余模拟现金：${cash}`,
+    youHave: (shares: string, value: string) => `这一项持有 ${shares} 股（${value}）。`,
+    amountIn: '输入方式',
+    dollars: '金额',
+    sellAll: '全部卖出',
+    refused: { amount: '请输入大于零的数量。', cash: '超过了剩余的模拟现金。', shares: '超过了这一项持有的数量。' },
+    aboutTitle: '这些数字的含义',
+    about: [
+      '盈亏是当前模拟总值减去起始模拟现金。',
+      'VOO 线表示第一天把同样的起始现金全部买入 VOO（标普 500 基金）并一直持有。',
+      '闲置的现金不会变动，而 VOO 线从一开始就是满仓。',
+      '几个星期太短，不足以评判一个选择。',
+      '两者都不计股息、费用和税。',
+    ],
+    toIdeas: '去看投资思路',
+    toBuddy: '问助手',
   },
 
   sync: {

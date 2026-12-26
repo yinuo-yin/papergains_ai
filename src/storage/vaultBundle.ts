@@ -22,6 +22,7 @@ export const VAULT_KEYS = [
   'pg:me:signals-config',  // signal thresholds
   'pg:me:username',
   'pg:me:finnhub-key',
+  'pg:me:playground',      // pretend trading: the start and the pretend trades
 ] as const;
 
 /** Re-downloadable caches, cleared when a different bundle is restored. */
@@ -34,6 +35,7 @@ export const CACHE_KEYS = [
   'pg:me:metrics',         // company snapshot figures
   'pg:me:sectors',         // company industries for the health check
   'pg:me:ideas',           // last set of cash ideas
+  'pg:me:playground-prices', // quotes, closes and splits for the playground
   'pg:draft:manual-entry', // half-typed manual entry holding
 ] as const;
 

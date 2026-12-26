@@ -42,6 +42,7 @@ export const renameIdeas = (from: string, to: string) => {
   delete scopes[to];
   save({ ...store, scopes: moved ? { ...scopes, [to]: moved } : scopes });
 };
+export const savedIdeaTickers = () => Object.values(load().scopes).flatMap(s => s.set?.ideas.map(i => i.ticker) ?? []);
 export const loadIdeaAsks = () => load().asks;
 export const saveIdeaAsks = (asks: number[]) => save({ ...load(), asks });
 export const clearIdeas = () => localStorage.removeItem(KEY);

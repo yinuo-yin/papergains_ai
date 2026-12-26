@@ -14,7 +14,12 @@ import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
-import { cashSummary, ideaAccount, ideaHoldings } from './engine/ideas';
+import { cashSummary, ideaAccount, ideaHoldings, isCashLike } from './engine/ideas';
+import { PlaygroundView } from './components/playground/PlaygroundView';
+import { usePlayground } from './hooks/usePlayground';
+import { spotTickers, type Source } from './engine/playground';
+import { IDEA_LIST } from '../api/_ideaList';
+import { savedIdeaTickers } from './storage/ideasStorage';
 import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -242,6 +247,10 @@ export default function App() {
     return { ...own, positions, selected };
   }, [holdings, quotes, selectedAccount]);
 
+  const { playground, update: updatePlayground } = usePlayground(ideas.demo);
+  // A pretend buy asked for from an idea or a buddy answer, until its window closes.
+  const [pretendPick, setPretendPick] = useState<{ ticker: string; source: Source } | null>(null);
+
   // ── Dialogs ─────────────────────────────────────────────────────────────────
   // Rendered in the same place with or without holdings, so a window stays open when the first ones arrive.
 
@@ -313,6 +322,26 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  function openTab(tab: TabId) {
+    setPretendPick(null);
+    setActiveTab(tab);
+  }
+
+  function tryInPlayground(ticker: string, source: Source) {
+    setPretendPick({ ticker, source });
+    setActiveTab('playground');
+    if (!wide) setChatOpener(null);
+    window.scrollTo(0, 0);
+  }
+
+  // Tickers the buddy's answers are searched for.
+  const spot = (text: string) => spotTickers(text, [
+    ...IDEA_LIST.map(l => l.ticker),
+    ...ideaHoldings(holdings).holdings.filter(h => !isCashLike(h)).map(h => h.ticker),
+    ...watchItems.map(w => w.ticker),
+    ...savedIdeaTickers(),
+  ]);
+
   // Below 1024px the buddy is a full-screen sheet, so everything behind it is switched off.
   const behindSheet = chatOpener !== null && !wide;
   const boardInPanel = wide && activeTab === 'portfolio';
@@ -347,7 +376,8 @@ export default function App() {
     onEditProfile: () => setShowProfile(true),
     onSettings: () => setShowSettings(true),
     activeTab,
-    onTabChange: setActiveTab,
+    onTabChange: openTab,
+    hideValues: activeTab === 'playground',
   };
 
   return (
@@ -394,7 +424,7 @@ export default function App() {
               </div>
             )}
 
-            <SummaryCard snapshot={displaySnapshot} selectedAccount={selectedAccount} />
+            {activeTab !== 'playground' && <SummaryCard snapshot={displaySnapshot} selectedAccount={selectedAccount} />}
 
             {activeTab === 'portfolio' && (
               <>
@@ -487,6 +517,21 @@ export default function App() {
                 onWatch={addWatchItem}
                 onAsk={(ticker, button) => { buddy.prefill(ticker, false); setChatOpener(button); }}
                 onEditProfile={() => setShowProfile(true)}
+                onTry={ticker => tryInPlayground(ticker, 'ideas')}
+              />
+            )}
+
+            {activeTab === 'playground' && (
+              <PlaygroundView
+                playground={playground}
+                onChange={updatePlayground}
+                cash={cashSummary(ideas.positions).value}
+                demo={ideas.demo}
+                finnhubKey={finnhubKey}
+                pick={pretendPick}
+                onPickDone={() => setPretendPick(null)}
+                onOpenIdeas={() => { setPretendPick(null); openAnalytics('ideas'); }}
+                onOpenBuddy={setChatOpener}
               />
             )}
 
@@ -551,6 +596,8 @@ export default function App() {
             buckets={buckets}
             earnings={earnings.entries}
             onEditProfile={() => setShowProfile(true)}
+            spotTickers={spot}
+            onTry={ticker => tryInPlayground(ticker, 'buddy')}
             onShowBoard={boardInPanel ? () => { if (boardHidden) toggleBoard(); setChatOpener(null); } : undefined}
           />
           )}

@@ -54,7 +54,13 @@ function useIsOwner(): boolean {
 
 type ContextInput = Omit<BuddyContextInput, 'includeProfile'>;
 
-function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void }) {
+interface TryProps {
+  /** The tickers an answer names. */
+  spotTickers: (text: string) => string[];
+  onTry: (ticker: string) => void;
+}
+
+function Chat({ input, buddy, onEditProfile, spotTickers, onTry }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void } & TryProps) {
   const [showSees, setShowSees] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const { turns, draft, includeProfile, ai, pending, error, failed } = buddy.chat;
@@ -89,7 +95,16 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowWrap: 'anywhere' }}>
           {turns.map((turn, i) => (
-            <div key={i} style={{ whiteSpace: turn.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '14px', lineHeight: 1.5, padding: '10px 14px', borderRadius: '14px', alignSelf: turn.role === 'user' ? 'flex-end' : 'flex-start', background: turn.role === 'user' ? 'var(--text-bright)' : 'var(--bg-elevated)', color: turn.role === 'user' ? '#fff' : 'var(--text-bright)' }}>{turn.role === 'user' ? turn.content : <BuddyAnswer text={turn.content} />}</div>
+            <div key={i} style={{ whiteSpace: turn.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '14px', lineHeight: 1.5, padding: '10px 14px', borderRadius: '14px', alignSelf: turn.role === 'user' ? 'flex-end' : 'flex-start', background: turn.role === 'user' ? 'var(--text-bright)' : 'var(--bg-elevated)', color: turn.role === 'user' ? '#fff' : 'var(--text-bright)' }}>{turn.role === 'user' ? turn.content : (
+              <>
+                <BuddyAnswer text={turn.content} />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {spotTickers(turn.content).map(ticker => (
+                    <button key={ticker} className="btn btn-sm" style={{ marginTop: '8px' }} onClick={() => onTry(ticker)}>{t().buddy.tryPlayground(ticker)}</button>
+                  ))}
+                </div>
+              </>
+            )}</div>
           ))}
           {pending !== null && (
             <>
@@ -138,12 +153,12 @@ function Chat({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Bud
 }
 
 /** The built-in buddy: locked for non-members, a one-time notice, then the chat. */
-export function BuddyPanel({ input, buddy, onEditProfile }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void }) {
+export function BuddyPanel({ input, buddy, onEditProfile, ...tryProps }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void } & TryProps) {
   const vault = useVaultController();
   const [acked, setAcked] = useState(() => isAcknowledged(localStorage.getItem(BUDDY_ACK_KEY)));
   const member = buddyAccess(vault.phase.kind) === 'member';
 
-  if (member && acked) return <Chat input={input} buddy={buddy} onEditProfile={onEditProfile} />;
+  if (member && acked) return <Chat input={input} buddy={buddy} onEditProfile={onEditProfile} {...tryProps} />;
   return (
     <div style={SCROLL}>
       <div style={{ marginBottom: '14px' }}>

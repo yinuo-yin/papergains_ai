@@ -1,7 +1,7 @@
 /** Which sections and menus are open or hidden. A device-only preference: it holds no portfolio data. */
 import { en, type Messages } from '../i18n/en';
 
-export type TabId = 'portfolio' | 'earnings' | 'analytics';
+export type TabId = 'portfolio' | 'earnings' | 'analytics' | 'playground';
 
 export type SectionId = keyof Messages['sections'];
 
@@ -9,6 +9,7 @@ export const TAB_SECTIONS: Record<TabId, SectionId[]> = {
   portfolio: ['summary', 'standout', 'holdings', 'board', 'recent'],
   earnings: ['summary', 'earnings', 'earnings-watching'],
   analytics: ['summary', 'concentration', 'signals', 'signals-watching'],
+  playground: [],
 };
 
 export interface LayoutPrefs {
