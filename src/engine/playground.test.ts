@@ -64,6 +64,11 @@ describe('summarize', () => {
     expect(summarize(pg, late).lines[0]).toMatchObject({ shares: 6, price: 40, value: 240 });
   });
 
+  it('prefers a newer close to a quote left over from an earlier day', () => {
+    const old = { ...cache, quotes: { ...cache.quotes, AAA: quote('AAA', 55, '2026-03-02') } };
+    expect(summarize(pg, old).lines[0]).toMatchObject({ price: 79, date: '2026-03-06' });
+  });
+
   it('falls back to the last close, then to the price paid', () => {
     expect(summarize(pg, { ...cache, quotes: {} }).lines[0].price).toBe(79);
     expect(summarize(pg, { quotes: {}, history: {} }).lines[0].price).toBe(70);
@@ -143,6 +148,11 @@ describe('spotTickers', () => {
   it('reads class shares either way, and not as part of another symbol', () => {
     expect(spotTickers('BRK-B or BRK.B', known)).toEqual(['BRK.B']);
     expect(spotTickers('AAPLX and XAAPL', known)).toEqual([]);
+  });
+
+  it('does not take the PEG ratio or a PSA for a ticker', () => {
+    expect(spotTickers('PSA: the PEG ratio is high. Public Storage (PSA)', ['PEG', 'PSA'])).toEqual(['PSA']);
+    expect(spotTickers('a low PEG', ['PEG'])).toEqual([]);
   });
 
   it('stops at five', () => {

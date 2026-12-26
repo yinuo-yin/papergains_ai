@@ -33,14 +33,15 @@ const cashAfter = (start: number, trades: PlaygroundTrade[]) => trades.reduce((c
 export const addTrade = (pg: Playground, trade: Omit<PlaygroundTrade, 'at'>): Playground =>
   ({ ...pg, trades: [...pg.trades, { ...trade, at: Date.now() }] });
 
-/** The latest price of one of today's shares: the quote, else the last close, else what was last paid. */
+/** The latest price of one of today's shares: the quote unless a later close is known, else what was last paid. */
 export function latestPrice(pg: Playground, cache: PriceCache, ticker: string): { price: number; date: string } {
   const quote = cache.quotes[ticker];
+  const close = cache.history[ticker]?.closes.at(-1);
+  // A quote left over from an earlier visit (today's fetch failed) must not beat a newer close.
   if (quote) {
     const date = nyDate(quote.asOf);
-    return { price: quote.price / factor(cache, ticker, date), date };
+    if (!close || date >= close.date) return { price: quote.price / factor(cache, ticker, date), date };
   }
-  const close = cache.history[ticker]?.closes.at(-1);
   if (close) return { price: close.close, date: close.date };
   const trade = pg.trades.filter(t => t.ticker === ticker).at(-1);
   if (trade) return { price: trade.price / factor(cache, ticker, trade.date), date: trade.date };
@@ -112,7 +113,7 @@ export function tradeShares({ side, unit, amount, price, held, cash }: {
 }
 
 /** Tickers that read as ordinary words, so they count only as (T) or $T, like all one and two letter ones. */
-const WORDS = new Set(['NOW', 'LOW', 'ICE', 'SO', 'ALL', 'ARE', 'CAT', 'KEY', 'COST', 'FAST', 'TECH', 'WELL', 'DAY', 'BIG', 'NEW', 'ONE', 'OUT', 'ANY', 'CAN', 'HAS', 'FOR', 'APP']);
+const WORDS = new Set(['NOW', 'LOW', 'ICE', 'SO', 'ALL', 'ARE', 'CAT', 'KEY', 'COST', 'FAST', 'TECH', 'WELL', 'DAY', 'BIG', 'NEW', 'ONE', 'OUT', 'ANY', 'CAN', 'HAS', 'FOR', 'APP', 'PEG', 'PSA']);
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

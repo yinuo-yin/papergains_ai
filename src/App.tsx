@@ -14,7 +14,7 @@ import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
-import { cashSummary, ideaAccount, ideaHoldings } from './engine/ideas';
+import { cashSummary, ideaAccount, ideaHoldings, isCashLike } from './engine/ideas';
 import { PlaygroundView } from './components/playground/PlaygroundView';
 import { usePlayground } from './hooks/usePlayground';
 import { spotTickers, type Source } from './engine/playground';
@@ -337,7 +337,7 @@ export default function App() {
   // Tickers the buddy's answers are searched for.
   const spot = (text: string) => spotTickers(text, [
     ...IDEA_LIST.map(l => l.ticker),
-    ...ideaHoldings(holdings).holdings.filter(h => h.assetType !== 'cash').map(h => h.ticker),
+    ...ideaHoldings(holdings).holdings.filter(h => !isCashLike(h)).map(h => h.ticker),
     ...watchItems.map(w => w.ticker),
     ...savedIdeaTickers(),
   ]);
