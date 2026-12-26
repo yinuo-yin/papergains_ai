@@ -32,7 +32,7 @@ import { DEMO_TICKERS } from './seed';
 import { DEMO_TICKERS as API_DEMO_TICKERS } from '../../api/_demoTickers';
 describe('DEMO_TICKERS', () => {
   it('lists every demo holding ticker', () => {
-    expect([...DEMO_TICKERS].sort()).toEqual(['AAPL', 'BND', 'JPM', 'KO', 'SPAXX', 'VTI', 'VXUS']);
+    expect([...DEMO_TICKERS].sort()).toEqual(['AAPL', 'BND', 'JPM', 'KO', 'SPAXX', 'VOO', 'VTI', 'VXUS']);
   });
 
   it('matches the copy in api/ (which must not import from src/)', () => {

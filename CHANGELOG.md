@@ -15,6 +15,21 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-26
+
+### Added
+- Playground: a new page for trading with pretend money, starting from all or part of your cash. Buy and sell by dollars or shares at the latest price, see holdings, gain or loss by source (from Ideas, from the buddy, your own pick), the trade history, and a chart against the same cash put in VOO. Stock splits are applied; dividends, fees and taxes are left out. It is kept apart from your real holdings, synced in the encrypted vault and never sent to the AI. With sample data only, it is not saved.
+- "Try in playground" on every idea card, and under a buddy answer for each ticker it names (up to 5).
+- `/api/history` also returns split-adjusted closes and stock splits, and takes an optional start date.
+
+### Changed
+- The buddy is asked to give the ticker when it names a company or fund.
+- VOO is one of the demo tickers that signed-out visitors can price.
+
+### Fixed
+- Price history for class shares such as BRK.B.
+- Playground start: choose a share of your cash or type a custom amount.
+
 ## [5.1.0] - 2026-12-25
 
 ### Added
@@ -323,6 +338,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.2.0]: docs/iterations/v5.2.0.md
 [5.1.0]: docs/iterations/v5.1.0.md
 [5.0.1]: docs/iterations/v5.0.1.md
 [5.0.0]: docs/iterations/v5.0.0.md

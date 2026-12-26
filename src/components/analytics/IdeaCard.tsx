@@ -15,9 +15,10 @@ interface Props {
   finnhubKey: string | null;
   onWatch: (ticker: string) => void;
   onAsk: (ticker: string, button: HTMLElement) => void;
+  onTry: (ticker: string) => void;
 }
 
-export function IdeaCard({ idea, change, held, oneAccount, watchItems, finnhubKey, onWatch, onAsk }: Props) {
+export function IdeaCard({ idea, change, held, oneAccount, watchItems, finnhubKey, onWatch, onAsk, onTry }: Props) {
   // Written in both languages at once (from v5.1.0); older sets have only the language they were asked in.
   const text = useLanguage() === 'zh' && idea.zh ? idea.zh : idea;
   const watched = watchItems.some(w => w.ticker.toUpperCase() === idea.ticker);
@@ -38,6 +39,7 @@ export function IdeaCard({ idea, change, held, oneAccount, watchItems, finnhubKe
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
         <button className="btn btn-sm" disabled={held || watched || !canAddWatch(watchItems)} onClick={() => onWatch(idea.ticker)}>{watchLabel}</button>
         <button className="btn btn-sm" onClick={e => onAsk(idea.ticker, e.currentTarget)}>{t().ideas.askBuddy}</button>
+        <button className="btn btn-sm" onClick={() => onTry(idea.ticker)}>{t().ideas.tryPlayground}</button>
       </div>
     </article>
   );
