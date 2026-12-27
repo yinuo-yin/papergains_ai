@@ -175,6 +175,30 @@ for (const width of [375, 390, 768]) {
   await at('playground'); await shot('playground');
   await tap(w.playground.sellOf('AAPL')); await at('pretend sell'); await close();
   await tap(w.playground.startOver); await at('start over'); await close();
+
+  // "How past ideas did" needs holdings of your own (it is hidden in the demo), a log and made-up closes.
+  await page.route('**/api/history?**', route => {
+    const ticker = new URL(route.request().url()).searchParams.get('ticker');
+    const close = (days, price) => ({ date: new Date(Date.now() - days * 86400000).toISOString().slice(0, 10), close: price });
+    return ticker === 'PEP' ? route.fulfill({ status: 502, json: {} })
+      : route.fulfill({ json: { closes: [close(40, 100), close(0, ticker === 'VOO' ? 103 : 1234567)], splits: [] } });
+  });
+  await page.evaluate(name => {
+    const date = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const holdings = [{ id: 'manual-1', ticker: 'AAPL', shares: 1, lastPrice: 100, account: name, assetType: 'stock' }];
+    localStorage.setItem('pg:me:portfolio', JSON.stringify({ userId: 'me', holdings, quotes: {}, dryPowder: null, updatedAt: 1 }));
+    const idea = (ticker, long) => ({ ticker, name: long, sector: 'Consumer', kind: 'company', date });
+    localStorage.setItem('pg:me:idea-log', JSON.stringify([
+      idea('BRK.B', 'Berkshire Hathaway'), idea('VOO', 'Vanguard S&P 500 ETF'), idea('PEP', 'PepsiCo'), idea('PEG', 'Public Service Enterprise'),
+    ]));
+  }, LONG_NAME);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation').getByRole('button', { name: w.tabs.analytics }).click();
+  await tap(w.app.ideas);
+  await page.getByText(w.ideaRecord.leftOut(1)).waitFor();
+  await tap(w.ideaRecord.showAll(4)); await at('past ideas');
+  await page.getByRole('heading', { name: w.ideaRecord.title }).evaluate(el => el.closest('section').scrollIntoView());
+  await shot('past-ideas');
   await context.close();
 }
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadActivity } from './activityStorage';
-import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm } from './vaultBundle';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm, sameButIdeaLog } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -162,5 +162,23 @@ describe('comparableForm keeps every real edit visible', () => {
     const noPortfolio = mk({ 'pg:me:buckets': '{}' });
     expect(comparableForm(noPortfolio)).toBe(noPortfolio);
     expect(comparableForm('not json')).toBe('not json');
+  });
+});
+
+describe('the idea log in the bundle', () => {
+  const log = JSON.stringify([{ ticker: 'KO', date: '2026-03-02' }]);
+  const bundle = (items: Record<string, string>) => collectBundle(memStorage(items));
+
+  it('syncs, and a difference in it alone is not a difference to choose between', () => {
+    expect(bundle({ 'pg:me:idea-log': log, 'pg:me:idea-prices': '{}' }).items).toEqual({ 'pg:me:idea-log': log });
+    const without = bundle({ 'pg:me:portfolio': portfolio });
+    expect(sameButIdeaLog(without, bundle({ 'pg:me:portfolio': portfolio, 'pg:me:idea-log': log }))).toBe(true);
+    expect(sameButIdeaLog(without, bundle({ 'pg:me:portfolio': portfolio, 'pg:me:username': 'A' }))).toBe(false);
+    expect(bundleIsEmpty(bundle({ 'pg:me:idea-log': log }))).toBe(true);
+  });
+
+  it('opens a vault saved without it', () => {
+    const old = JSON.stringify({ schema: 1, items: { 'pg:me:portfolio': portfolio } });
+    expect(serializeBundle(parseBundle(old))).toBe(old);
   });
 });

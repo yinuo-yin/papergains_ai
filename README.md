@@ -45,6 +45,14 @@ A chat inside the app that answers questions about your portfolio, such as "Wher
 - Ideas follow the account selected in the side menu, or all accounts; a switch on the Ideas view changes between them.
 - For all accounts, a new set is asked for when you first open Ideas each day or after your holdings change. For one account, only when you press the button. Up to 5 a day per member. The last set for each stays in your browser only.
 
+## How past ideas did
+
+At the top of **Analytics → Ideas**, every company or fund the Ideas list has shown you is compared with VOO since the day you first saw it: price then, price now, and ahead or behind in points.
+
+- Recorded automatically: ticker, name, sector, company or fund, and the date shown (New York). No AI text, account or amount, and nothing from sample data. It syncs in your encrypted vault and is never sent to the AI.
+- Sets still saved on a device are added the first time Ideas is opened there; older ones are gone.
+- Prices are split-adjusted daily closes, updated once a day. Dividends are left out, so dividend and bond funds look worse than they did. A few weeks is mostly luck, and these are not trades you made.
+
 ## Playground (pretend money)
 
 The **Playground** page lets you try buying and selling without real money, and see how it does against putting the same cash in VOO.

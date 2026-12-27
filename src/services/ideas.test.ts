@@ -4,6 +4,7 @@ import { fetchIdeas, ideaErrorText } from './ideas';
 import { setsLeft } from '../engine/ideas';
 import { clearIdeas, giveIdeasConsent, loadIdeaAsks, loadIdeas } from '../storage/ideasStorage';
 import { CACHE_KEYS, clearLocalData } from '../storage/vaultBundle';
+import { loadIdeaLog } from '../storage/ideaRecordStorage';
 
 vi.mock('./marketData', () => ({ authHeaders: async () => ({}) }));
 
@@ -50,6 +51,21 @@ describe('fetchIdeas', () => {
     await first;
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(loadIdeas('all')).toEqual({});
+  });
+
+  it('logs the names of a successful set, and sends the same request with or without a log', async () => {
+    vi.useFakeTimers({ now: new Date('2026-03-04T02:00:00Z'), toFake: ['Date'] });
+    giveIdeasConsent();
+    const idea = { ticker: 'KO', name: 'Coca-Cola', sector: 'Consumer', kind: 'company', why: 'w', risk: 'r' };
+    fetchMock.mockImplementation(reply({ ideas: [idea] }));
+    await ask();
+    // Still the day before in New York.
+    expect(loadIdeaLog()).toEqual([{ ticker: 'KO', name: 'Coca-Cola', sector: 'Consumer', kind: 'company', date: '2026-03-03' }]);
+    vi.setSystemTime(new Date('2026-04-01T15:00:00Z'));
+    await ask('AAPL:2');
+    expect(loadIdeaLog().map(e => e.date)).toEqual(['2026-03-03']);
+    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[0][1].body);
+    vi.useRealTimers();
   });
 
   it('keeps each scope apart and counts the sets used', async () => {

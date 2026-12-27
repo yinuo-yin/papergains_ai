@@ -18,7 +18,7 @@ import { DRAFT_ACK_KEY } from '../services/profileDraft';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
-  bundleIsEmpty, summarizeBundle, comparableForm, type VaultBundle, type BundleSummary,
+  bundleIsEmpty, summarizeBundle, comparableForm, sameButIdeaLog, type VaultBundle, type BundleSummary,
 } from '../storage/vaultBundle';
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
@@ -126,7 +126,10 @@ export function useVault(cloudConfigured: boolean) {
     setPasskeys(v.envelope.passkeys ?? []);
     const cloudStr = serializeBundle(cloudBundle);
     const local = collectBundle();
-    if (comparableForm(serializeBundle(local)) === comparableForm(cloudStr)) {
+    if (sameButIdeaLog(local, cloudBundle)) {
+      // The cloud's log wins. If it has none, this browser's is saved by autosave.
+      const log = cloudBundle.items['pg:me:idea-log'];
+      if (log) localStorage.setItem('pg:me:idea-log', log);
       lastSaved.current = cloudStr;
       setPhase({ kind: 'synced', user: u });
     } else if (bundleIsEmpty(local)) {

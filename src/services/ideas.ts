@@ -1,5 +1,6 @@
 import { authHeaders } from './marketData';
 import { hasIdeasConsent, loadIdeaAsks, loadIdeas, saveIdeaAsks, saveIdeas, type IdeaError } from '../storage/ideasStorage';
+import { recordIdeas } from '../storage/ideaRecordStorage';
 import { spentAsks } from '../engine/ideas';
 import type { Idea, IdeaRequest } from '../../api/_ideas';
 import { getLanguage, t } from '../i18n';
@@ -56,6 +57,7 @@ export function fetchIdeas(body: IdeaRequest, scope: string, day: string, key: s
     saveIdeas(scope, 'ideas' in result
       ? { ...saved, set: { at: Date.now(), sector: body.sector, ideas: result.ideas } }
       : { ...saved, tried: { day, key, error: result.error } });
+    if ('ideas' in result) recordIdeas(result.ideas, Date.now());
   });
   pending = { scope, done };
   return done;

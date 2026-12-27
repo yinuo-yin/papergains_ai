@@ -23,6 +23,7 @@ export const VAULT_KEYS = [
   'pg:me:username',
   'pg:me:finnhub-key',
   'pg:me:playground',      // pretend trading: the start and the pretend trades
+  'pg:me:idea-log',        // names the AI showed and when (public facts only)
 ] as const;
 
 /** Re-downloadable caches, cleared when a different bundle is restored. */
@@ -36,6 +37,7 @@ export const CACHE_KEYS = [
   'pg:me:sectors',         // company industries for the health check
   'pg:me:ideas',           // last set of cash ideas
   'pg:me:playground-prices', // quotes, closes and splits for the playground
+  'pg:me:idea-prices',     // prices then and now for past ideas
   'pg:draft:manual-entry', // half-typed manual entry holding
 ] as const;
 
@@ -95,6 +97,16 @@ export function comparableForm(serialized: string): string {
   }
 }
 
+/** Same apart from the idea log. It fills itself in, so that difference alone must not ask which copy to keep. */
+export function sameButIdeaLog(a: VaultBundle, b: VaultBundle): boolean {
+  const rest = (x: VaultBundle) => {
+    const items = { ...x.items };
+    delete items['pg:me:idea-log'];
+    return comparableForm(serializeBundle({ ...x, items }));
+  };
+  return rest(a) === rest(b);
+}
+
 export function parseBundle(json: string): VaultBundle {
   const obj = JSON.parse(json) as { schema?: unknown; items?: unknown };
   if (obj?.schema !== BUNDLE_SCHEMA || typeof obj.items !== 'object' || obj.items === null) {
@@ -126,7 +138,7 @@ export function clearLocalData(storage: KV = localStorage): void {
 /** True when the bundle has no holdings worth protecting. */
 export function bundleIsEmpty(b: VaultBundle): boolean {
   const p = b.items['pg:me:portfolio'];
-  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity' || k === 'pg:me:account-aliases');
+  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity' || k === 'pg:me:account-aliases' || k === 'pg:me:idea-log');
   try {
     const parsed = JSON.parse(p) as { holdings?: unknown[] };
     return !parsed.holdings || parsed.holdings.length === 0;

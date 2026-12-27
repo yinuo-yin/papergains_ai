@@ -8,7 +8,7 @@ import type { Quote } from '../types';
 /** /api/history reaches back about 14 months unless asked for more. */
 const USUAL_DAYS = 400;
 
-async function fetchHistory(ticker: string, since?: string): Promise<{ closes: Close[]; splits: Split[] } | null> {
+export async function fetchHistory(ticker: string, since?: string): Promise<{ closes: Close[]; splits: Split[] } | null> {
   const params = new URLSearchParams({ ticker });
   if (since && Date.now() - Date.parse(since) > USUAL_DAYS * 86_400_000) params.set('from', since);
   try {

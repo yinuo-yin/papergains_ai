@@ -19,6 +19,8 @@ interface Props {
   pick: { ticker: string; source: Source } | null;
   onPickDone: () => void;
   onOpenIdeas: () => void;
+  /** Missing while the Ideas tab has no "How past ideas did" to show. */
+  onOpenRecord?: () => void;
   onOpenBuddy: (opener: HTMLElement) => void;
 }
 
@@ -183,7 +185,7 @@ function Results({ playground, finnhubKey, onTrade, onReset }: { playground: Pla
   );
 }
 
-export function PlaygroundView({ playground, onChange, cash, demo, finnhubKey, pick, onPickDone, onOpenIdeas, onOpenBuddy }: Props) {
+export function PlaygroundView({ playground, onChange, cash, demo, finnhubKey, pick, onPickDone, onOpenIdeas, onOpenRecord, onOpenBuddy }: Props) {
   const [draft, setDraft] = useState<PretendDraft | null>(null);
   const open: PretendDraft | null = pick ? { ...pick, side: 'buy' } : draft;
 
@@ -206,6 +208,7 @@ export function PlaygroundView({ playground, onChange, cash, demo, finnhubKey, p
         </ul>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button className="btn" onClick={onOpenIdeas}>{t().playground.toIdeas}</button>
+          {onOpenRecord && <button className="btn" onClick={onOpenRecord}>{t().ideaRecord.title}</button>}
           <button className="btn" onClick={e => onOpenBuddy(e.currentTarget)}>{t().playground.toBuddy}</button>
         </div>
       </section>
