@@ -64,7 +64,7 @@ export function consolidateHoldings(
         totalShares: 0,
         totalMarketValue: 0,
         totalCost: undefined,
-        costBasisKnown: false,
+        costBasisKnown: true,
         totalDayGainLoss: undefined,
         accounts: new Map(),
       });
@@ -74,10 +74,9 @@ export function consolidateHoldings(
     entry.totalShares = r4(entry.totalShares + h.shares);
     entry.totalMarketValue = r4(entry.totalMarketValue + mv);
 
-    if (totalCostForHolding !== undefined) {
-      entry.totalCost = r4((entry.totalCost ?? 0) + totalCostForHolding);
-      entry.costBasisKnown = true;
-    }
+    // One lot of unknown cost makes the whole position's cost unknown; a partial sum would show a false gain.
+    if (totalCostForHolding === undefined) entry.costBasisKnown = false;
+    else entry.totalCost = r4((entry.totalCost ?? 0) + totalCostForHolding);
 
     if (h.dayGainLoss !== undefined) {
       entry.totalDayGainLoss = r4((entry.totalDayGainLoss ?? 0) + h.dayGainLoss);

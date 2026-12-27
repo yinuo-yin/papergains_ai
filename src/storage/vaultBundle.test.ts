@@ -216,3 +216,23 @@ describe('the idea log in the bundle', () => {
       expect([...s.map]).toEqual(before);
     });
 });
+
+describe('after "Clear all data"', () => {
+  const cloud = { schema: 1 as const, items: { 'pg:me:portfolio': portfolio } };
+
+  it('never refills the cleared browser from the cloud without asking', () => {
+    const s = memStorage({ 'pg:cleared': '1' });
+    expect(reconcile(cloud, s)).toBe('choose');
+    expect(s.map.has('pg:me:portfolio')).toBe(false);
+  });
+
+  it('forgets the mark once a copy is taken, the two agree, or the device is forgotten', () => {
+    const applied = memStorage({ 'pg:cleared': '1' });
+    applyBundle(cloud, applied);
+    const agreeing = memStorage({ 'pg:me:portfolio': portfolio, 'pg:cleared': '1' });
+    expect(reconcile(cloud, agreeing)).toBe('same');
+    const forgotten = memStorage({ 'pg:cleared': '1' });
+    clearLocalData(forgotten);
+    for (const s of [applied, agreeing, forgotten]) expect(s.map.has('pg:cleared')).toBe(false);
+  });
+});

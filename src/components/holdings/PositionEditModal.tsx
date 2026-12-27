@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Holding } from '../../types';
 import { Modal } from '../ui/Modal';
+import { editPatch } from '../../engine/edit';
 import { t } from '../../i18n';
 
 interface Props {
@@ -11,8 +12,6 @@ interface Props {
   onDirectEdit: (ticker: string, account: string, patch: Partial<Holding>) => void;
   onClose: () => void;
 }
-
-const parse = (text: string) => parseFloat(text.replace(/[^0-9.]/g, ''));
 
 /** Corrects a holding's shares, average cost or last price. Trades go through "Record buy/sell". */
 export function PositionEditModal({ ticker, initialAccount, accounts, holdings, onDirectEdit, onClose }: Props) {
@@ -45,17 +44,16 @@ export function PositionEditModal({ ticker, initialAccount, accounts, holdings, 
 function EditForm({ holding, onSave, onCancel }: { holding: Holding; onSave: (patch: Partial<Holding>) => void; onCancel: () => void }) {
   const [shares, setShares] = useState(String(holding.shares));
   const [cost, setCost]     = useState(holding.costBasis != null ? String(holding.costBasis) : '');
-  const [price, setPrice]   = useState(String(holding.lastPrice));
+  const [price, setPrice]   = useState(String(holding.lastPrice ?? ''));
   const [error, setError]   = useState<string | null>(null);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const newShares = parse(shares);
-    if (isNaN(newShares)) { setError(t().edit.badShares); return; }
-    if (newShares === 0) { setError(t().edit.zeroShares); return; }
-    const patch: Partial<Holding> = { shares: newShares };
-    if (!isNaN(parse(cost))) patch.costBasis = parse(cost);
-    if (!isNaN(parse(price))) patch.lastPrice = parse(price);
+    const patch = editPatch(shares, cost, price);
+    if (typeof patch === 'string') {
+      setError({ badShares: t().edit.badShares, zeroShares: t().edit.zeroShares, badCost: t().manual.badCost, badPrice: t().errors.priceAboveZero }[patch]);
+      return;
+    }
     onSave(patch);
   }
 

@@ -18,7 +18,7 @@ import { DRAFT_ACK_KEY } from '../services/profileDraft';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
-  summarizeBundle, comparableForm, reconcile, type VaultBundle, type BundleSummary,
+  summarizeBundle, comparableForm, reconcile, CLEARED_KEY, type VaultBundle, type BundleSummary,
 } from '../storage/vaultBundle';
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
@@ -203,14 +203,18 @@ export function useVault(cloudConfigured: boolean) {
   }, [cloudConfigured, resetSession, enter]);
 
   // ── autosave while synced ──────────────────────────────────────────────────
-  const saveNow = useCallback(async () => {
+  /** Upload this browser's data, after any save already on its way. */
+  const save = useCallback(async () => {
     const u = user.current;
-    if (!vault.current || !u || busy.current) return;
+    if (!vault.current || !u) return;
     await exclusive(async () => {
       const v = vault.current;
       if (!v) return;
       const current = serializeBundle(collectBundle());
-      if (lastSaved.current !== null && comparableForm(current) === comparableForm(lastSaved.current)) return;
+      if (lastSaved.current !== null && comparableForm(current) === comparableForm(lastSaved.current)) {
+        localStorage.removeItem(CLEARED_KEY);
+        return;
+      }
       setSync(s => ({ ...s, saving: true }));
       try {
         const c = await cloud();
@@ -218,6 +222,7 @@ export function useVault(cloudConfigured: boolean) {
         rev.current = await c.saveVault(u.uid, next.envelope, rev.current);
         vault.current = next;
         lastSaved.current = current;
+        localStorage.removeItem(CLEARED_KEY);
         setSync({ saving: false, lastSavedAt: Date.now(), error: null });
       } catch (e) {
         const c = await cloud();
@@ -231,6 +236,15 @@ export function useVault(cloudConfigured: boolean) {
       }
     });
   }, [exclusive]);
+
+  const saveNow = useCallback(async () => {
+    if (!busy.current) await save();
+  }, [save]);
+
+  /** After "Clear all data": clear the cloud copy too, when it is unlocked and in step with this browser. */
+  const saveCleared = useCallback(async () => {
+    if (phase.kind === 'synced') await save();
+  }, [phase.kind, save]);
 
   useEffect(() => {
     if (phase.kind !== 'synced') return;
@@ -280,6 +294,7 @@ export function useVault(cloudConfigured: boolean) {
     rev.current = await (await cloud()).saveVault(u.uid, v.envelope, 0);
     vault.current = v;
     lastSaved.current = current;
+    localStorage.removeItem(CLEARED_KEY);
     setSync({ saving: false, lastSavedAt: Date.now(), error: null });
     setPhase({ kind: 'synced', user: u });
   }, []);
@@ -328,6 +343,7 @@ export function useVault(cloudConfigured: boolean) {
       remount();
     }
     pendingCloud.current = null;
+    localStorage.removeItem(CLEARED_KEY);
     setPhase({ kind: 'synced', user: u });
     if (which === 'local') await saveNow();
   }, [remount, saveNow]);
@@ -429,7 +445,7 @@ export function useVault(cloudConfigured: boolean) {
     sync: { ...sync, error: sync.error?.() ?? null },
     dataVersion, chatSession, passkeys, deviceRemembered, deviceNotice,
     signIn, signOut, redeemInvite, createCloudVault, unlock, unlockPasskey, choose, addPasskey, removePasskey, forgetThisDevice, lock, deleteCloudVault,
-    downloadBackup, openBackup, saveNow,
+    downloadBackup, openBackup, saveNow, saveCleared,
   };
 }
 

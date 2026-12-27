@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AssetType, Holding } from '../../types';
 import { Modal } from '../ui/Modal';
+import { parseAmount } from '../../engine/number';
 import { assetTypeName, locale, t } from '../../i18n';
 
 interface Props {
@@ -62,12 +63,12 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
 
   function addHolding() {
     const symbol = isCash ? 'CASH' : ticker.trim().toUpperCase();
-    const s = parseFloat(shares.replace(/[^0-9.]/g, ''));
-    const c = !isCash && cost.trim() ? parseFloat(cost.replace(/[^0-9.]/g, '')) : undefined;
+    const s = parseAmount(shares);
+    const c = !isCash && cost.trim() ? parseAmount(cost) : undefined;
 
     if (!symbol) { setAddError(t().errors.enterTicker); return; }
-    if (isNaN(s) || s <= 0) { setAddError(isCash ? t().manual.enterAmount : t().manual.positiveShares); return; }
-    if (c !== undefined && (isNaN(c) || c < 0)) { setAddError(t().manual.badCost); return; }
+    if (s === null || s <= 0) { setAddError(isCash ? t().manual.enterAmount : t().manual.positiveShares); return; }
+    if (c === null) { setAddError(t().manual.badCost); return; }
 
     setAddError(null);
     setPending(prev => [...prev, {
@@ -129,7 +130,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <Modal title={t().manual.titles[step]} maxWidth={580} onClose={handleClose}>
+    <Modal title={t().manual.titles[step]} maxWidth={580} onClose={handleClose} unsaved={pending.length > 0}>
         {step === 'name' && <NameStep
           value={accountName}
           onChange={setAccountName}

@@ -158,7 +158,7 @@ export interface PricePoint {
   adjClose: number;
 }
 
-export type ReferenceQuality = 'full' | 'limited' | 'fallback';
+export type ReferenceQuality = 'full' | 'limited' | 'fallback' | 'none';
 export type ChaseSignal = 'ok' | 'near_high' | 'high_into_earnings';
 
 export interface PositionSignal {

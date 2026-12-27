@@ -11,8 +11,9 @@ import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, baseFor, isDemoHolding } from '../data/seed';
-import { applyTrade, applyTrades, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
+import { applyTrade, applyTrades, mergeDuplicates, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
 import { applyScreenshot, screenshotEntries, type ScreenshotHolding } from '../engine/screenshot';
+import { cashIn, cashLines, setCash } from '../engine/cash';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
 import {
   appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename, redateActivity, removeActivity,
@@ -25,10 +26,11 @@ import { clearCompanyCaches } from '../storage/companyStorage';
 import { clearIdeas, renameIdeas } from '../storage/ideasStorage';
 import { clearPlayground } from '../storage/playgroundStorage';
 import { clearIdeaRecord } from '../storage/ideaRecordStorage';
+import { CLEARED_KEY } from '../storage/vaultBundle';
 import { ideaScope } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
-import { t, useMessage, type Text } from '../i18n';
+import { t, usd, useMessage, type Text } from '../i18n';
 
 const newId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -65,9 +67,11 @@ export interface UsePortfolioReturn {
   updateHoldingByTickerAccount: (ticker: string, account: string, patch: Partial<Holding>) => void;
   editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
+  editCash: (account: string, total: number) => void;
   clearAccount: (account: string) => void;
   renameAccount: (from: string, to: string) => RenameResult;
-  clearAllData: () => void;
+  /** `syncCleared` clears the cloud copy before the page reloads. */
+  clearAllData: (syncCleared: () => Promise<void>) => Promise<void>;
   activity: ActivityEntry[];
   setActivityDate: (entry: ActivityEntry, date: string) => void;
   undoText: string | null;
@@ -87,7 +91,7 @@ export interface UsePortfolioReturn {
 }
 
 export function usePortfolio(): UsePortfolioReturn {
-  const [holdings, setHoldings]   = useState<Holding[]>(() => loadHoldings());
+  const [holdings, setHoldings]   = useState<Holding[]>(() => mergeDuplicates(loadHoldings()));
   const [activity, setActivity] = useState<ActivityEntry[]>(() => loadActivity());
   // Not saved: a restore or reload starts without undo, so it can never roll back across one.
   const [lastChange, setLastChange] = useState<LastChange | null>(null);
@@ -229,11 +233,13 @@ export function usePortfolio(): UsePortfolioReturn {
     commit(prev => [...prev, h]);
   }, [commit]);
 
-  const replaceAccount = useCallback((account: string, incoming: Holding[]) => {
+  const replaceAccount = useCallback((account: string, added: Holding[]) => {
+    const incoming = mergeDuplicates(added);
     commit(prev => [...baseFor(prev, incoming).filter(h => h.account !== account), ...incoming]);
   }, [commit]);
 
-  const importAccounts = useCallback((imports: { account: string; holdings: Holding[] }[]) => {
+  const importAccounts = useCallback((added: { account: string; holdings: Holding[] }[]) => {
+    const imports = added.map(i => ({ ...i, holdings: mergeDuplicates(i.holdings) }));
     const diffs = imports.map(({ account, holdings: incoming }) => ({
       account,
       diff: diffAccount(holdingsRef.current.filter(h => h.account === account && !isDemoHolding(h)), incoming),
@@ -261,7 +267,7 @@ export function usePortfolio(): UsePortfolioReturn {
     const t = ticker.toUpperCase();
     const touchesDemo = holdingsRef.current.some(h => h.ticker.toUpperCase() === t && h.account === account && isDemoHolding(h));
     const text = touchesDemo ? null : describeTrade(t, deltaShares, pricePerShare, account);
-    recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId()), undefined, date);
+    recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId(), date), undefined, date);
   }, [recordChange]);
 
   const saveTrades = useCallback((trades: Trade[]) => {
@@ -283,6 +289,14 @@ export function usePortfolio(): UsePortfolioReturn {
     const existing = holdingsRef.current.find(h => h.ticker.toUpperCase() === t && h.account === account);
     const text = existing && isDemoHolding(existing) ? null : describeEdit(t, account, patch.shares ?? existing?.shares ?? 0);
     recordChange(text, prev => upsertHolding(prev, t, account, patch, newId()));
+  }, [recordChange]);
+
+  const editCash = useCallback((account: string, total: number) => {
+    const lines = cashLines(holdingsRef.current, account);
+    const demo = (lines.length ? lines : holdingsRef.current.filter(h => h.account === account)).every(isDemoHolding);
+    const text = demo ? null : t().activity.cash(account, usd(cashIn(holdingsRef.current, account)), usd(total));
+    // A line added to a demo account is demo too, so it leaves with the demo.
+    recordChange(text, prev => setCash(prev, account, total, demo ? `seed-${newId()}` : newId()));
   }, [recordChange]);
 
   const updateHolding = useCallback((id: string, patch: Partial<Holding>) => {
@@ -338,7 +352,10 @@ export function usePortfolio(): UsePortfolioReturn {
 
   const hasDemo = useMemo(() => holdings.some(isDemoHolding), [holdings]);
 
-  const clearAllData = useCallback(() => {
+  const clearAllData = useCallback(async (syncCleared: () => Promise<void>) => {
+    // Empty in memory too, so nothing still loading writes the old holdings back.
+    commit(() => []);
+    localStorage.setItem(CLEARED_KEY, '1');
     clearAll();
     clearActivity();
     clearAccountAliases();
@@ -348,14 +365,15 @@ export function usePortfolio(): UsePortfolioReturn {
     clearIdeas();
     clearPlayground();
     clearIdeaRecord();
+    await syncCleared();
     window.location.reload();
-  }, []);
+  }, [commit]);
 
   return {
     holdings, quotes, snapshot, allSnapshot, accounts,
     selectedAccount, setSelectedAccount,
     addHolding, replaceAccount, importAccounts, deleteHolding, deleteHoldingsByTicker,
-    addSharesToHolding, saveTrades, saveScreenshot, updateHoldingByTickerAccount, editHolding, updateHolding,
+    addSharesToHolding, saveTrades, saveScreenshot, updateHoldingByTickerAccount, editHolding, updateHolding, editCash,
     clearAccount, renameAccount, clearAllData, activity, setActivityDate, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,

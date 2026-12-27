@@ -26,6 +26,7 @@ export function WatchSignals({ tickers, data, signals, config }: Props) {
             {data[ticker].name && <span style={{ fontSize: '13px', color: 'var(--text-dim)' }}>{data[ticker].name}</span>}
             <span style={{ marginLeft: 'auto', fontSize: '14px' }}>${data[ticker].price.toFixed(2)}</span>
             {!sig ? <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>{t().signals.loadingSignal}</span>
+              : sig.referenceQuality === 'none' ? <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>{t().signals.noHistoryShort}</span>
               : quiet(sig) ? <span style={{ fontSize: '12.5px', color: 'var(--text-dim)' }}>{t().signals.noSignal}</span>
               : <SignalBadge sig={sig} config={config} />}
             {sig?.earningsDate && (
