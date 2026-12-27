@@ -645,7 +645,7 @@ export const en = {
       unlock: 'Finish unlocking your vault to get ideas.',
       off: "Ideas aren't set up on this copy of the app (sign-in is not configured).",
     },
-    noCash: 'No cash is recorded. To add it, use Record buy/sell: choose Buy, ticker CASH, put the amount under shares and leave the price empty.',
+    noCash: 'No cash is recorded. To add it, use the Update cash button.',
     cashWaiting: (pct: string) => `Cash waiting · ${pct}`,
     noneAnywhere: 'None in any account.',
     allTogether: 'All accounts together.',

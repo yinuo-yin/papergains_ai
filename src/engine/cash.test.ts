@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Holding } from '../types';
 import { cashIn, defaultCashAccount, newCash, parseCash, setCash } from './cash';
+import { canUndo, snapshotChange, undoChange } from './undo';
 
 const line = (id: string, account: string, shares: number, assetType: Holding['assetType'] = 'cash'): Holding =>
   ({ id, ticker: id.toUpperCase(), account, shares, lastPrice: 1, assetType });
@@ -47,6 +48,19 @@ describe('setCash', () => {
   });
   it('creates a CASH line where there is none', () => {
     expect(setCash(holdings, 'C', 25, 'new').at(-1)).toEqual({ id: 'new', ticker: 'CASH', account: 'C', shares: 25, lastPrice: 1, assetType: 'cash' });
+  });
+});
+
+describe('undoing a cash change', () => {
+  const holdings = [line('spaxx', 'A', 100), line('fcash', 'A', 50), line('cash', 'B', 7)];
+
+  it('puts every touched line back, and drops a line it created', () => {
+    for (const next of [setCash(holdings, 'A', 20, 'new'), setCash(holdings, 'C', 25, 'new')]) {
+      const change = snapshotChange(holdings, next);
+      expect(canUndo(next, change)).toBe(true);
+      expect(undoChange(next, change)).toEqual(expect.arrayContaining(holdings));
+      expect(undoChange(next, change)).toHaveLength(holdings.length);
+    }
   });
 });
 

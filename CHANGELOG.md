@@ -20,6 +20,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ### Changed
 - Editing a cash row opens Update cash instead of the holding editor.
+- When Ideas finds no cash recorded, it now points to the Update cash button.
 
 ## [5.3.0] - 2026-12-27
 

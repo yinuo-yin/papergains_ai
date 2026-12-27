@@ -646,7 +646,7 @@ export const zh: Messages = {
       unlock: '请先完成保险库解锁，再获取投资思路。',
       off: '本站点副本没有启用投资思路（未配置登录功能）。',
     },
-    noCash: '没有记录任何现金。添加方法：点“记录买卖”，选“买入”，代码填 CASH，股数处填金额，价格留空。',
+    noCash: '没有记录任何现金。添加方法：点“更新现金”按钮。',
     cashWaiting: (pct: string) => `闲置现金 · ${pct}`,
     noneAnywhere: '所有账户都没有现金。',
     allTogether: '全部账户合计。',
