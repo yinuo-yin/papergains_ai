@@ -1,7 +1,8 @@
+import { localISODate } from './earnings';
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import { appendActivity, redateActivity, removeActivity, type ActivityEntry } from './activity';
-import { applyTrade, applyTrades, cashTooSmall, tradeEntries, type Trade } from './trade';
+import { applyTrade, applyTrades, cashTooSmall, tradeEntries, type Trade, mergeDuplicates } from './trade';
 import { consolidateHoldings } from './calc';
 import { snapshotChange, canUndo, undoChange } from './undo';
 
@@ -93,5 +94,39 @@ describe('a buy bigger than the cash', () => {
     expect(cashTooSmall([row('c', 'CASH', 0.3, 'cash')], 'AAA', 'Test', 3, 0.1)).toBe(false);
     expect(cashTooSmall(start, 'AAA', 'Test', -100, 20)).toBe(false);
     expect(cashTooSmall(start, 'AAA', 'Test', 100, 0)).toBe(false);
+  });
+});
+
+describe('mergeDuplicates', () => {
+  const row = (patch: Partial<Holding>): Holding => ({ id: 'a', ticker: 'AAPL', shares: 10, lastPrice: 100, account: 'Taxable', assetType: 'stock', ...patch });
+
+  it('adds up one ticker in one account, so all of it can be sold', () => {
+    const merged = mergeDuplicates([row({ costBasis: 100 }), row({ id: 'b', shares: 5, costBasis: 130 })]);
+    expect(merged).toEqual([row({ shares: 15, costBasis: 110 })]);
+    expect(applyTrade(merged, 'AAPL', 'Taxable', -15, 0, 'x')).toEqual([]);
+  });
+
+  it('keeps the cost unknown when part of it is', () => {
+    expect(mergeDuplicates([row({ costBasis: 100 }), row({ id: 'b' })])[0].costBasis).toBeUndefined();
+  });
+
+  it('returns the same list when accounts or tickers differ', () => {
+    const list = [row({}), row({ id: 'b', account: 'Roth' }), row({ id: 'c', ticker: 'KO' })];
+    expect(mergeDuplicates(list)).toBe(list);
+  });
+});
+
+describe('the price after a trade', () => {
+  const held: Holding[] = [{ id: 'a', ticker: 'AAPL', shares: 10, lastPrice: 200, account: 'Taxable', assetType: 'stock' }];
+  const price = (date?: string, holdings = held) => applyTrade(holdings, 'AAPL', 'Taxable', 1, 90, 'x', date)[0].lastPrice;
+
+  it('is not replaced by an older trade', () => {
+    expect(price('2020-01-02')).toBe(200);
+    expect(applyTrades(held, [{ ticker: 'AAPL', account: 'Taxable', deltaShares: 1, price: 90, date: '2020-01-02' }], () => 'x')[0].lastPrice).toBe(200);
+  });
+
+  it("is the trade's for a trade dated today or when there was no price", () => {
+    expect(price(localISODate())).toBe(90);
+    expect(price('2020-01-02', [{ ...held[0], lastPrice: 0 }])).toBe(90);
   });
 });

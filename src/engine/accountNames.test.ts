@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkAccountName, addAlias, resolveAlias, defaultAccount, MAX_ACCOUNT_NAME } from './accountNames';
+import { checkAccountName, addAlias, resolveAlias, defaultAccount, MAX_ACCOUNT_NAME, importNames } from './accountNames';
 
 const accounts = ['Individual - TOD', 'Roth IRA'];
 
@@ -55,5 +55,22 @@ describe('defaultAccount', () => {
     expect(defaultAccount('all', accounts)).toBe('Individual - TOD');
     expect(defaultAccount('Gone', accounts)).toBe('Individual - TOD');
     expect(defaultAccount('all', [])).toBe('');
+  });
+});
+
+describe('importNames', () => {
+  const two = [{ accountNumber: 'X1110979', suggestedName: 'Individual' }, { accountNumber: 'X2221234', suggestedName: 'Individual' }];
+
+  it('tells two accounts with one name apart by account number, keeping the first name', () => {
+    expect(importNames(two, {}, ['Individual'])).toEqual({ X1110979: 'Individual', X2221234: 'Individual 1234' });
+  });
+
+  it('follows a rename of the second one', () => {
+    expect(importNames(two, { 'Individual 1234': 'Joint' }, ['Individual', 'Joint']).X2221234).toBe('Joint');
+  });
+
+  it('stays distinct when the last digits match too', () => {
+    const names = importNames([...two, { accountNumber: 'Y3331234', suggestedName: 'Individual' }], {}, []);
+    expect(new Set(Object.values(names)).size).toBe(3);
   });
 });

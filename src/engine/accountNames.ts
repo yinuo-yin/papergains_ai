@@ -32,6 +32,28 @@ export function resolveAlias(name: string, aliases: AccountAliases, accounts: st
   return target && accounts.includes(target) ? target : name;
 }
 
+/**
+ * The name to pre-fill for each account in one file. The first keeps a shared name; later ones
+ * add the last digits of their account number, so they are not merged.
+ */
+export function importNames(
+  found: { accountNumber: string; suggestedName: string }[],
+  aliases: AccountAliases,
+  accounts: string[],
+): Record<string, string> {
+  const names: Record<string, string> = {};
+  for (const { accountNumber, suggestedName } of found) {
+    const taken = new Set(Object.values(names));
+    let name = resolveAlias(suggestedName, aliases, accounts);
+    for (let n = 1; taken.has(name); n++) {
+      const tail = [accountNumber.slice(-4), n > 1 ? n : ''].join(' ').trim();
+      name = resolveAlias(`${suggestedName.slice(0, MAX_ACCOUNT_NAME - tail.length - 1)} ${tail}`, aliases, accounts);
+    }
+    names[accountNumber] = name;
+  }
+  return names;
+}
+
 /** The account a new entry starts on: the page you are on, else the first account. */
 export function defaultAccount(selected: string, accounts: string[]): string {
   return accounts.includes(selected) ? selected : accounts[0] ?? '';

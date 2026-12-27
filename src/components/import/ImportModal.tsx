@@ -4,14 +4,15 @@ import { parseFidelityCSV, type FidelityParseResult } from '../../parsers/fideli
 import { isPaperGainsCSV, parsePaperGainsCSV } from '../../parsers/papergains';
 import { saveDryPowder } from '../../storage/portfolioStorage';
 import { loadAccountAliases } from '../../storage/accountAliasStorage';
-import { resolveAlias } from '../../engine/accountNames';
+import { importNames } from '../../engine/accountNames';
+import { cashToInvest, type CashEntryMode } from '../../engine/cash';
+import { mergeDuplicates } from '../../engine/trade';
 import { useVaultController } from '../../vault/VaultContext';
 import { buddyAccess } from '../../engine/buddyChat';
 import type { ScreenshotHolding } from '../../engine/screenshot';
 import { BrokerLinks } from './BrokerLinks';
 import { ScreenshotImport } from './ScreenshotImport';
 import { Modal } from '../ui/Modal';
-import { parseAmount } from '../../engine/number';
 import { t, usd } from '../../i18n';
 
 interface Props {
@@ -26,7 +27,6 @@ interface Props {
 }
 
 type Step = 'upload' | 'select' | 'cash' | 'drypowder-detail' | 'confirm' | 'done' | 'screenshot';
-type DryPowderMode = 'flat' | 'pct';
 type CashChoice = 'keep' | 'exclude' | 'drypowder';
 
 interface ImportSummary { positions: number; accounts: number }
@@ -44,7 +44,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
   const [summary, setSummary]           = useState<ImportSummary | null>(null);
   const [cashChoice, setCashChoice]           = useState<CashChoice>('keep');
   const [dryPowderInputs, setDryPowderInputs] = useState<Record<string, string>>({});
-  const [dryPowderMode, setDryPowderMode]     = useState<Record<string, DryPowderMode>>({});
+  const [dryPowderMode, setDryPowderMode]     = useState<Record<string, CashEntryMode>>({});
   const [isBackup, setIsBackup]               = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -72,7 +72,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
       setIsBackup(backup);
       setParseResult(result);
       setSelected(new Set(result.accounts.map(a => a.accountNumber)));
-      setNames(Object.fromEntries(result.accounts.map(a => [a.accountNumber, resolveAlias(a.suggestedName, aliases, existingAccounts)])));
+      setNames(importNames(result.accounts, aliases, existingAccounts));
       setStep('select');
     };
     reader.readAsText(file);
@@ -145,8 +145,8 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
         // Flows through table/chart/weights like any cash position; exclude-cash toggle hides it.
         const totalCash = acct.holdings.filter(h => h.assetType === 'cash').reduce((s, h) => s + h.shares, 0);
         const mode = dryPowderMode[acct.accountNumber] ?? 'flat';
-        const raw = parseAmount(dryPowderInputs[acct.accountNumber] ?? '') ?? 0;
-        const amt = mode === 'pct' ? (raw / 100) * totalCash : raw;
+        const entry = cashToInvest(dryPowderInputs[acct.accountNumber] ?? '', mode, totalCash);
+        const amt = typeof entry === 'number' ? entry : 0;
         holdings = holdings.filter(h => h.assetType !== 'cash');
         if (amt > 0) {
           holdings = [...holdings, {
@@ -166,7 +166,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
     }
     importAccounts(imports);
     saveDryPowder(null);
-    setSummary({ positions: imports.reduce((n, i) => n + i.holdings.length, 0), accounts: imports.length });
+    setSummary({ positions: imports.reduce((n, i) => n + mergeDuplicates(i.holdings).length, 0), accounts: imports.length });
     setStep('done');
   }
 
@@ -182,7 +182,11 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
     done: titles.done,
     screenshot: titles.screenshot,
   }[step];
-  const canImport = selectedCount > 0 && parseResult !== null;
+  const chosenNames = (parseResult?.accounts ?? [])
+    .filter(a => selected.has(a.accountNumber))
+    .map(a => names[a.accountNumber]?.trim() || a.suggestedName);
+  const sameName = new Set(chosenNames).size < chosenNames.length;
+  const canImport = selectedCount > 0 && parseResult !== null && !sameName;
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -239,6 +243,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           selected={selected}
           names={names}
           canImport={canImport}
+          sameName={sameName}
           existingAccounts={existingAccounts}
           onToggle={(num, checked) => setSelected(prev => {
             const next = new Set(prev);
@@ -318,12 +323,16 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
       </div>
 
       {/* Drop zone */}
-      <div
+      <button
+        type="button"
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         onClick={onBrowse}
         style={{
+          display: 'block',
+          width: '100%',
+          font: 'inherit',
           border: `1.5px dashed ${isDragging ? 'var(--accent)' : 'var(--border)'}`,
           borderRadius: '10px',
           padding: '32px 24px',
@@ -334,24 +343,24 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
           marginBottom: '20px',
         }}
       >
-        <div style={{ fontSize: '1.75rem', marginBottom: '12px', color: 'var(--text-dim)' }}>↑</div>
-        <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '4px' }}>
+        <span style={{ display: 'block', fontSize: '1.75rem', marginBottom: '12px', color: 'var(--text-dim)' }}>↑</span>
+        <span style={{ display: 'block', fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '4px' }}>
           {isDragging ? t().importing.dropToUpload : t().importing.dropHere}
-        </div>
-        <div style={{ fontSize: '13px', color: 'var(--text-dim)' }}>
+        </span>
+        <span style={{ display: 'block', fontSize: '13px', color: 'var(--text-dim)' }}>
           {t().importing.or} <span style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{t().importing.browse}</span>
-        </div>
-        <div style={{ marginTop: '16px', fontSize: '13px', color: 'var(--text-dim)' }}>
+        </span>
+        <span style={{ display: 'block', marginTop: '16px', fontSize: '13px', color: 'var(--text-dim)' }}>
           Portfolio_Positions_*.csv · papergains-*.csv
-        </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".csv"
-          style={{ display: 'none' }}
-          onChange={onFileChange}
-        />
-      </div>
+        </span>
+      </button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".csv"
+        style={{ display: 'none' }}
+        onChange={onFileChange}
+      />
 
       {/* Error */}
       {error && (
@@ -387,6 +396,7 @@ interface SelectStepProps {
   selected: Set<string>;
   names: Record<string, string>;
   canImport: boolean;
+  sameName: boolean;
   existingAccounts: string[];
   onToggle: (num: string, checked: boolean) => void;
   onRename: (num: string, name: string) => void;
@@ -394,7 +404,7 @@ interface SelectStepProps {
   onImport: () => void;
 }
 
-function SelectStep({ parseResult, selected, names, canImport, existingAccounts, onToggle, onRename, onBack, onImport }: SelectStepProps) {
+function SelectStep({ parseResult, selected, names, canImport, sameName, existingAccounts, onToggle, onRename, onBack, onImport }: SelectStepProps) {
   const { accounts } = parseResult;
 
   return (
@@ -496,6 +506,8 @@ function SelectStep({ parseResult, selected, names, canImport, existingAccounts,
           {t().importing.skipped(parseResult.skippedRows)}
         </p>
       )}
+
+      {sameName && <p role="alert" style={{ margin: '0 0 20px', fontSize: '13px', color: 'var(--loss)' }}>{t().importing.sameName}</p>}
 
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <button onClick={onBack} className="btn">{t().importing.back}</button>
@@ -671,9 +683,9 @@ interface DryPowderDetailStepProps {
   selected: Set<string>;
   names: Record<string, string>;
   dryPowderInputs: Record<string, string>;
-  dryPowderMode: Record<string, DryPowderMode>;
+  dryPowderMode: Record<string, CashEntryMode>;
   onInputChange: (accountNum: string, val: string) => void;
-  onModeChange: (accountNum: string, mode: DryPowderMode) => void;
+  onModeChange: (accountNum: string, mode: CashEntryMode) => void;
   onBack: () => void;
   onContinue: () => void;
 }
@@ -685,7 +697,12 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
 
   const fmtUsd = (n: number) => usd(n, { maximumFractionDigits: 0 });
 
-  const canContinue = cashAccounts.every(a => parseAmount(dryPowderInputs[a.accountNumber] ?? '') !== null);
+  const rows = cashAccounts.map(a => {
+    const totalCash = a.holdings.filter(h => h.assetType === 'cash').reduce((s, h) => s + h.shares, 0);
+    const mode = dryPowderMode[a.accountNumber] ?? 'flat';
+    return { a, totalCash, mode, entry: cashToInvest(dryPowderInputs[a.accountNumber] ?? '', mode, totalCash) };
+  });
+  const canContinue = rows.every(r => typeof r.entry === 'number');
 
   return (
     <div>
@@ -694,13 +711,8 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
-        {cashAccounts.map(a => {
+        {rows.map(({ a, totalCash, mode, entry }) => {
           const label = names[a.accountNumber]?.trim() || a.suggestedName;
-          const totalCash = a.holdings.filter(h => h.assetType === 'cash').reduce((s, h) => s + h.shares, 0);
-          const mode = dryPowderMode[a.accountNumber] ?? 'flat';
-          const text = dryPowderInputs[a.accountNumber] ?? '';
-          const raw = parseAmount(text);
-          const resolved = raw === null ? null : mode === 'pct' ? (raw / 100) * totalCash : raw;
 
           return (
             <div key={a.accountNumber} style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '8px', border: '1px solid var(--border-faint)' }}>
@@ -714,7 +726,7 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
 
               {/* $/% toggle */}
               <div className="segmented" role="group" aria-label={t().importing.amountType(label)} style={{ marginBottom: '10px', background: 'var(--border)' }}>
-                {(['flat', 'pct'] as DryPowderMode[]).map(m => (
+                {(['flat', 'pct'] as CashEntryMode[]).map(m => (
                   <button key={m} aria-pressed={mode === m} onClick={() => onModeChange(a.accountNumber, m)}>
                     {m === 'flat' ? t().importing.dollarAmount : t().importing.percentOfCash}
                   </button>
@@ -738,12 +750,15 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
                     style={{ paddingLeft: '26px' }}
                   />
                 </div>
-                {mode === 'pct' && resolved !== null && (
+                {mode === 'pct' && typeof entry === 'number' && (
                   <span style={{ fontSize: '13px', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
-                    = {fmtUsd(resolved)}
+                    = {fmtUsd(entry)}
                   </span>
                 )}
               </div>
+              {typeof entry === 'string' && (
+                <p role="alert" style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--loss)' }}>{t().importing.cashRefused[entry]}</p>
+              )}
             </div>
           );
         })}

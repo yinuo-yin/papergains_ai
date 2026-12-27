@@ -33,6 +33,13 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Record buy/sell and Watching now refuse text that is not a ticker, and a ticker can't be watched twice.
 - Selling all of a fractional holding now removes the row.
 - Emptying "Average cost" when editing a holding now removes the cost.
+- The same ticker added twice to one account is now one row, so Edit and selling see all of the shares.
+- A CSV import with two accounts of the same name keeps them apart, and Import waits until the names differ.
+- "Record only the cash to invest" now says why it refuses text or more than 100%.
+- Recording an older trade no longer replaces the holding's current price.
+- A click outside a window no longer discards what you typed.
+- The CSV file picker can now be reached with the keyboard.
+- Tab now stays inside an open window.
 
 ## [5.3.0] - 2026-12-27
 

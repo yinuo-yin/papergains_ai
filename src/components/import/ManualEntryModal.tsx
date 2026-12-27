@@ -130,7 +130,7 @@ export function ManualEntryModal({ existingAccounts, replaceAccount, onClose }: 
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <Modal title={t().manual.titles[step]} maxWidth={580} onClose={handleClose}>
+    <Modal title={t().manual.titles[step]} maxWidth={580} onClose={handleClose} unsaved={pending.length > 0}>
         {step === 'name' && <NameStep
           value={accountName}
           onChange={setAccountName}

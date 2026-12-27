@@ -22,6 +22,17 @@ export function parseCash(text: string): number | null {
   return n === null ? null : toCents(n);
 }
 
+export type CashEntryMode = 'flat' | 'pct';
+
+/** The dollars to record for an imported account, from a flat amount or a percentage of its cash; null while empty. */
+export function cashToInvest(text: string, mode: CashEntryMode, total: number): number | 'invalid' | 'over100' | null {
+  if (!text.trim()) return null;
+  const n = parseAmount(text);
+  if (n === null) return 'invalid';
+  if (mode === 'flat') return n;
+  return n > 100 ? 'over100' : (n / 100) * total;
+}
+
 /** The new total; null while there is nothing to save (empty or unchanged). */
 export function newCash(now: number, mode: CashMode, text: string): number | 'invalid' | 'tooMuch' | null {
   if (!text.trim()) return null;

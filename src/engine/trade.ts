@@ -1,11 +1,36 @@
 import type { Holding } from '../types';
 import { isDemoHolding } from '../data/seed';
 import { describeTrade, type ActivityEntry } from './activity';
+import { localISODate } from './earnings';
 
 export const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
 
 /** Drops the float leftovers of share sums, so selling everything leaves exactly zero. */
 export const roundShares = (n: number) => Math.round(n * 1e8) / 1e8;
+
+/**
+ * One row per ticker and account: shares add up, the cost is the weighted average and stays
+ * unknown if any part is unknown. Returns the same array when there is nothing to merge.
+ */
+export function mergeDuplicates(holdings: Holding[]): Holding[] {
+  const rows = new Map<string, Holding>();
+  for (const h of holdings) {
+    const key = JSON.stringify([h.ticker.toUpperCase(), h.account]);
+    const first = rows.get(key);
+    if (!first) { rows.set(key, h); continue; }
+    const shares = roundShares(first.shares + h.shares);
+    rows.set(key, {
+      ...first,
+      shares,
+      costBasis: first.costBasis !== undefined && h.costBasis !== undefined && shares > 0
+        ? (first.costBasis * first.shares + h.costBasis * h.shares) / shares
+        : undefined,
+      lastPrice: first.lastPrice || h.lastPrice,
+      dayGainLoss: first.dayGainLoss !== undefined && h.dayGainLoss !== undefined ? first.dayGainLoss + h.dayGainLoss : undefined,
+    });
+  }
+  return rows.size === holdings.length ? holdings : [...rows.values()];
+}
 
 const cashAfter = (cash: number, deltaShares: number, price: number) => Math.round((cash - deltaShares * price) * 100) / 100;
 
@@ -18,6 +43,7 @@ export function cashTooSmall(holdings: Holding[], ticker: string, account: strin
 /**
  * Apply a buy (deltaShares > 0) or sell (< 0) to a holding list. Updates shares, average cost
  * and, when a price is given, cash in the same account (skipped if it would go negative).
+ * A trade dated before today does not replace the current price.
  * Returns the same array when nothing changes.
  */
 export function applyTrade(
@@ -27,6 +53,7 @@ export function applyTrade(
   deltaShares: number,
   pricePerShare: number,
   newId: string,
+  date?: string,
 ): Holding[] {
   const t = ticker.toUpperCase();
   const isCash = CASH_TICKERS.includes(t);
@@ -54,11 +81,12 @@ export function applyTrade(
       const newCostBasis = deltaShares > 0 && pricePerShare > 0 && h.costBasis !== undefined
         ? (h.costBasis * h.shares + pricePerShare * deltaShares) / newShares
         : h.costBasis;
+      const past = date !== undefined && date < localISODate();
       next = next.map((item, i) => i !== idx ? item : {
         ...item,
         shares: newShares,
         costBasis: newCostBasis,
-        lastPrice: pricePerShare || item.lastPrice,
+        lastPrice: (past && item.lastPrice) || pricePerShare || item.lastPrice,
       });
     }
   }
@@ -87,7 +115,7 @@ export interface Trade {
 }
 
 export function applyTrades(holdings: Holding[], trades: Trade[], newId: () => string): Holding[] {
-  return trades.reduce((hs, t) => applyTrade(hs, t.ticker, t.account, t.deltaShares, t.price, newId()), holdings);
+  return trades.reduce((hs, t) => applyTrade(hs, t.ticker, t.account, t.deltaShares, t.price, newId(), t.date), holdings);
 }
 
 /** One log line per trade, none for demo holdings. Each has its own `at`, so it can be redated alone. */

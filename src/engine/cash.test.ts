@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Holding } from '../types';
-import { cashIn, defaultCashAccount, newCash, parseCash, setCash } from './cash';
+import { cashIn, defaultCashAccount, newCash, parseCash, setCash, cashToInvest } from './cash';
 import { canUndo, snapshotChange, undoChange } from './undo';
 
 const line = (id: string, account: string, shares: number, assetType: Holding['assetType'] = 'cash'): Holding =>
@@ -70,5 +70,19 @@ describe('defaultCashAccount', () => {
     expect(defaultCashAccount(holdings, ['A', 'B'], 'A')).toBe('A');
     expect(defaultCashAccount(holdings, ['A', 'B'], 'all')).toBe('B');
     expect(defaultCashAccount([], ['A', 'B'], 'all')).toBe('A');
+  });
+});
+
+describe('cashToInvest', () => {
+  it('reads a flat amount or a share of the cash', () => {
+    expect(cashToInvest('1,500', 'flat', 1000)).toBe(1500);
+    expect(cashToInvest('25', 'pct', 1000)).toBe(250);
+    expect(cashToInvest('100', 'pct', 1000)).toBe(1000);
+    expect(cashToInvest(' ', 'flat', 1000)).toBeNull();
+  });
+
+  it('refuses text and more than 100%', () => {
+    expect(cashToInvest('abc', 'flat', 1000)).toBe('invalid');
+    expect(cashToInvest('101', 'pct', 1000)).toBe('over100');
   });
 });

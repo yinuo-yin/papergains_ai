@@ -11,7 +11,7 @@ import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, baseFor, isDemoHolding } from '../data/seed';
-import { applyTrade, applyTrades, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
+import { applyTrade, applyTrades, mergeDuplicates, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
 import { applyScreenshot, screenshotEntries, type ScreenshotHolding } from '../engine/screenshot';
 import { cashIn, cashLines, setCash } from '../engine/cash';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
@@ -91,7 +91,7 @@ export interface UsePortfolioReturn {
 }
 
 export function usePortfolio(): UsePortfolioReturn {
-  const [holdings, setHoldings]   = useState<Holding[]>(() => loadHoldings());
+  const [holdings, setHoldings]   = useState<Holding[]>(() => mergeDuplicates(loadHoldings()));
   const [activity, setActivity] = useState<ActivityEntry[]>(() => loadActivity());
   // Not saved: a restore or reload starts without undo, so it can never roll back across one.
   const [lastChange, setLastChange] = useState<LastChange | null>(null);
@@ -233,11 +233,13 @@ export function usePortfolio(): UsePortfolioReturn {
     commit(prev => [...prev, h]);
   }, [commit]);
 
-  const replaceAccount = useCallback((account: string, incoming: Holding[]) => {
+  const replaceAccount = useCallback((account: string, added: Holding[]) => {
+    const incoming = mergeDuplicates(added);
     commit(prev => [...baseFor(prev, incoming).filter(h => h.account !== account), ...incoming]);
   }, [commit]);
 
-  const importAccounts = useCallback((imports: { account: string; holdings: Holding[] }[]) => {
+  const importAccounts = useCallback((added: { account: string; holdings: Holding[] }[]) => {
+    const imports = added.map(i => ({ ...i, holdings: mergeDuplicates(i.holdings) }));
     const diffs = imports.map(({ account, holdings: incoming }) => ({
       account,
       diff: diffAccount(holdingsRef.current.filter(h => h.account === account && !isDemoHolding(h)), incoming),
@@ -265,7 +267,7 @@ export function usePortfolio(): UsePortfolioReturn {
     const t = ticker.toUpperCase();
     const touchesDemo = holdingsRef.current.some(h => h.ticker.toUpperCase() === t && h.account === account && isDemoHolding(h));
     const text = touchesDemo ? null : describeTrade(t, deltaShares, pricePerShare, account);
-    recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId()), undefined, date);
+    recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId(), date), undefined, date);
   }, [recordChange]);
 
   const saveTrades = useCallback((trades: Trade[]) => {
