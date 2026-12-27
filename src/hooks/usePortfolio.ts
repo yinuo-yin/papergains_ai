@@ -13,6 +13,7 @@ import { tickersNeedingQuotes } from '../engine/quotes';
 import { SEED_HOLDINGS, baseFor, isDemoHolding } from '../data/seed';
 import { applyTrade, applyTrades, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
 import { applyScreenshot, screenshotEntries, type ScreenshotHolding } from '../engine/screenshot';
+import { cashIn, cashLines, setCash } from '../engine/cash';
 import { snapshotChange, canUndo, undoChange, type ChangeSnapshot } from '../engine/undo';
 import {
   appendActivity, describeTrade, describeImport, diffAccount, describeEdit, describeRemoval, describeAccountRemoval, describeRename, redateActivity, removeActivity,
@@ -28,7 +29,7 @@ import { clearIdeaRecord } from '../storage/ideaRecordStorage';
 import { ideaScope } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
-import { t, useMessage, type Text } from '../i18n';
+import { t, usd, useMessage, type Text } from '../i18n';
 
 const newId = () => `manual-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -65,6 +66,7 @@ export interface UsePortfolioReturn {
   updateHoldingByTickerAccount: (ticker: string, account: string, patch: Partial<Holding>) => void;
   editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
+  editCash: (account: string, total: number) => void;
   clearAccount: (account: string) => void;
   renameAccount: (from: string, to: string) => RenameResult;
   clearAllData: () => void;
@@ -285,6 +287,14 @@ export function usePortfolio(): UsePortfolioReturn {
     recordChange(text, prev => upsertHolding(prev, t, account, patch, newId()));
   }, [recordChange]);
 
+  const editCash = useCallback((account: string, total: number) => {
+    const lines = cashLines(holdingsRef.current, account);
+    const demo = (lines.length ? lines : holdingsRef.current.filter(h => h.account === account)).every(isDemoHolding);
+    const text = demo ? null : t().activity.cash(account, usd(cashIn(holdingsRef.current, account)), usd(total));
+    // A line added to a demo account is demo too, so it leaves with the demo.
+    recordChange(text, prev => setCash(prev, account, total, demo ? `seed-${newId()}` : newId()));
+  }, [recordChange]);
+
   const updateHolding = useCallback((id: string, patch: Partial<Holding>) => {
     commit(prev => prev.map(h => (h.id === id ? { ...h, ...patch } : h)));
   }, [commit]);
@@ -355,7 +365,7 @@ export function usePortfolio(): UsePortfolioReturn {
     holdings, quotes, snapshot, allSnapshot, accounts,
     selectedAccount, setSelectedAccount,
     addHolding, replaceAccount, importAccounts, deleteHolding, deleteHoldingsByTicker,
-    addSharesToHolding, saveTrades, saveScreenshot, updateHoldingByTickerAccount, editHolding, updateHolding,
+    addSharesToHolding, saveTrades, saveScreenshot, updateHoldingByTickerAccount, editHolding, updateHolding, editCash,
     clearAccount, renameAccount, clearAllData, activity, setActivityDate, undoText: lastChange?.text ?? null, undoLastChange, hasDemo, loadDemo, clearDemo,
     dryPowder,
     refreshQuotes, quotesLoading, quotesError, quotesAsOf,

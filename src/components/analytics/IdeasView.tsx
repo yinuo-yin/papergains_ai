@@ -29,6 +29,7 @@ interface Props {
   onAsk: (ticker: string, button: HTMLElement) => void;
   onEditProfile: () => void;
   onTry: (ticker: string) => void;
+  onUpdateCash: () => void;
 }
 
 const pct = (v: number) => `${v.toFixed(1)}%`;
@@ -37,7 +38,7 @@ const DIM: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--te
 const CARD: React.CSSProperties = { padding: '16px 20px' };
 const H2: React.CSSProperties = { margin: '0 0 8px', fontSize: '16px' };
 
-export function IdeasView({ holdings: allHoldings, positions: allPositions, selected, profile, accounts: allAccounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk, onEditProfile, onTry }: Props) {
+export function IdeasView({ holdings: allHoldings, positions: allPositions, selected, profile, accounts: allAccounts, demo, finnhubKey, hasMarketData, watchItems, onWatch, onAsk, onEditProfile, onTry, onUpdateCash }: Props) {
   const vault = useVaultController();
   const access = buddyAccess(vault.phase.kind);
   const [showAll, setShowAll] = useState(false);
@@ -129,6 +130,7 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
           </ul>
         )}
         <p style={{ ...DIM, marginTop: '6px' }}>{oneAccount ? t().ideas.oneAccountOnly : t().ideas.allTogether}</p>
+        <button className="btn btn-sm" style={{ marginTop: '10px' }} onClick={onUpdateCash}>{t().cash.update}</button>
       </section>
 
       <section className="card" style={CARD}>

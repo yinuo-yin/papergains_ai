@@ -121,6 +121,15 @@ export const zh: Messages = {
     isTotal: (amount: string) => `总共 $${amount}`,
   },
 
+  cash: {
+    update: '更新现金', now: '当前现金：', how: '修改方式',
+    modes: { set: '设为', change: '存入或取出', add: '存入', takeOut: '取出' },
+    newTotal: '新的现金总额', amount: '金额',
+    preview: (from: string, to: string) => `从 ${from} 变为 ${to}`,
+    fund: (ticker: string, value: string) => `${ticker}（${value}）也计为现金；请按持仓编辑。`,
+    refused: { invalid: '请输入金额，例如 1,200.50。', tooMuch: '超过了该账户的现金。' },
+  },
+
   edit: {
     badShares: '股数无效。', zeroShares: '股数不能为零。如需移除，请删除该持仓。',
     totalShares: '总股数', averageCost: '平均成本', lastPrice: '最新价格', optional: '选填',
@@ -848,6 +857,7 @@ export const zh: Messages = {
     trade: (buy: boolean, shares: string, ticker: string, price: string | null, account: string) =>
       `在 ${account} ${buy ? '买入' : '卖出'} ${shares} 股 ${ticker}${price ? `，价格 ${price}` : ''}`,
     edit: (ticker: string, account: string, shares: string) => `修改了 ${account} 中的 ${ticker}：现为 ${shares} 股`,
+    cash: (account: string, from: string, to: string) => `${account} 的现金：${from} → ${to}`,
     addition: (ticker: string, account: string, shares: string) => `在 ${account} 添加了 ${ticker}：${shares} 股`,
     removal: (ticker: string, account: string | null) => `从${account === null ? '全部账户' : ` ${account} `}中删除了 ${ticker}`,
     accountRemoval: (account: string, count: number) => `删除了账户 ${account}（${count} 项持仓）`,

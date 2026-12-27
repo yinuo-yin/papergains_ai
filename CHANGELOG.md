@@ -15,6 +15,12 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- **Update cash** window: set an account's cash to a new total, or add or take out an amount. It opens from the Portfolio holdings header and the Ideas "cash waiting" card. Changes to your own cash show in Recent changes and can be undone.
+
+### Changed
+- Editing a cash row opens Update cash instead of the holding editor.
+
 ## [5.3.0] - 2026-12-27
 
 ### Added

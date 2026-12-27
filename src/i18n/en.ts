@@ -120,6 +120,15 @@ export const en = {
     isTotal: (amount: string) => `$${amount} total`,
   },
 
+  cash: {
+    update: 'Update cash', now: 'Cash now:', how: 'How to change it',
+    modes: { set: 'Set to', change: 'Add or take out', add: 'Add', takeOut: 'Take out' },
+    newTotal: 'New cash total', amount: 'Amount',
+    preview: (from: string, to: string) => `From ${from} to ${to}`,
+    fund: (ticker: string, value: string) => `${ticker} (${value}) is also counted as cash; edit it as a holding.`,
+    refused: { invalid: 'Enter an amount such as 1,200.50.', tooMuch: 'That is more than the cash in this account.' },
+  },
+
   edit: {
     badShares: 'Invalid share count.', zeroShares: 'Shares cannot be zero. Delete the holding instead.',
     totalShares: 'Total shares', averageCost: 'Average cost', lastPrice: 'Last price', optional: 'Optional',
@@ -848,6 +857,7 @@ export const en = {
     trade: (buy: boolean, shares: string, ticker: string, price: string | null, account: string) =>
       `${buy ? 'Bought' : 'Sold'} ${shares} ${ticker}${price ? ` at ${price}` : ''} in ${account}`,
     edit: (ticker: string, account: string, shares: string) => `Edited ${ticker} in ${account}: now ${shares} shares`,
+    cash: (account: string, from: string, to: string) => `Cash in ${account}: ${from} → ${to}`,
     addition: (ticker: string, account: string, shares: string) => `Added ${ticker} to ${account}: ${shares} shares`,
     removal: (ticker: string, account: string | null) => `Removed ${ticker} from ${account ?? 'all accounts'}`,
     accountRemoval: (account: string, count: number) => `Removed account ${account} (${count} ${count === 1 ? 'holding' : 'holdings'})`,

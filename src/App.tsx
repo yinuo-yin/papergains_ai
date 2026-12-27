@@ -29,6 +29,8 @@ import { ImportModal } from './components/import/ImportModal';
 import { ManualEntryModal } from './components/import/ManualEntryModal';
 import { PositionEditModal } from './components/holdings/PositionEditModal';
 import { TradeModal } from './components/holdings/TradeModal';
+import { CashModal } from './components/holdings/CashModal';
+import { cashLines, defaultCashAccount } from './engine/cash';
 import { RecentChanges } from './components/holdings/RecentChanges';
 import { ChatPanel } from './components/chat/ChatPanel';
 import { useBuddy } from './hooks/useBuddy';
@@ -81,6 +83,7 @@ export default function App() {
     saveScreenshot,
     updateHoldingByTickerAccount,
     editHolding,
+    editCash,
     activity,
     setActivityDate,
     undoText,
@@ -146,6 +149,8 @@ export default function App() {
   const [showManualEntry, setShowManualEntry] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
   const [editPosition, setEditPosition] = useState<string | null>(null);
+  // The account the Update cash window starts on; null while closed.
+  const [cashAccount, setCashAccount] = useState<string | null>(null);
   const [snapshotTicker, setSnapshotTicker] = useState<string | null>(null);
   // The button that opened the buddy panel (focus returns to it); null while closed.
   const [chatOpener, setChatOpener] = useState<HTMLElement | null>(null);
@@ -341,6 +346,15 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  const openCash = (from = accounts) => setCashAccount(defaultCashAccount(holdings, from, selectedAccount));
+
+  // A cash row is edited as cash, starting on an account that has it.
+  function editRow(ticker: string) {
+    const withCash = accounts.filter(a => cashLines(holdings, a).some(h => h.ticker.toUpperCase() === ticker.toUpperCase()));
+    if (withCash.length) openCash(withCash);
+    else setEditPosition(ticker);
+  }
+
   // Tickers the buddy's answers are searched for.
   const spot = (text: string) => spotTickers(text, [
     ...IDEA_LIST.map(l => l.ticker),
@@ -457,6 +471,7 @@ export default function App() {
                   meta={t().app.positions(displaySnapshot.positions.length, excludeCash)}
                   actions={<>
                     {boardHidden && <button onClick={toggleBoard} className="btn btn-sm">{t().app.showBoard}</button>}
+                    <button onClick={() => openCash()} className="btn btn-sm">{t().cash.update}</button>
                     <button onClick={() => exportHoldingsToCsv(holdings)} className="btn btn-sm" title={t().app.downloadCsv}>{t().common.export}</button>
                     <button onClick={() => setShowImport(true)} className="btn btn-sm">{t().common.import}</button>
                   </>}
@@ -465,7 +480,7 @@ export default function App() {
                     positions={displaySnapshot.positions}
                     selectedAccount={selectedAccount}
                     onDeletePosition={deleteHoldingsByTicker}
-                    onEditPosition={setEditPosition}
+                    onEditPosition={editRow}
                     buckets={buckets}
                     onSetBucket={setBucket}
                     onDragStart={(e, ticker) => board.start(e, { ticker, from: buckets[ticker.toUpperCase()] ?? null })}
@@ -525,6 +540,7 @@ export default function App() {
                 onAsk={(ticker, button) => { buddy.prefill(ticker, false); setChatOpener(button); }}
                 onEditProfile={() => setShowProfile(true)}
                 onTry={ticker => tryInPlayground(ticker, 'ideas')}
+                onUpdateCash={() => openCash()}
               />
             )}
 
@@ -639,6 +655,17 @@ export default function App() {
           holdings={holdings}
           onDirectEdit={editHolding}
           onClose={() => setEditPosition(null)}
+        />
+      )}
+
+      {cashAccount !== null && (
+        <CashModal
+          accounts={accounts}
+          initialAccount={cashAccount}
+          holdings={holdings}
+          quotes={quotes}
+          onSave={editCash}
+          onClose={() => setCashAccount(null)}
         />
       )}
 
