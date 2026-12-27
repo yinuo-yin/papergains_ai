@@ -1,7 +1,7 @@
 import { resolveAlias, type AccountAliases } from './accountNames';
 import { isTradeDate } from './activity';
 import { localISODate } from './earnings';
-import { applyTrades, type Trade } from './trade';
+import { applyTrades, cashTooSmall, roundShares, type Trade } from './trade';
 import type { Holding } from '../types';
 import { locale, t } from '../i18n';
 
@@ -46,6 +46,8 @@ const PER_SHARE = /at|@|each|per share|价|每股|一股|以/i;
 
 // The date must end there, or "on 12/20th" would glue "th" onto the ticker.
 const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
+
+export const isTicker = (s: string) => new RegExp(`^${TICKER}$`, 'i').test(s);
 
 export const toNumber = (s: string) => Number(s.replace(/,/g, ''));
 
@@ -138,13 +140,13 @@ export function toTrade({ side, ticker, shares, price, account, date }: TradeDra
 
 function checkRow(row: TradeDraft, holdings: Holding[], today: string): string | null {
   const { ticker, account, deltaShares, price } = toTrade(row);
-  if (!new RegExp(`^${TICKER}$`, 'i').test(ticker)) return t().errors.enterTicker;
-  if (!(Math.abs(deltaShares) > 0 && Number.isFinite(deltaShares))) return t().errors.enterShares;
+  if (!isTicker(ticker)) return t().errors.enterTicker;
+  if (!(toNumber(row.shares) > 0 && Number.isFinite(deltaShares))) return t().errors.enterShares;
   if (row.price.trim() && !(price > 0 && Number.isFinite(price))) return t().errors.priceAboveZero;
   if (row.askPrice && row.price.trim()) return t().errors.pickAmount;
   if (!account) return t().errors.pickAccount;
   if (!isTradeDate(row.date, today)) return t().errors.pickTradeDate;
-  const held = holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0;
+  const held = roundShares(holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0);
   if (-deltaShares > held) {
     return held === 0 ? t().errors.notHeld(ticker, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), ticker, account);
   }
@@ -158,5 +160,16 @@ export function checkTrades(rows: TradeDraft[], holdings: Holding[], today = loc
     const error = checkRow(row, held, today);
     if (!error) held = applyTrades(held, [toTrade(row)], () => `check-${row.id}`);
     return error;
+  });
+}
+
+/** Per row: a buy that its account's cash, after the rows above, cannot pay for. */
+export function unpaidRows(rows: TradeDraft[], holdings: Holding[]): boolean[] {
+  let held = holdings;
+  return rows.map(row => {
+    const { ticker, account, deltaShares, price } = toTrade(row);
+    const unpaid = cashTooSmall(held, ticker, account, deltaShares, price);
+    held = applyTrades(held, [toTrade(row)], () => `cash-${row.id}`);
+    return unpaid;
   });
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { Holding } from '../../types';
-import { cashChangeForTrade, type Trade } from '../../engine/trade';
+import { cashChangeForTrade, cashTooSmall, roundShares, type Trade } from '../../engine/trade';
 import { isTradeDate, MIN_TRADE_DATE } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import { Modal } from '../ui/Modal';
 import { TypeTrades } from './TypeTrades';
+import { parseAmount } from '../../engine/number';
+import { isTicker } from '../../engine/typedTrades';
 import { locale, t } from '../../i18n';
 
 interface Props {
@@ -14,12 +16,13 @@ interface Props {
   selectedAccount: string;
   onSaveTrades: (trades: Trade[]) => void;
   onTrade: (ticker: string, account: string, delta: number, price: number, date: string) => void;
+  onUpdateCash: (account: string) => void;
   onClose: () => void;
 }
 
 const amount = (n: number) => `$${Math.abs(n).toLocaleString(locale(), { maximumFractionDigits: 2 })}`;
 
-export function TradeModal({ accounts, initialAccount, holdings, selectedAccount, onTrade, onSaveTrades, onClose }: Props) {
+export function TradeModal({ accounts, initialAccount, holdings, selectedAccount, onTrade, onSaveTrades, onUpdateCash, onClose }: Props) {
   const [mode, setMode]       = useState<'form' | 'type'>('form');
   const [side, setSide]       = useState<'buy' | 'sell'>('buy');
   const [ticker, setTicker]   = useState('');
@@ -30,23 +33,30 @@ export function TradeModal({ accounts, initialAccount, holdings, selectedAccount
   const [error, setError]     = useState<string | null>(null);
 
   const symbol = ticker.trim().toUpperCase();
-  const shares = parseFloat(sharesInput.replace(/[^0-9.]/g, '')) || 0;
-  const price  = parseFloat(priceInput.replace(/[^0-9.]/g, '')) || 0;
+  const shares = parseAmount(sharesInput) ?? 0;
+  const price  = parseAmount(priceInput) ?? 0;
   const delta  = side === 'buy' ? shares : -shares;
-  const held   = holdings.find(h => h.ticker.toUpperCase() === symbol && h.account === account)?.shares ?? 0;
+  const held   = roundShares(holdings.find(h => h.ticker.toUpperCase() === symbol && h.account === account)?.shares ?? 0);
   const cashChange = shares > 0 && symbol ? cashChangeForTrade(holdings, symbol, account, delta, price) : 0;
 
-  function handleSave() {
-    if (!symbol) { setError(t().errors.enterTicker); return; }
-    if (!account) { setError(t().errors.selectAccount); return; }
-    if (shares <= 0) { setError(t().errors.enterShares); return; }
+  const unpaid = cashTooSmall(holdings, symbol, account, delta, price);
+
+  /** False when the form is refused. */
+  function handleSave(): boolean {
+    const refuse = (message: string) => { setError(message); return false; };
+    if (!symbol) return refuse(t().errors.enterTicker);
+    // A ticker you already hold passes even if imported in another form.
+    if (held === 0 && !isTicker(symbol)) return refuse(t().errors.badTicker);
+    if (!account) return refuse(t().errors.selectAccount);
+    if (shares <= 0) return refuse(t().errors.enterShares);
+    if (priceInput.trim() && price <= 0) return refuse(t().errors.priceAboveZero);
     if (side === 'sell' && shares > held) {
-      setError(held === 0 ? t().errors.notHeld(symbol, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), symbol, account));
-      return;
+      return refuse(held === 0 ? t().errors.notHeld(symbol, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), symbol, account));
     }
-    if (!isTradeDate(date)) { setError(t().errors.pickTradeDate); return; }
+    if (!isTradeDate(date)) return refuse(t().errors.pickTradeDate);
     onTrade(symbol, account, delta, price, date);
     onClose();
+    return true;
   }
 
   return (
@@ -94,6 +104,12 @@ export function TradeModal({ accounts, initialAccount, holdings, selectedAccount
           {cashChange !== 0 && (
             <p style={{ margin: '0 0 16px', padding: '10px 14px', background: 'var(--bg-elevated)', borderRadius: '6px', fontSize: '13px', color: 'var(--text-dim)' }}>
               {t().trade.cashChange(amount(cashChange), cashChange < 0)}
+            </p>
+          )}
+          {unpaid && (
+            <p role="status" style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--warn)' }}>
+              {t().trade.cashShort(account)}{' '}
+              <button className="link-btn" onClick={() => { if (handleSave()) onUpdateCash(account); }}>{t().trade.recordAndUpdateCash}</button>
             </p>
           )}
           {error && <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--loss)' }}>{error}</p>}

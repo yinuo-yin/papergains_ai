@@ -1,6 +1,8 @@
 import type { PortfolioSnapshot } from '../../types';
 import type { AccountFilter } from '../../hooks/usePortfolio';
 import { coloredSectors } from '../charts/sectorColors';
+import { healthCheck, isCompany } from '../../engine/health';
+import { useIndustries } from '../../hooks/useIndustries';
 import { Section } from '../ui/Section';
 import { sectorName, t, usd } from '../../i18n';
 
@@ -30,8 +32,18 @@ function Stat({ label, value, children }: { label: string; value: string; childr
   );
 }
 
-export function SummaryCard({ snapshot, selectedAccount }: { snapshot: PortfolioSnapshot; selectedAccount: AccountFilter }) {
-  const sectors = coloredSectors(snapshot.sectorWeights);
+interface Props {
+  snapshot: PortfolioSnapshot;
+  selectedAccount: AccountFilter;
+  finnhubKey: string | null;
+  hasMarketData: boolean;
+}
+
+export function SummaryCard({ snapshot, selectedAccount, finnhubKey, hasMarketData }: Props) {
+  const { positions } = snapshot;
+  // The health check's grouping, so the two never disagree.
+  const { industries } = useIndustries(positions.filter(isCompany).map(p => p.ticker), finnhubKey, hasMarketData);
+  const sectors = coloredSectors(healthCheck(positions, positions, industries).sectorWeights);
   return (
     <Section id="summary" meta={selectedAccount === 'all' ? t().common.allAccounts : selectedAccount}>
       <div style={{ padding: '0 20px 20px' }}>

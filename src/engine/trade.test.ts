@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import { appendActivity, redateActivity, removeActivity, type ActivityEntry } from './activity';
-import { applyTrade, applyTrades, tradeEntries, type Trade } from './trade';
+import { applyTrade, applyTrades, cashTooSmall, tradeEntries, type Trade } from './trade';
+import { consolidateHoldings } from './calc';
 import { snapshotChange, canUndo, undoChange } from './undo';
 
 const row = (id: string, ticker: string, shares: number, assetType: Holding['assetType'] = 'stock'): Holding =>
@@ -53,5 +54,44 @@ describe('adding cash with Record buy/sell', () => {
     expect(once[0]).toEqual(held[0]);
     expect(once[1]).toMatchObject({ ticker: 'CASH', shares: 500, lastPrice: 1, assetType: 'cash' });
     expect(applyTrade(once, 'CASH', 'A', 100, 0, 'x')[1]).toMatchObject({ shares: 600, lastPrice: 1 });
+  });
+});
+
+describe('buying more of a holding with no average cost', () => {
+  const unknown: Holding = { ...row('a', 'AAA', 10), costBasis: undefined };
+
+  it('keeps the cost unknown instead of counting the old shares as free', () => {
+    expect(applyTrade([unknown], 'AAA', 'Test', 10, 100, 'x')[0]).toMatchObject({ shares: 20, costBasis: undefined });
+  });
+
+  it('shows no gain when another account of the same ticker has a cost', () => {
+    const other: Holding = { ...row('b', 'AAA', 10), account: 'Other' };
+    const [position] = consolidateHoldings([unknown, other], {});
+    expect(position).toMatchObject({ costBasis: undefined, totalGainLoss: undefined, gainLossPct: undefined });
+  });
+});
+
+describe('fractional shares', () => {
+  it('removes the row once 0.1 + 0.2 is all sold', () => {
+    const bought = applyTrades([], [trade('AAA', 0.1), trade('AAA', 0.2)], () => 'n');
+    expect(bought[0].shares).toBe(0.3);
+    expect(applyTrade(bought, 'AAA', 'Test', -0.3, 20, 'x')).toEqual([]);
+  });
+
+  it('sells a holding saved with float leftovers in full', () => {
+    expect(applyTrade([row('a', 'AAA', 0.7999999999999999)], 'AAA', 'Test', -0.8, 20, 'x')).toEqual([]);
+  });
+});
+
+describe('a buy bigger than the cash', () => {
+  it('is reported, and leaves the cash as it was', () => {
+    expect(cashTooSmall(start, 'AAA', 'Test', 100, 20)).toBe(true);
+    expect(applyTrade(start, 'AAA', 'Test', 100, 20, 'x')[0].shares).toBe(1000);
+  });
+
+  it('is not reported for a buy the cash covers exactly, a sale, or a buy with no price', () => {
+    expect(cashTooSmall([row('c', 'CASH', 0.3, 'cash')], 'AAA', 'Test', 3, 0.1)).toBe(false);
+    expect(cashTooSmall(start, 'AAA', 'Test', -100, 20)).toBe(false);
+    expect(cashTooSmall(start, 'AAA', 'Test', 100, 0)).toBe(false);
   });
 });

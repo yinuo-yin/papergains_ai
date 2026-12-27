@@ -70,33 +70,21 @@ export interface SignalInput {
   fallbackHigh?: number;          // Finnhub 52-week high, used when history is empty
 }
 
-export function computeSignal(input: SignalInput, cfg: SignalConfig): PositionSignal {
-  const { ticker, assetType, bucket, thesisIntact, currentPrice, history, daysToEarnings } = input;
+/** What the price is measured against, plus the earnings date: everything that does not move with the price. */
+type Reference = Pick<PositionSignal, 'ticker' | 'referenceHigh' | 'referenceQuality' | 'referenceInflated' | 'daysToEarnings' | 'earningsDate'>;
+type Current = Pick<SignalInput, 'assetType' | 'bucket' | 'thesisIntact' | 'currentPrice'>;
 
-  let referenceHigh: number;
-  let referenceQuality: ReferenceQuality;
-  let referenceInflated: boolean;
+function assess(ref: Reference, { assetType, bucket, thesisIntact, currentPrice }: Current, cfg: SignalConfig): PositionSignal {
+  const { ticker, referenceHigh, referenceInflated, daysToEarnings, earningsDate } = ref;
+  // Without a high or a price there is nothing to compare, so no signal of any kind.
+  const known = referenceHigh > 0 && currentPrice > 0;
+  const referenceQuality = known ? ref.referenceQuality : 'none';
 
-  if (history.length >= 10) {
-    const ref = computeReferenceHigh(history, cfg);
-    referenceHigh   = ref.high;
-    referenceQuality = ref.quality;
-    referenceInflated = ref.inflated;
-  } else if (input.fallbackHigh && input.fallbackHigh > 0) {
-    referenceHigh    = input.fallbackHigh;
-    referenceQuality = 'fallback';
-    referenceInflated = false;
-  } else {
-    referenceHigh    = currentPrice;
-    referenceQuality = 'fallback';
-    referenceInflated = false;
-  }
-
-  const drawdown  = referenceHigh > 0 ? (currentPrice - referenceHigh) / referenceHigh : 0;
-  const proximity = referenceHigh > 0 ? (referenceHigh - currentPrice) / referenceHigh : 0;
+  const drawdown  = known ? (currentPrice - referenceHigh) / referenceHigh : 0;
+  const proximity = known ? (referenceHigh - currentPrice) / referenceHigh : 0;
 
   // Don't-chase signal
-  const nearHigh = proximity <= cfg.chaseProximity;
+  const nearHigh = known && proximity <= cfg.chaseProximity;
   const earnSoon = daysToEarnings !== null && daysToEarnings <= cfg.earningsWindowDays;
   const chase: ChaseSignal =
     nearHigh && earnSoon ? 'high_into_earnings' :
@@ -112,17 +100,12 @@ export function computeSignal(input: SignalInput, cfg: SignalConfig): PositionSi
   const deepestThreshold = sortedTiers.length > 0 ? sortedTiers[0].threshold : -Infinity;
   const cashFlowEligible = isCashFlowEligible(assetType);
   const eligibleForDryPowder =
+    known &&
     drawdown <= deepestThreshold &&
     bucket === 'dip-buy' &&
     cashFlowEligible &&
     thesisIntact &&
     !referenceInflated;
-
-  // Earnings date string
-  const earningsDate: string | null =
-    daysToEarnings !== null
-      ? new Date(Date.now() + daysToEarnings * 86400000).toISOString().split('T')[0]
-      : null;
 
   return {
     ticker,
@@ -140,4 +123,23 @@ export function computeSignal(input: SignalInput, cfg: SignalConfig): PositionSi
     earningsDate,
     computedAt: Date.now(),
   };
+}
+
+export function computeSignal(input: SignalInput, cfg: SignalConfig): PositionSignal {
+  const { ticker, history, daysToEarnings } = input;
+  const ref = history.length >= 10
+    ? computeReferenceHigh(history, cfg)
+    : { high: input.fallbackHigh ?? 0, quality: 'fallback' as const, inflated: false };
+  const earningsDate = daysToEarnings !== null
+    ? new Date(Date.now() + daysToEarnings * 86400000).toISOString().split('T')[0]
+    : null;
+  return assess({
+    ticker, daysToEarnings, earningsDate,
+    referenceHigh: ref.high, referenceQuality: ref.quality, referenceInflated: ref.inflated,
+  }, input, cfg);
+}
+
+/** A saved signal judged at today's price, decision and settings. Needs no history or network. */
+export function repriceSignal(signal: PositionSignal, current: Current, cfg: SignalConfig): PositionSignal {
+  return { ...assess(signal, current, cfg), computedAt: signal.computedAt };
 }

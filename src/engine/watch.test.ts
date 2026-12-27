@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WATCH_CAP, canAddWatch, canDropOnBoard, watchSignal, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
+  WATCH_CAP, canAddWatch, canDropOnBoard, watchRefusal, watchSignal, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
 } from './watch';
 import { DEFAULT_SIGNAL_CONFIG, type WatchData, type WatchItem } from '../types';
 
@@ -90,5 +90,14 @@ describe('canDropOnBoard', () => {
     expect(canDropOnBoard({ ticker: 'SPAXX', from: null }, 'hold', markable)).toBe(false);
     expect(canDropOnBoard({ ticker: 'NVDA', from: 'add-watch' }, 'add', markable)).toBe(false);
     expect(canDropOnBoard({ ticker: 'VTI', from: 'hold' }, 'add-watch', markable)).toBe(false);
+  });
+});
+
+describe('watchRefusal', () => {
+  const items: WatchItem[] = [{ id: '1', ticker: 'NVDA', addedAt: 0 }];
+
+  it('refuses names that are not tickers, holdings and repeats', () => {
+    expect(['APPLE INC', 'NOT A TICKER!!', 'KO', 'NVDA', 'BRK.B'].map(t => watchRefusal(t, new Set(['KO']), items)))
+      .toEqual(['bad', 'bad', 'held', 'watched', null]);
   });
 });

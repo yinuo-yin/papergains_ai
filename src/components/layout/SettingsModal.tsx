@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { LanguageSwitch } from './LanguageSwitch';
+import { useVaultController } from '../../vault/VaultContext';
 import { t } from '../../i18n';
 
 interface Props {
@@ -16,12 +17,14 @@ const NOTE: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--t
 
 export function SettingsModal({ username, onUsernameChange, onExport, onClearAll, onClose }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const sync = useVaultController().phase.kind;
 
   if (confirming) {
     return (
       <Modal title={t().settings.clearTitle} onClose={onClose}>
         <p style={{ margin: '0 0 20px', fontSize: '14px', color: 'var(--text)' }}>
           {t().settings.clearWarning}
+          {sync !== 'off' && ` ${sync === 'synced' ? t().settings.clearSynced : t().settings.clearBrowserOnly}`}
         </p>
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
           <button className="btn" autoFocus onClick={() => setConfirming(false)}>{t().common.cancel}</button>

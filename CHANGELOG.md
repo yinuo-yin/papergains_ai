@@ -22,6 +22,18 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Editing a cash row opens Update cash instead of the holding editor.
 - When Ideas finds no cash recorded, it now points to the Update cash button.
 
+### Fixed
+- With sync on, "Clear all data" now clears the cloud copy too; if it can't, you are asked which copy to keep instead of the old holdings coming back on their own.
+- Buying more of a holding with no average cost no longer counts the old shares as free and shows a false gain.
+- Signals say "No price history" instead of "near high" when there is nothing to compare the price with.
+- Signals now follow the current price without pressing Refresh signals.
+- The Summary's sectors now match the health check's.
+- A buy bigger than the account's cash now says the cash will not change, and offers to update it.
+- A minus sign or other stray text in shares, price, cost or cash amounts is now refused instead of silently dropped.
+- Record buy/sell and Watching now refuse text that is not a ticker, and a ticker can't be watched twice.
+- Selling all of a fractional holding now removes the row.
+- Emptying "Average cost" when editing a holding now removes the cost.
+
 ## [5.3.0] - 2026-12-27
 
 ### Added

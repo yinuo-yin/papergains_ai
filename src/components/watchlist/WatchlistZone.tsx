@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Position, WatchItem, HoldingBucket } from '../../types';
 import type { useWatchData } from '../../hooks/useWatchData';
 import type { BoardDrag } from '../../hooks/useBoardDrag';
-import { WATCH_CAP, canAddWatch, canDropOnBoard, rangePosition, rangeWords, type BoardDragItem, type BoardZone } from '../../engine/watch';
+import { WATCH_CAP, canAddWatch, canDropOnBoard, rangePosition, rangeWords, watchRefusal, type BoardDragItem, type BoardZone } from '../../engine/watch';
 import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
 import { Tooltip } from '../ui/Tooltip';
 import { Icon } from '../ui/Icon';
@@ -84,7 +84,7 @@ export function WatchlistZone({ positions, markable, watchItems, watch, buckets,
                 </span>
               )}
             </div>
-            {zone.id === 'add-watch' && <AddWatchInput holdingTickers={holdingTickers} full={!canAddWatch(watchItems)} onAdd={onAddWatchItem} />}
+            {zone.id === 'add-watch' && <AddWatchInput holdingTickers={holdingTickers} items={watchItems} full={!canAddWatch(watchItems)} onAdd={onAddWatchItem} />}
           </section>
         );
       })}
@@ -120,19 +120,21 @@ function WatchDetail({ ticker, watch }: { ticker: string; watch: Props['watch'] 
   );
 }
 
-function AddWatchInput({ holdingTickers, full, onAdd }: {
+function AddWatchInput({ holdingTickers, items, full, onAdd }: {
   holdingTickers: Set<string>;
+  items: WatchItem[];
   full: boolean;
   onAdd: (ticker: string) => void;
 }) {
   const [value, setValue] = useState('');
-  const [held, setHeld] = useState(false);
+  const [refused, setRefused] = useState<ReturnType<typeof watchRefusal>>(null);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const t = value.trim().toUpperCase();
     if (!t || full) return;
-    if (holdingTickers.has(t)) { setHeld(true); return; }
+    const why = watchRefusal(t, holdingTickers, items);
+    if (why) { setRefused(why); return; }
     onAdd(t);
     setValue('');
   }
@@ -145,12 +147,12 @@ function AddWatchInput({ holdingTickers, full, onAdd }: {
           aria-label={t().board.tickerToWatch}
           placeholder={t().board.addTicker}
           value={value}
-          onChange={e => { setValue(e.target.value.toUpperCase()); setHeld(false); }}
+          onChange={e => { setValue(e.target.value.toUpperCase()); setRefused(null); }}
           style={{ minWidth: 0, minHeight: '34px', padding: '4px 10px', fontSize: '13px' }}
         />
         <button type="submit" className="btn btn-sm" disabled={full || !value.trim()} style={{ minHeight: '34px', whiteSpace: 'nowrap' }}>{t().board.watch}</button>
       </div>
-      {held && <p role="alert" style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--loss)' }}>{t().board.alreadyHeld}</p>}
+      {refused && <p role="alert" style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--loss)' }}>{{ bad: t().errors.badTicker, held: t().board.alreadyHeld, watched: t().board.alreadyWatched }[refused]}</p>}
       {full && <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--warn)' }}>{t().board.full(WATCH_CAP)}</p>}
     </form>
   );

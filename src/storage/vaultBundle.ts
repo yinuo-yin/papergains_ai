@@ -54,6 +54,12 @@ export const DEVICE_KEYS = [
   LANGUAGE_KEY,            // chosen language
 ] as const;
 
+/**
+ * Set by "Clear all data" until the cloud copy is cleared too or the member has chosen a copy, so an
+ * empty browser is never refilled from the cloud without asking.
+ */
+export const CLEARED_KEY = 'pg:cleared';
+
 export interface VaultBundle {
   schema: typeof BUNDLE_SCHEMA;
   items: Partial<Record<(typeof VAULT_KEYS)[number], string>>;
@@ -118,12 +124,12 @@ export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
     if (v != null) storage.setItem(k, v);
     else storage.removeItem(k);
   }
-  for (const k of CACHE_KEYS) storage.removeItem(k);
+  for (const k of [...CACHE_KEYS, CLEARED_KEY]) storage.removeItem(k);
 }
 
 /** Remove every saved key from this browser (used on sign-out "forget"). */
 export function clearLocalData(storage: KV = localStorage): void {
-  for (const k of [...VAULT_KEYS, ...CACHE_KEYS, ...DEVICE_KEYS]) storage.removeItem(k);
+  for (const k of [...VAULT_KEYS, ...CACHE_KEYS, ...DEVICE_KEYS, CLEARED_KEY]) storage.removeItem(k);
 }
 
 /** True when the bundle has no holdings worth protecting. */
@@ -156,12 +162,14 @@ const withoutLog = (b: VaultBundle) => {
 /**
  * Brings this browser and an unlocked cloud copy together where nothing needs choosing: `same` apart from
  * the idea log, or `restored` because this browser had nothing to protect. The log fills itself in, so the
- * two are merged rather than asked about. `choose` leaves this browser untouched.
+ * two are merged rather than asked about. `choose` leaves this browser untouched, and is the answer for a browser
+ * that was cleared while the cloud copy was not.
  */
 export function reconcile(cloud: VaultBundle, storage: KV = localStorage): 'same' | 'restored' | 'choose' {
   const local = collectBundle(storage);
   const same = withoutLog(local) === withoutLog(cloud);
-  if (!same && !bundleIsEmpty(local)) return 'choose';
+  if (!same && (!bundleIsEmpty(local) || storage.getItem(CLEARED_KEY))) return 'choose';
+  storage.removeItem(CLEARED_KEY);
   if (!same) applyBundle(cloud, storage);
   const base = parseLog(cloud.items[IDEA_LOG]);
   const merged = mergeLogs(base, parseLog(local.items[IDEA_LOG]));

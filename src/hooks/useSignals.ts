@@ -1,6 +1,6 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import type { Position, PositionSignal, SignalConfig, HoldingBucket } from '../types';
-import { computeSignal } from '../engine/signals';
+import { computeSignal, repriceSignal } from '../engine/signals';
 import { useHasMarketData } from './useHasMarketData';
 import { fetch52WeekHigh, fetchNextEarningsDate } from '../services/finnhub';
 import { NoKeyError, authHeaders } from '../services/marketData';
@@ -147,52 +147,53 @@ export function useSignals(
     return run(false);
   }, [run]);
 
-  // ── Recompute signals locally (no network) when config/thesis changes ────────
+  // Saved signals follow the prices, decisions and settings on screen without a refresh.
+  const current = useMemo(() => {
+    const next = { ...signals };
+    for (const pos of positions) {
+      const ticker = pos.ticker.toUpperCase();
+      if (pos.assetType === 'cash' || !next[ticker]) continue;
+      next[ticker] = repriceSignal(next[ticker], {
+        assetType: pos.assetType,
+        bucket: buckets[ticker] ?? null,
+        thesisIntact: thesis[ticker] ?? true,
+        currentPrice: pos.lastPrice,
+      }, config);
+    }
+    return next;
+  }, [signals, positions, buckets, thesis, config]);
 
-  const recompute = useCallback((cfg: SignalConfig, th: Record<string, boolean>) => {
-    const cached = loadSignals();
-    const history = Object.fromEntries(
-      Object.entries(loadEarningsCache()),
-    );
-    const newSignals: Record<string, PositionSignal> = {};
+  // ── Recompute reference highs locally (no network) when config changes ──────
 
-    for (const pos of positions.filter(p => p.assetType !== 'cash')) {
-      const ticker  = pos.ticker.toUpperCase();
-      const prev    = cached[ticker];
-      if (!prev) continue;
-
-      const priceHistory = getCachedHistory(ticker) ?? [];
-      const signal = computeSignal({
+  const recompute = useCallback((cfg: SignalConfig) => {
+    const next = loadSignals();
+    for (const pos of positions) {
+      const ticker = pos.ticker.toUpperCase();
+      const prev = next[ticker];
+      const history = getCachedHistory(ticker);
+      // Without history the saved high stands.
+      if (pos.assetType === 'cash' || !prev || !history || history.length < 10) continue;
+      next[ticker] = computeSignal({
         ticker,
         assetType: pos.assetType,
         bucket: buckets[ticker] ?? null,
-        thesisIntact: th[ticker] ?? true,
+        thesisIntact: thesis[ticker] ?? true,
         currentPrice: pos.lastPrice,
-        history: priceHistory,
+        history,
         daysToEarnings: prev.daysToEarnings,
-        fallbackHigh: prev.referenceQuality === 'fallback' ? prev.referenceHigh : undefined,
       }, cfg);
-
-      newSignals[ticker] = signal;
     }
-
-    // Keep any tickers not in current positions
-    for (const [t, s] of Object.entries(cached)) {
-      if (!newSignals[t]) newSignals[t] = s;
-    }
-
-    saveSignals(newSignals);
-    setSignals(newSignals);
-    void history; // suppress unused warning
-  }, [positions, buckets]);
+    saveSignals(next);
+    setSignals(next);
+  }, [positions, buckets, thesis]);
 
   // ── Config mutations ─────────────────────────────────────────────────────────
 
   const updateConfig = useCallback((cfg: SignalConfig) => {
     saveSignalConfig(cfg);
     setConfig(cfg);
-    recompute(cfg, thesis);
-  }, [recompute, thesis]);
+    recompute(cfg);
+  }, [recompute]);
 
   // ── Thesis toggle ─────────────────────────────────────────────────────────────
 
@@ -200,11 +201,10 @@ export function useSignals(
     const updated = { ...thesis, [ticker.toUpperCase()]: value };
     saveThesis(updated);
     setThesis(updated);
-    recompute(config, updated);
-  }, [thesis, config, recompute]);
+  }, [thesis]);
 
   return {
-    signals,
+    signals: current,
     config,
     thesis,
     loading,

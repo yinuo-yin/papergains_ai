@@ -1,5 +1,6 @@
 import type { HoldingBucket, PositionSignal, PricePoint, SignalConfig, WatchData, WatchItem } from '../types';
 import { computeSignal } from './signals';
+import { isTicker } from './typedTrades';
 import { QUOTE_MAX_AGE_MS } from './quotes';
 import { t } from '../i18n';
 
@@ -7,6 +8,13 @@ export const WATCH_CAP = 15;
 export const WATCH_BATCH_SIZE = 5;
 
 export const canAddWatch = (items: WatchItem[]): boolean => items.length < WATCH_CAP;
+
+/** Why a typed ticker cannot be watched, or null. */
+export function watchRefusal(ticker: string, held: Set<string>, items: WatchItem[]): 'bad' | 'held' | 'watched' | null {
+  if (!isTicker(ticker)) return 'bad';
+  if (held.has(ticker)) return 'held';
+  return items.some(w => w.ticker.toUpperCase() === ticker) ? 'watched' : null;
+}
 
 /** Unique watched tickers you do not hold. A held ticker shows as "Held" and is never fetched. */
 export function watchingTickers(items: WatchItem[], held: Set<string>): string[] {

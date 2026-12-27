@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Holding } from '../../types';
 import type { Trade } from '../../engine/trade';
-import { checkTrades, parseTrades, pickAmount, toNumber, toTrade, type TradeDraft } from '../../engine/typedTrades';
+import { checkTrades, parseTrades, pickAmount, toNumber, toTrade, unpaidRows, type TradeDraft } from '../../engine/typedTrades';
 import { MIN_TRADE_DATE } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import { loadAccountAliases } from '../../storage/accountAliasStorage';
@@ -52,6 +52,7 @@ export function TypeTrades({ accounts, holdings, selectedAccount, onSave, onClos
 
   const { rows, unread } = review;
   const errors = checkTrades(rows, holdings);
+  const unpaid = unpaidRows(rows, holdings);
 
   const edit = (id: number, patch: Partial<TradeDraft>) =>
     setReview({ unread, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
@@ -97,6 +98,7 @@ export function TypeTrades({ accounts, holdings, selectedAccount, onSave, onClos
               </div>
             )}
             {errors[i] && <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--loss)' }}>{errors[i]}</p>}
+            {!errors[i] && unpaid[i] && <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--warn)' }}>{t().trade.cashShort(row.account)}</p>}
           </li>
         ))}
       </ul>

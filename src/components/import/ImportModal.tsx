@@ -11,6 +11,7 @@ import type { ScreenshotHolding } from '../../engine/screenshot';
 import { BrokerLinks } from './BrokerLinks';
 import { ScreenshotImport } from './ScreenshotImport';
 import { Modal } from '../ui/Modal';
+import { parseAmount } from '../../engine/number';
 import { t, usd } from '../../i18n';
 
 interface Props {
@@ -144,8 +145,8 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
         // Flows through table/chart/weights like any cash position; exclude-cash toggle hides it.
         const totalCash = acct.holdings.filter(h => h.assetType === 'cash').reduce((s, h) => s + h.shares, 0);
         const mode = dryPowderMode[acct.accountNumber] ?? 'flat';
-        const raw = parseFloat((dryPowderInputs[acct.accountNumber] ?? '').replace(/[^0-9.]/g, ''));
-        const amt = isNaN(raw) ? 0 : mode === 'pct' ? (raw / 100) * totalCash : raw;
+        const raw = parseAmount(dryPowderInputs[acct.accountNumber] ?? '') ?? 0;
+        const amt = mode === 'pct' ? (raw / 100) * totalCash : raw;
         holdings = holdings.filter(h => h.assetType !== 'cash');
         if (amt > 0) {
           holdings = [...holdings, {
@@ -684,7 +685,7 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
 
   const fmtUsd = (n: number) => usd(n, { maximumFractionDigits: 0 });
 
-  const canContinue = cashAccounts.every(a => (dryPowderInputs[a.accountNumber] ?? '').trim() !== '');
+  const canContinue = cashAccounts.every(a => parseAmount(dryPowderInputs[a.accountNumber] ?? '') !== null);
 
   return (
     <div>
@@ -697,8 +698,9 @@ function DryPowderDetailStep({ parseResult, selected, names, dryPowderInputs, dr
           const label = names[a.accountNumber]?.trim() || a.suggestedName;
           const totalCash = a.holdings.filter(h => h.assetType === 'cash').reduce((s, h) => s + h.shares, 0);
           const mode = dryPowderMode[a.accountNumber] ?? 'flat';
-          const raw = parseFloat((dryPowderInputs[a.accountNumber] ?? '').replace(/[^0-9.]/g, ''));
-          const resolved = isNaN(raw) ? null : mode === 'pct' ? (raw / 100) * totalCash : raw;
+          const text = dryPowderInputs[a.accountNumber] ?? '';
+          const raw = parseAmount(text);
+          const resolved = raw === null ? null : mode === 'pct' ? (raw / 100) * totalCash : raw;
 
           return (
             <div key={a.accountNumber} style={{ padding: '16px', background: 'var(--bg-elevated)', borderRadius: '8px', border: '1px solid var(--border-faint)' }}>

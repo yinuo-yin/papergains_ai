@@ -1,5 +1,6 @@
 // The sums behind "Update cash". A cash line holds dollars as shares at a price of 1.
 import type { Holding } from '../types';
+import { parseAmount } from './number';
 
 export type CashMode = 'set' | 'add' | 'takeOut';
 
@@ -15,11 +16,10 @@ export const cashIn = (holdings: Holding[], account: string) =>
 export const defaultCashAccount = (holdings: Holding[], accounts: string[], preferred: string) =>
   accounts.includes(preferred) ? preferred : accounts.find(a => cashIn(holdings, a) > 0) ?? accounts[0];
 
-/** Dollars such as "$1,200.50"; null for anything else, negatives included. */
+/** Dollars to the cent; null as for parseAmount. */
 export function parseCash(text: string): number | null {
-  const plain = text.replace(/[$,\s]/g, '');
-  const n = Number(plain);
-  return /^\d*\.?\d*$/.test(plain) && /\d/.test(plain) && Number.isFinite(n) ? toCents(n) : null;
+  const n = parseAmount(text);
+  return n === null ? null : toCents(n);
 }
 
 /** The new total; null while there is nothing to save (empty or unchanged). */

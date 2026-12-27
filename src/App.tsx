@@ -154,7 +154,7 @@ export default function App() {
   const [snapshotTicker, setSnapshotTicker] = useState<string | null>(null);
   // The button that opened the buddy panel (focus returns to it); null while closed.
   const [chatOpener, setChatOpener] = useState<HTMLElement | null>(null);
-  const { chatSession, phase } = useVaultController();
+  const { chatSession, phase, saveCleared } = useVaultController();
   const buddy = useBuddy(chatSession);
   const wide = useMediaQuery('(min-width: 1024px)');
   const phone = useMediaQuery(PHONE);
@@ -445,7 +445,7 @@ export default function App() {
               </div>
             )}
 
-            {activeTab !== 'playground' && <SummaryCard snapshot={displaySnapshot} selectedAccount={selectedAccount} />}
+            {activeTab !== 'playground' && <SummaryCard snapshot={displaySnapshot} selectedAccount={selectedAccount} finnhubKey={finnhubKey} hasMarketData={hasMarketData} />}
 
             {activeTab === 'portfolio' && (
               <>
@@ -643,6 +643,7 @@ export default function App() {
           selectedAccount={selectedAccount}
           onTrade={addSharesToHolding}
           onSaveTrades={saveTrades}
+          onUpdateCash={setCashAccount}
           onClose={() => setShowTrade(false)}
         />
       )}
@@ -691,7 +692,7 @@ export default function App() {
           username={username}
           onUsernameChange={name => { setUsername(name); saveUsername(name); }}
           onExport={() => exportHoldingsToCsv(holdings)}
-          onClearAll={clearAllData}
+          onClearAll={() => { void clearAllData(saveCleared); }}
           onClose={() => setShowSettings(false)}
         />
       )}

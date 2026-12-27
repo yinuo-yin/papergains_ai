@@ -26,6 +26,7 @@ import { clearCompanyCaches } from '../storage/companyStorage';
 import { clearIdeas, renameIdeas } from '../storage/ideasStorage';
 import { clearPlayground } from '../storage/playgroundStorage';
 import { clearIdeaRecord } from '../storage/ideaRecordStorage';
+import { CLEARED_KEY } from '../storage/vaultBundle';
 import { ideaScope } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
@@ -69,7 +70,8 @@ export interface UsePortfolioReturn {
   editCash: (account: string, total: number) => void;
   clearAccount: (account: string) => void;
   renameAccount: (from: string, to: string) => RenameResult;
-  clearAllData: () => void;
+  /** `syncCleared` clears the cloud copy before the page reloads. */
+  clearAllData: (syncCleared: () => Promise<void>) => Promise<void>;
   activity: ActivityEntry[];
   setActivityDate: (entry: ActivityEntry, date: string) => void;
   undoText: string | null;
@@ -348,7 +350,10 @@ export function usePortfolio(): UsePortfolioReturn {
 
   const hasDemo = useMemo(() => holdings.some(isDemoHolding), [holdings]);
 
-  const clearAllData = useCallback(() => {
+  const clearAllData = useCallback(async (syncCleared: () => Promise<void>) => {
+    // Empty in memory too, so nothing still loading writes the old holdings back.
+    commit(() => []);
+    localStorage.setItem(CLEARED_KEY, '1');
     clearAll();
     clearActivity();
     clearAccountAliases();
@@ -358,8 +363,9 @@ export function usePortfolio(): UsePortfolioReturn {
     clearIdeas();
     clearPlayground();
     clearIdeaRecord();
+    await syncCleared();
     window.location.reload();
-  }, []);
+  }, [commit]);
 
   return {
     holdings, quotes, snapshot, allSnapshot, accounts,

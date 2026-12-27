@@ -4,6 +4,17 @@ import { describeTrade, type ActivityEntry } from './activity';
 
 export const CASH_TICKERS = ['CASH', 'SPAXX', 'FCASH', 'CORE'];
 
+/** Drops the float leftovers of share sums, so selling everything leaves exactly zero. */
+export const roundShares = (n: number) => Math.round(n * 1e8) / 1e8;
+
+const cashAfter = (cash: number, deltaShares: number, price: number) => Math.round((cash - deltaShares * price) * 100) / 100;
+
+/** True for a buy that costs more than the account's recorded cash, which then stays as it is. */
+export function cashTooSmall(holdings: Holding[], ticker: string, account: string, deltaShares: number, price: number): boolean {
+  const cash = holdings.find(h => h.assetType === 'cash' && h.account === account);
+  return !CASH_TICKERS.includes(ticker.toUpperCase()) && !!cash && deltaShares > 0 && price > 0 && cashAfter(cash.shares, deltaShares, price) < 0;
+}
+
 /**
  * Apply a buy (deltaShares > 0) or sell (< 0) to a holding list. Updates shares, average cost
  * and, when a price is given, cash in the same account (skipped if it would go negative).
@@ -27,7 +38,7 @@ export function applyTrade(
     next = [...next, {
       id: newId,
       ticker: t,
-      shares: deltaShares,
+      shares: roundShares(deltaShares),
       costBasis: pricePerShare || undefined,
       lastPrice: isCash ? 1 : (pricePerShare || 0),
       account,
@@ -35,13 +46,13 @@ export function applyTrade(
     }];
   } else {
     const h = next[idx];
-    const newShares = h.shares + deltaShares;
+    const newShares = roundShares(h.shares + deltaShares);
     if (newShares <= 0) {
       next = next.filter((_, i) => i !== idx);
     } else {
-      // A buy with no price says nothing about cost, so the average stays.
-      const newCostBasis = deltaShares > 0 && pricePerShare > 0
-        ? ((h.costBasis ?? 0) * h.shares + pricePerShare * deltaShares) / newShares
+      // A buy with no price says nothing about cost, and an unknown cost stays unknown.
+      const newCostBasis = deltaShares > 0 && pricePerShare > 0 && h.costBasis !== undefined
+        ? (h.costBasis * h.shares + pricePerShare * deltaShares) / newShares
         : h.costBasis;
       next = next.map((item, i) => i !== idx ? item : {
         ...item,
@@ -56,7 +67,7 @@ export function applyTrade(
   if (pricePerShare > 0 && deltaShares !== 0 && !isCash) {
     const cashIdx = next.findIndex(h => h.assetType === 'cash' && h.account === account);
     if (cashIdx !== -1) {
-      const newCashShares = next[cashIdx].shares - deltaShares * pricePerShare;
+      const newCashShares = cashAfter(next[cashIdx].shares, deltaShares, pricePerShare);
       if (newCashShares >= 0) {
         next = next.map((h, i) => i !== cashIdx ? h : { ...h, shares: newCashShares });
       }

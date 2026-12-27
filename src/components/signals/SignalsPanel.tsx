@@ -272,9 +272,11 @@ export function SignalsPanel({
     )
     .sort((a, b) => a.sig.drawdown - b.sig.drawdown);
 
+  const noHistory = investable.map(p => p.ticker).filter(ticker => signals[ticker.toUpperCase()]?.referenceQuality === 'none');
+
   const silentCount = investable.filter(p => {
     const sig = signals[p.ticker.toUpperCase()];
-    return sig && sig.chase === 'ok' && sig.drawdownState === 'normal';
+    return sig && sig.referenceQuality !== 'none' && sig.chase === 'ok' && sig.drawdownState === 'normal';
   }).length;
 
   const hasSignals = Object.keys(signals).length > 0;
@@ -308,7 +310,7 @@ export function SignalsPanel({
         </div>
       )}
 
-      {hasSignals && activeRows.length === 0 && (
+      {hasSignals && activeRows.length === 0 && (silentCount > 0 || noHistory.length === 0) && (
         <div style={{ padding: '16px 20px 28px', textAlign: 'center' }}>
           <div style={{ fontSize: '14px', color: 'var(--gain)', fontWeight: 500 }}>{t().signals.none}</div>
           {silentCount > 0 && (
@@ -343,6 +345,10 @@ export function SignalsPanel({
             </p>
           )}
         </div>
+      )}
+
+      {noHistory.length > 0 && (
+        <p style={{ margin: 0, padding: '8px 20px 16px', fontSize: '13px', color: 'var(--text-dim)' }}>{t().signals.noHistory(noHistory.join(', '))}</p>
       )}
 
       <div style={{ borderTop: '1px solid var(--border-faint)', padding: '8px 20px', display: 'flex', justifyContent: 'flex-end' }}>

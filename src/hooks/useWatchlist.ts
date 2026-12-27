@@ -32,7 +32,7 @@ export function useWatchlist(): UseWatchlistReturn {
   const addWatchItem = useCallback((ticker: string, note?: string) => {
     const t = ticker.trim().toUpperCase();
     const items = loadWatchItems();
-    if (!t || !canAddWatch(items)) return;
+    if (!t || !canAddWatch(items) || items.some(w => w.ticker.toUpperCase() === t)) return;
     setWatchItems([
       ...items,
       { id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, ticker: t, note, addedAt: Date.now() },

@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { setLanguage, t } from '../i18n';
 import type { Holding } from '../types';
-import { checkTrades, parseTrades, pickAmount, toTrade } from './typedTrades';
+import { checkTrades, parseTrades, pickAmount, toTrade, unpaidRows } from './typedTrades';
 
 const context = {
   accounts: ['Roth IRA', 'Taxable'],
@@ -130,5 +130,19 @@ describe('the example shown in the empty box', () => {
     const { rows, unread } = parse(example, { selectedAccount: 'Taxable' });
     expect(unread).toEqual([]);
     expect(rows.some(r => r.askPrice)).toBe(false);
+  });
+});
+
+describe('review row numbers', () => {
+  const row = { id: 0, side: 'buy' as const, ticker: 'AAPL', shares: '-5', price: '10', account: 'A', date: '2026-01-02' };
+
+  it('refuses a minus sign instead of turning a buy into a sale', () => {
+    expect(checkTrades([row], [], '2026-12-27')[0]).toBeTruthy();
+  });
+
+  it('marks the buy that the cash left by the rows above cannot pay for', () => {
+    const cash: Holding = { id: 'c', ticker: 'CASH', account: 'A', shares: 100, assetType: 'cash' };
+    const buy = { ...row, shares: '6' };
+    expect(unpaidRows([buy, { ...buy, id: 1 }], [cash])).toEqual([false, true]);
   });
 });
