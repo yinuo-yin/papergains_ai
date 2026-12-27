@@ -24,6 +24,10 @@ export function addToLog(log: LogEntry[], ideas: Omit<LogEntry, 'date'>[], date:
   return changed ? [...byTicker.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_LOG) : log;
 }
 
+/** Two copies of the log as one. `base` comes back as it is if `more` adds nothing to it. */
+export const mergeLogs = (base: LogEntry[], more: LogEntry[]) =>
+  more.reduce((log, e) => addToLog(log, [e], e.date), base);
+
 /** Both ends come from one download of split-adjusted closes, so a split cannot look like a loss. */
 export function priceRow(date: string, closes: Close[], voo: Close[]): PriceRow | null {
   const on = (list: Close[], day: string) => list.findLast(c => c.date <= day);

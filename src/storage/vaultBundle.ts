@@ -1,4 +1,5 @@
 import { LANGUAGE_KEY, t } from '../i18n';
+import { mergeLogs, type LogEntry } from '../engine/ideaRecord';
 /**
  * The vault bundle: the localStorage keys worth keeping, gathered into one
  * object that gets encrypted (see src/crypto/vault.ts).
@@ -97,16 +98,6 @@ export function comparableForm(serialized: string): string {
   }
 }
 
-/** Same apart from the idea log. It fills itself in, so that difference alone must not ask which copy to keep. */
-export function sameButIdeaLog(a: VaultBundle, b: VaultBundle): boolean {
-  const rest = (x: VaultBundle) => {
-    const items = { ...x.items };
-    delete items['pg:me:idea-log'];
-    return comparableForm(serializeBundle({ ...x, items }));
-  };
-  return rest(a) === rest(b);
-}
-
 export function parseBundle(json: string): VaultBundle {
   const obj = JSON.parse(json) as { schema?: unknown; items?: unknown };
   if (obj?.schema !== BUNDLE_SCHEMA || typeof obj.items !== 'object' || obj.items === null) {
@@ -145,6 +136,39 @@ export function bundleIsEmpty(b: VaultBundle): boolean {
   } catch {
     return false;
   }
+}
+
+const IDEA_LOG = 'pg:me:idea-log';
+
+function parseLog(text: string | undefined): LogEntry[] {
+  try {
+    const log: unknown = JSON.parse(text ?? '[]');
+    return Array.isArray(log) ? log as LogEntry[] : [];
+  } catch { return []; }
+}
+
+const withoutLog = (b: VaultBundle) => {
+  const items = { ...b.items };
+  delete items[IDEA_LOG];
+  return comparableForm(serializeBundle({ ...b, items }));
+};
+
+/**
+ * Brings this browser and an unlocked cloud copy together where nothing needs choosing: `same` apart from
+ * the idea log, or `restored` because this browser had nothing to protect. The log fills itself in, so the
+ * two are merged rather than asked about. `choose` leaves this browser untouched.
+ */
+export function reconcile(cloud: VaultBundle, storage: KV = localStorage): 'same' | 'restored' | 'choose' {
+  const local = collectBundle(storage);
+  const same = withoutLog(local) === withoutLog(cloud);
+  if (!same && !bundleIsEmpty(local)) return 'choose';
+  if (!same) applyBundle(cloud, storage);
+  const base = parseLog(cloud.items[IDEA_LOG]);
+  const merged = mergeLogs(base, parseLog(local.items[IDEA_LOG]));
+  // The cloud's own text when it already has every name, so nothing is uploaded.
+  const text = merged === base ? cloud.items[IDEA_LOG] : JSON.stringify(merged);
+  if (text) storage.setItem(IDEA_LOG, text);
+  return same ? 'same' : 'restored';
 }
 
 export interface BundleSummary {

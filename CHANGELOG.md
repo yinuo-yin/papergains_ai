@@ -19,7 +19,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - "How past ideas did" at the top of the Ideas tab: every company or fund the Ideas list has shown you, with its price change since that day next to VOO's, and a summary of how many are ahead. Ideas sets still saved on a device are added with their own dates. Only the ticker, name, sector, kind and date are kept; they sync in the encrypted vault and are never sent to the AI. The Playground page links to it.
 
 ### Changed
-- A difference only in that list of past ideas does not ask which copy of your data to keep: the cloud's list is used.
+- A difference only in that list of past ideas does not ask which copy of your data to keep: the two lists are merged, each name keeping its earliest date.
 
 ## [5.2.0] - 2026-12-26
 

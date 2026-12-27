@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MAX_LOG, addToLog, compare, priceRow, summarizeRecord, type LogEntry, type PriceRow } from './ideaRecord';
+import { MAX_LOG, addToLog, compare, mergeLogs, priceRow, summarizeRecord, type LogEntry, type PriceRow } from './ideaRecord';
 
 const idea = (ticker: string) => ({ ticker, name: ticker, sector: 'Technology', kind: 'company' as const });
 const entry = (ticker: string, date = '2026-03-02'): LogEntry => ({ ...idea(ticker), date });
@@ -21,6 +21,16 @@ describe('addToLog', () => {
     expect(next).toHaveLength(MAX_LOG);
     expect(next.at(-1)!.ticker).toBe('NEW');
     expect(next[0].ticker).toBe('T1');
+  });
+});
+
+describe('mergeLogs', () => {
+  it('caps the union, dropping the oldest, and returns the base list if nothing is new', () => {
+    const full = addToLog([], Array.from({ length: MAX_LOG }, (_, i) => idea(`T${i}`)), '2026-03-02');
+    const merged = mergeLogs(full, [entry('NEW', '2026-03-03'), entry('T5', '2026-03-09')]);
+    expect(merged).toHaveLength(MAX_LOG);
+    expect([merged[0].ticker, merged.at(-1)!.ticker]).toEqual(['T1', 'NEW']);
+    expect(mergeLogs(full, [entry('T5')])).toBe(full);
   });
 });
 

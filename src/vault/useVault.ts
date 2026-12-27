@@ -18,7 +18,7 @@ import { DRAFT_ACK_KEY } from '../services/profileDraft';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
-  bundleIsEmpty, summarizeBundle, comparableForm, sameButIdeaLog, type VaultBundle, type BundleSummary,
+  summarizeBundle, comparableForm, reconcile, type VaultBundle, type BundleSummary,
 } from '../storage/vaultBundle';
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
@@ -126,21 +126,15 @@ export function useVault(cloudConfigured: boolean) {
     setPasskeys(v.envelope.passkeys ?? []);
     const cloudStr = serializeBundle(cloudBundle);
     const local = collectBundle();
-    if (sameButIdeaLog(local, cloudBundle)) {
-      // The cloud's log wins. If it has none, this browser's is saved by autosave.
-      const log = cloudBundle.items['pg:me:idea-log'];
-      if (log) localStorage.setItem('pg:me:idea-log', log);
-      lastSaved.current = cloudStr;
-      setPhase({ kind: 'synced', user: u });
-    } else if (bundleIsEmpty(local)) {
-      applyBundle(cloudBundle);
-      lastSaved.current = cloudStr;
-      remount();
-      setPhase({ kind: 'synced', user: u });
-    } else {
+    const outcome = reconcile(cloudBundle);
+    // Anything merged in differs from this, so autosave uploads it.
+    lastSaved.current = cloudStr;
+    if (outcome === 'choose') {
       pendingCloud.current = cloudBundle;
-      lastSaved.current = cloudStr;
       setPhase({ kind: 'choose', user: u, cloud: summarizeBundle(cloudBundle), cloudUpdatedAt: v.envelope.updatedAt, local: summarizeBundle(local) });
+    } else {
+      if (outcome === 'restored') remount();
+      setPhase({ kind: 'synced', user: u });
     }
   }, [remount]);
 

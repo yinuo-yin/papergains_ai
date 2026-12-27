@@ -62,7 +62,10 @@ export function IdeaRecord({ demo, member }: Props) {
   // Signing in loads again, as prices are refused without it.
   const wanted = visible && log.length ? `${member}|${log.map(e => `${e.ticker}:${e.date}`).join()}` : '';
   useEffect(() => {
-    if (wanted) void updateIdeaPrices(loadIdeaLog()).then(outdated => setLoaded({ wanted, outdated }));
+    // A slower, earlier load must not mark the panel as still loading the current list.
+    let current = true;
+    if (wanted) void updateIdeaPrices(loadIdeaLog()).then(outdated => { if (current) setLoaded({ wanted, outdated }); });
+    return () => { current = false; };
   }, [wanted]);
 
   if (!visible) return null;
