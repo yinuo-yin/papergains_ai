@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-27
+
 ### Added
 - "How past ideas did" at the top of the Ideas tab: every company or fund the Ideas list has shown you, with its price change since that day next to VOO's, and a summary of how many are ahead. Ideas sets still saved on a device are added with their own dates. Only the ticker, name, sector, kind and date are kept; they sync in the encrypted vault and are never sent to the AI. The Playground page links to it.
 
@@ -344,6 +346,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.3.0]: docs/iterations/v5.3.0.md
 [5.2.0]: docs/iterations/v5.2.0.md
 [5.1.0]: docs/iterations/v5.1.0.md
 [5.0.1]: docs/iterations/v5.0.1.md
