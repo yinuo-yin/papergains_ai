@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-27
+
 ### Added
 - **Update cash** window: set an account's cash to a new total, or add or take out an amount. It opens from the Portfolio holdings header and the Ideas "cash waiting" card. Changes to your own cash show in Recent changes and can be undone.
 
@@ -372,6 +374,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.4.0]: docs/iterations/v5.4.0.md
 [5.3.0]: docs/iterations/v5.3.0.md
 [5.2.0]: docs/iterations/v5.2.0.md
 [5.1.0]: docs/iterations/v5.1.0.md
