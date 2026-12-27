@@ -20,6 +20,7 @@ import { usePlayground } from './hooks/usePlayground';
 import { spotTickers, type Source } from './engine/playground';
 import { IDEA_LIST } from '../api/_ideaList';
 import { savedIdeaTickers } from './storage/ideasStorage';
+import { loadIdeaLog } from './storage/ideaRecordStorage';
 import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -322,6 +323,12 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  function openIdeaRecord() {
+    setPretendPick(null);
+    openAnalytics('ideas');
+    requestAnimationFrame(() => document.getElementById('idea-record')?.scrollIntoView());
+  }
+
   function openTab(tab: TabId) {
     setPretendPick(null);
     setActiveTab(tab);
@@ -531,6 +538,7 @@ export default function App() {
                 pick={pretendPick}
                 onPickDone={() => setPretendPick(null)}
                 onOpenIdeas={() => { setPretendPick(null); openAnalytics('ideas'); }}
+                onOpenRecord={!ideas.demo && (buddyAccess(phase.kind) === 'member' || loadIdeaLog().length > 0) ? openIdeaRecord : undefined}
                 onOpenBuddy={setChatOpener}
               />
             )}

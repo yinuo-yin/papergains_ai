@@ -24,6 +24,7 @@ import { clearWatchData } from '../storage/watchDataStorage';
 import { clearCompanyCaches } from '../storage/companyStorage';
 import { clearIdeas, renameIdeas } from '../storage/ideasStorage';
 import { clearPlayground } from '../storage/playgroundStorage';
+import { clearIdeaRecord } from '../storage/ideaRecordStorage';
 import { ideaScope } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
@@ -346,6 +347,7 @@ export function usePortfolio(): UsePortfolioReturn {
     clearCompanyCaches();
     clearIdeas();
     clearPlayground();
+    clearIdeaRecord();
     window.location.reload();
   }, []);
 

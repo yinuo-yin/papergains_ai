@@ -705,6 +705,29 @@ export const zh: Messages = {
     },
   },
 
+  ideaRecord: {
+    title: '过往思路表现',
+    empty: '从现在起会记录看到的投资思路。',
+    summary: (beat: number, of: number, average: number) =>
+      `${of} 个思路中有 ${beat} 个跑赢 VOO；平均${average === 0 ? '与它持平' : `${average > 0 ? '领先' : '落后'} ${Math.abs(average).toFixed(1)} 个百分点`}。`,
+    nothingYet: '暂时还没有可比较的。',
+    leftOut: (n: number) => `有 ${n} 个因价格无法加载，未计入汇总。`,
+    outdated: '部分价格未能更新，这些行显示的是上次加载日期的数据。',
+    shown: (date: string) => `${date} 出现`,
+    prices: (then: string, now: string, date: string) => `当时 ${then} · 现在 ${now}（${date}）`,
+    against: (diff: number) => (diff === 0 ? '与 VOO 持平' : `${diff > 0 ? '领先' : '落后'} ${Math.abs(diff).toFixed(1)} 个百分点`),
+    early: '为时尚早',
+    benchmark: '基准，不计入',
+    noPrice: '价格无法加载',
+    showAll: (n: number) => `显示全部（${n}）`,
+    showFewer: '收起',
+    about: [
+      '几个星期的涨跌大多是运气。',
+      '未计股息，所以股息基金和债券基金看起来会比实际差。',
+      '这些并不是你做过的交易。',
+    ],
+  },
+
   playground: {
     pretend: '模拟',
     banner: '这里全是模拟资金。任何操作都不会真的买卖，也不会改变你的真实持仓。',

@@ -1,4 +1,5 @@
 import { LANGUAGE_KEY, t } from '../i18n';
+import { mergeLogs, type LogEntry } from '../engine/ideaRecord';
 /**
  * The vault bundle: the localStorage keys worth keeping, gathered into one
  * object that gets encrypted (see src/crypto/vault.ts).
@@ -23,6 +24,7 @@ export const VAULT_KEYS = [
   'pg:me:username',
   'pg:me:finnhub-key',
   'pg:me:playground',      // pretend trading: the start and the pretend trades
+  'pg:me:idea-log',        // names the AI showed and when (public facts only)
 ] as const;
 
 /** Re-downloadable caches, cleared when a different bundle is restored. */
@@ -36,6 +38,7 @@ export const CACHE_KEYS = [
   'pg:me:sectors',         // company industries for the health check
   'pg:me:ideas',           // last set of cash ideas
   'pg:me:playground-prices', // quotes, closes and splits for the playground
+  'pg:me:idea-prices',     // prices then and now for past ideas
   'pg:draft:manual-entry', // half-typed manual entry holding
 ] as const;
 
@@ -126,13 +129,46 @@ export function clearLocalData(storage: KV = localStorage): void {
 /** True when the bundle has no holdings worth protecting. */
 export function bundleIsEmpty(b: VaultBundle): boolean {
   const p = b.items['pg:me:portfolio'];
-  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity' || k === 'pg:me:account-aliases');
+  if (!p) return Object.keys(b.items).every(k => k === 'pg:me:activity' || k === 'pg:me:account-aliases' || k === 'pg:me:idea-log');
   try {
     const parsed = JSON.parse(p) as { holdings?: unknown[] };
     return !parsed.holdings || parsed.holdings.length === 0;
   } catch {
     return false;
   }
+}
+
+const IDEA_LOG = 'pg:me:idea-log';
+
+function parseLog(text: string | undefined): LogEntry[] {
+  try {
+    const log: unknown = JSON.parse(text ?? '[]');
+    return Array.isArray(log) ? log as LogEntry[] : [];
+  } catch { return []; }
+}
+
+const withoutLog = (b: VaultBundle) => {
+  const items = { ...b.items };
+  delete items[IDEA_LOG];
+  return comparableForm(serializeBundle({ ...b, items }));
+};
+
+/**
+ * Brings this browser and an unlocked cloud copy together where nothing needs choosing: `same` apart from
+ * the idea log, or `restored` because this browser had nothing to protect. The log fills itself in, so the
+ * two are merged rather than asked about. `choose` leaves this browser untouched.
+ */
+export function reconcile(cloud: VaultBundle, storage: KV = localStorage): 'same' | 'restored' | 'choose' {
+  const local = collectBundle(storage);
+  const same = withoutLog(local) === withoutLog(cloud);
+  if (!same && !bundleIsEmpty(local)) return 'choose';
+  if (!same) applyBundle(cloud, storage);
+  const base = parseLog(cloud.items[IDEA_LOG]);
+  const merged = mergeLogs(base, parseLog(local.items[IDEA_LOG]));
+  // The cloud's own text when it already has every name, so nothing is uploaded.
+  const text = merged === base ? cloud.items[IDEA_LOG] : JSON.stringify(merged);
+  if (text) storage.setItem(IDEA_LOG, text);
+  return same ? 'same' : 'restored';
 }
 
 export interface BundleSummary {

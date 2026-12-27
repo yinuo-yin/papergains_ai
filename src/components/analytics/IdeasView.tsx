@@ -10,6 +10,7 @@ import { fetchIdeas, ideaErrorText, pendingIdeas } from '../../services/ideas';
 import { giveIdeasConsent, hasIdeasConsent, loadIdeaAsks, loadIdeas, loadIdeasProfile, saveIdeasProfile } from '../../storage/ideasStorage';
 import { useVaultController } from '../../vault/VaultContext';
 import { IdeaCard } from './IdeaCard';
+import { IdeaRecord } from './IdeaRecord';
 import { locale, sectorName, t, usd } from '../../i18n';
 
 interface Props {
@@ -104,6 +105,8 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
 
   return (
     <>
+      <IdeaRecord demo={demo} member={access === 'member'} />
+
       {selected && (
         <div role="group" aria-label={t().ideas.scope} className="segmented" style={{ alignSelf: 'flex-start', maxWidth: '100%', border: '1px solid var(--border)' }}>
           {[true, false].map(all => (

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadActivity } from './activityStorage';
-import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm } from './vaultBundle';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm, reconcile } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -163,4 +163,56 @@ describe('comparableForm keeps every real edit visible', () => {
     expect(comparableForm(noPortfolio)).toBe(noPortfolio);
     expect(comparableForm('not json')).toBe('not json');
   });
+});
+
+describe('the idea log in the bundle', () => {
+  const entry = (ticker: string, date = '2026-03-02') => ({ ticker, name: ticker, sector: 'Consumer', kind: 'company', date });
+  const log = (...entries: ReturnType<typeof entry>[]) => JSON.stringify(entries);
+  const bundle = (items: Record<string, string>) => collectBundle(memStorage(items));
+
+  it('syncs, and does not count as something to protect', () => {
+    expect(bundle({ 'pg:me:idea-log': log(entry('KO')), 'pg:me:idea-prices': '{}' }).items).toEqual({ 'pg:me:idea-log': log(entry('KO')) });
+    expect(bundleIsEmpty(bundle({ 'pg:me:idea-log': log(entry('KO')) }))).toBe(true);
+  });
+
+  it('opens a vault saved without it', () => {
+    const old = JSON.stringify({ schema: 1, items: { 'pg:me:portfolio': portfolio } });
+    expect(serializeBundle(parseBundle(old))).toBe(old);
+  });
+
+  it('merges both copies on unlock, keeping the earliest date, so names not yet uploaded survive', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:idea-log': log(entry('KO', '2026-03-05'), entry('PEP')) });
+    const cloud = bundle({ 'pg:me:portfolio': portfolio, 'pg:me:idea-log': log(entry('KO', '2026-03-01'), entry('MMM')) });
+    expect(reconcile(cloud, s)).toBe('same');
+    expect(JSON.parse(s.map.get('pg:me:idea-log')!)).toEqual([entry('KO', '2026-03-01'), entry('MMM'), entry('PEP')]);
+  });
+
+  it('takes the cloud text as it is when this browser adds nothing, so there is nothing to upload', () => {
+    const cloud = bundle({ 'pg:me:idea-log': log(entry('KO'), entry('PEP')) });
+    const s = memStorage({ 'pg:me:idea-log': log(entry('PEP', '2026-03-09')) });
+    reconcile(cloud, s);
+    expect(serializeBundle(collectBundle(s))).toBe(serializeBundle(cloud));
+  });
+
+  it('keeps this browser\'s list when the cloud has none, or only an older app saved there', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio, 'pg:me:idea-log': log(entry('KO')) });
+    expect(reconcile(bundle({ 'pg:me:portfolio': portfolio }), s)).toBe('same');
+    expect(s.map.get('pg:me:idea-log')).toBe(log(entry('KO')));
+  });
+
+  it('keeps the list when an empty browser is restored from the cloud', () => {
+    const s = memStorage({ 'pg:me:idea-log': log(entry('KO')), 'pg:me:ideas': '{}' });
+    expect(reconcile(bundle({ 'pg:me:portfolio': portfolio, 'pg:me:idea-log': log(entry('PEP')) }), s)).toBe('restored');
+    expect(s.map.get('pg:me:portfolio')).toBe(portfolio);
+    expect(JSON.parse(s.map.get('pg:me:idea-log')!).map((e: { ticker: string }) => e.ticker)).toEqual(['PEP', 'KO']);
+    expect(s.map.has('pg:me:ideas')).toBe(false);
+  });
+
+  it.each(['pg:me:username', 'pg:me:watchlist', 'pg:me:playground', 'pg:me:profile', 'pg:me:activity'])(
+    'asks which copy to keep, and writes nothing, when %s differs', key => {
+      const s = memStorage({ 'pg:me:portfolio': portfolio, [key]: '"mine"', 'pg:me:idea-log': log(entry('KO')) });
+      const before = [...s.map];
+      expect(reconcile(bundle({ 'pg:me:portfolio': portfolio, 'pg:me:idea-log': log(entry('PEP')) }), s)).toBe('choose');
+      expect([...s.map]).toEqual(before);
+    });
 });

@@ -704,6 +704,29 @@ export const en = {
     },
   },
 
+  ideaRecord: {
+    title: 'How past ideas did',
+    empty: 'Ideas will be recorded from now on.',
+    summary: (beat: number, of: number, average: number) =>
+      `${beat} of ${of} idea${s(of)} beat VOO; on average ${average === 0 ? 'level with it' : `${Math.abs(average).toFixed(1)} points ${average > 0 ? 'ahead' : 'behind'}`}.`,
+    nothingYet: 'Nothing to compare yet.',
+    leftOut: (n: number) => `Left out of the summary because the price could not be loaded: ${n}.`,
+    outdated: 'Some prices could not be updated. Those rows show the last date loaded.',
+    shown: (date: string) => `Shown ${date}`,
+    prices: (then: string, now: string, date: string) => `Then ${then} · now ${now} (${date})`,
+    against: (diff: number) => (diff === 0 ? 'Level with VOO' : `${diff > 0 ? 'Ahead' : 'Behind'} by ${Math.abs(diff).toFixed(1)} points`),
+    early: 'Too early',
+    benchmark: 'Benchmark, not counted',
+    noPrice: 'Price could not be loaded',
+    showAll: (n: number) => `Show all (${n})`,
+    showFewer: 'Show fewer',
+    about: [
+      'A few weeks is mostly luck.',
+      'Dividends are left out, so dividend and bond funds look worse than they did.',
+      'These are not trades you made.',
+    ],
+  },
+
   playground: {
     pretend: 'Pretend',
     banner: 'Pretend money only. Nothing here buys or sells anything real, and your real holdings never change.',
