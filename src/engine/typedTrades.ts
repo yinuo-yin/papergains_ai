@@ -43,6 +43,8 @@ const ZH_LINE = new RegExp(
 // The words around an amount that say what it is. Total is checked first: 总价 also holds 价.
 const TOTAL = /total|总|合计|共/i;
 const PER_SHARE = /at|@|each|per share|价|每股|一股|以/i;
+// Words that can only mean per share, so beside a total they contradict it (价 and 以 also appear in 总价 and 以总价).
+const PER_SHARE_ONLY = /\bat\b|@|each|per share|单价|每股|一股/i;
 
 // The date must end there, or "on 12/20th" would glue "th" onto the ticker.
 const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
@@ -115,7 +117,7 @@ function parseLine(line: string, id: number, context: Context): TradeDraft | nul
     account,
     date,
   };
-  if (TOTAL.test(words)) return pickAmount(row, 'total');
+  if (TOTAL.test(words)) return PER_SHARE_ONLY.test(words) ? row : pickAmount(row, 'total');
   return PER_SHARE.test(words) ? pickAmount(row, 'share') : row;
 }
 

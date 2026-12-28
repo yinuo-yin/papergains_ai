@@ -36,6 +36,12 @@ describe('updatePrices', () => {
     expect(history.mock.calls[0][0]).toBe('/api/history?ticker=VOO&from=2020-01-02');
   });
 
+  it('names the tickers whose history did not load', async () => {
+    history.mockResolvedValueOnce(new Response('', { status: 502 }));
+    expect((await updatePrices(['VOO'], null)).noHistory).toEqual(['VOO']);
+    expect((await updatePrices(['VOO'], null)).noHistory).toEqual([]);
+  });
+
   it('keeps the last quote and history when a fetch fails', async () => {
     await updatePrices(['VOO'], null);
     quotes.mockResolvedValue({ quotes: {}, failed: ['VOO'] });

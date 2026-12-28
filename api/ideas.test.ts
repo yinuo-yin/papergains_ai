@@ -338,6 +338,15 @@ describe('shortlist', () => {
     expect(others.some(c => c.scorecard)).toBe(false);
   });
 
+  it('makes a short list up with unscored names, and counts the peers compared', () => {
+    const metrics = new Map([...sectorFigures('Healthcare')].slice(0, 5));
+    const holdings = [...metrics.keys()].slice(1).map(ticker => ({ ticker, pct: 1 }));
+    const list = shortlist({ ...request, holdings }, 0, metrics);
+    expect(list).toHaveLength(4);
+    expect(new Set(list.map(c => c.ticker)).size).toBe(4);
+    expect(list[0].scorecard?.peers).toBe(4);
+  });
+
   it('is the same as without figures when every scored name is held', () => {
     const metrics = new Map([...sectorFigures('Healthcare')].slice(0, 5));
     const held: IdeaRequest = { ...request, holdings: [...metrics.keys()].map(ticker => ({ ticker, pct: 1 })) };
@@ -385,6 +394,13 @@ describe('loadMetrics', () => {
     for (let i = 0; i < 3; i++) expect((await loadMetrics(['AAPL'], 'fk')).size).toBe(0);
     fetchMock.mockImplementation(async () => metricReply(1));
     expect((await loadMetrics(['AAPL'], 'fk')).get('AAPL')).toMatchObject({ pe: 20, salesGrowth: null });
+  });
+
+  it('does not keep an empty reply', async () => {
+    fetchMock.mockResolvedValueOnce(json({ metric: {} }));
+    expect((await loadMetrics(['AAPL'], 'fk')).size).toBe(0);
+    fetchMock.mockImplementation(async () => metricReply(1));
+    expect((await loadMetrics(['AAPL'], 'fk')).size).toBe(1);
   });
 
   it('stops when the time is up', async () => {

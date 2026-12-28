@@ -121,11 +121,14 @@ export function shortlist(request: IdeaRequest, day: number, metrics: Map<string
       .flatMap(c => (cards.has(c.ticker) && !held.has(c.ticker) ? [{ ...c, scorecard: cards.get(c.ticker)! }] : []))
       .sort((a, b) => b.scorecard.score - a.scorecard.score)
       .slice(0, count);
-    return { name, top };
+    // Too short a list can leave no ideas, so unscored names make it up.
+    const listed = new Set([...held, ...top.map(c => c.ticker)]);
+    const fill = top.length ? Math.max(0, PER_THIN_SECTOR - top.length) : count;
+    return { name, top, rest: take(name, count, listed, day).slice(0, fill) };
   });
   if (sectors.every(s => s.top.length === 0)) return pickCandidates(request, day);
   return [
-    ...sectors.flatMap(s => (s.top.length ? s.top : take(s.name, count, held, day))),
+    ...sectors.flatMap(s => [...s.top, ...s.rest]),
     ...(best ? take(FUND_SECTOR, BEST_FIT_FUNDS, held, day) : []),
   ];
 }

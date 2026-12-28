@@ -23,9 +23,9 @@ export async function fetchHistory(ticker: string, since?: string): Promise<{ cl
 
 /**
  * New quotes for these tickers, and their daily closes and splits once a day. Returns the updated cache
- * and the quotes that arrived now. Throws NoKeyError when quotes can't be asked for.
+ * the quotes that arrived now and the tickers whose history did not. Throws NoKeyError when quotes can't be asked for.
  */
-export async function updatePrices(tickers: string[], finnhubKey: string | null, since?: string): Promise<{ cache: PriceCache; fresh: Record<string, Quote> }> {
+export async function updatePrices(tickers: string[], finnhubKey: string | null, since?: string): Promise<{ cache: PriceCache; fresh: Record<string, Quote>; noHistory: string[] }> {
   const day = nyDate(Date.now());
   const stale = tickers.filter(t => loadPlaygroundPrices().history[t]?.day !== day);
   const histories = await Promise.all(stale.map(async t => [t, await fetchHistory(t, since)] as const));
@@ -39,5 +39,5 @@ export async function updatePrices(tickers: string[], finnhubKey: string | null,
   const cache = keep();
   Object.assign(cache.quotes, quotes);
   savePlaygroundPrices(cache);
-  return { cache, fresh: quotes };
+  return { cache, fresh: quotes, noHistory: histories.flatMap(([t, h]) => (h ? [] : [t])) };
 }

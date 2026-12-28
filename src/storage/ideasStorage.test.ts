@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { loadIdeas, renameIdeas, saveIdeas } from './ideasStorage';
+import { loadIdeas, renameIdeas, saveIdeas, takeIdeas } from './ideasStorage';
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -26,5 +26,15 @@ describe('renameIdeas', () => {
     saveIdeas('account:New', saved('KO:1'));
     renameIdeas('account:Old', 'account:New');
     expect(loadIdeas('account:New')).toEqual({});
+  });
+});
+
+describe('takeIdeas', () => {
+  it("removes a gone account's ideas and hands them back", () => {
+    saveIdeas('account:Gone', saved('AAPL:1'));
+    saveIdeas('all', saved('KO:1'));
+    expect(takeIdeas(['account:Gone', 'account:Never'])).toEqual({ 'account:Gone': saved('AAPL:1') });
+    expect(loadIdeas('account:Gone')).toEqual({});
+    expect(loadIdeas('all')).toEqual(saved('KO:1'));
   });
 });

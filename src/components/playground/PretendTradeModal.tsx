@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addTrade, splitFactor, nyDate, summarize, tradeShares, type Playground, type PriceCache, type Side, type Source } from '../../engine/playground';
+import { addTrade, isStaleQuote, splitFactor, nyDate, summarize, tradeShares, type Playground, type PriceCache, type Side, type Source } from '../../engine/playground';
 import { isCashLike } from '../../engine/ideas';
 import { updatePrices } from '../../services/playgroundPrices';
 import { loadPlaygroundPrices } from '../../storage/playgroundStorage';
@@ -41,14 +41,16 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
       try {
         const { cache, fresh } = await updatePrices([symbol], finnhubKey, playground.date);
         const quote = fresh[symbol];
-        if (quote) next = { symbol, price: quote.price, date: nyDate(quote.asOf), cache };
+        if (quote && draft.side === 'buy' && isStaleQuote(quote.asOf, Date.now())) {
+          next = { symbol, error: () => t().playground.stopped(symbol, nyDate(quote.asOf)) };
+        } else if (quote) next = { symbol, price: quote.price, date: nyDate(quote.asOf), cache };
       } catch (err) {
         if (err instanceof NoKeyError) next = { symbol, error: err.text };
       }
       if (live) setPriced(next);
     }, draft.ticker ? 0 : 600);
     return () => { live = false; clearTimeout(timer); };
-  }, [symbol, valid, finnhubKey, playground.date, draft.ticker]);
+  }, [symbol, valid, finnhubKey, playground.date, draft.ticker, draft.side]);
 
   const current = valid && priced?.symbol === symbol ? priced : null;
   const { lines, cash } = summarize(playground, current?.cache ?? loadPlaygroundPrices());

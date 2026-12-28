@@ -1,6 +1,7 @@
-/** A typed amount such as "$1,200.50"; null for anything else, negatives included. */
+/** A typed amount such as "$1,200.50"; null for anything else, negatives and misplaced commas included. */
 export function parseAmount(text: string): number | null {
-  const plain = text.replace(/[$,\s]/g, '');
-  const n = Number(plain);
-  return /^\d*\.?\d*$/.test(plain) && /\d/.test(plain) && Number.isFinite(n) ? n : null;
+  const plain = text.replace(/[$\s]/g, '');
+  if (!/^(\d{1,3}(,\d{3})+|\d*)(\.\d*)?$/.test(plain) || !/\d/.test(plain)) return null;
+  const n = Number(plain.replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
 }

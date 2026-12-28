@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nyDate, series, splitFactor, spotTickers, summarize, tradeShares, type Playground, type PlaygroundTrade, type PriceCache, type Source } from './playground';
+import { isStaleQuote, nyDate, series, splitFactor, spotTickers, summarize, tradeShares, type Playground, type PlaygroundTrade, type PriceCache, type Source } from './playground';
 
 // Made-up prices throughout.
 const at = (date: string) => Date.parse(`${date}T20:00:00Z`);
@@ -157,5 +157,13 @@ describe('spotTickers', () => {
 
   it('stops at five', () => {
     expect(spotTickers('AAPL MSFT VOO JPM NVDA (KO)', known)).toHaveLength(5);
+  });
+});
+
+describe('isStaleQuote', () => {
+  it('allows a long weekend but not a week without a trade', () => {
+    const day = 86_400_000;
+    expect(isStaleQuote(0, 5 * day)).toBe(false);
+    expect(isStaleQuote(0, 8 * day)).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import type { Holding } from '../types';
-import { isDemoHolding } from '../data/seed';
+import { demoId, isDemoAccount } from '../data/seed';
 import { describeTrade, type ActivityEntry } from './activity';
 import { localISODate } from './earnings';
 
@@ -69,7 +69,7 @@ export function applyTrade(
   if (idx === -1) {
     if (deltaShares <= 0) return holdings;
     next = [...next, {
-      id: newId,
+      id: isDemoAccount(holdings, account) ? demoId(newId) : newId,
       ticker: t,
       shares: roundShares(deltaShares),
       costBasis: pricePerShare || undefined,
@@ -127,7 +127,7 @@ export function applyTrades(holdings: Holding[], trades: Trade[], newId: () => s
 /** One log line per trade, none for demo holdings. Each has its own `at`, so it can be redated alone. */
 export function tradeEntries(holdings: Holding[], trades: Trade[], at: number): ActivityEntry[] {
   return trades
-    .filter(t => !holdings.some(h => h.ticker.toUpperCase() === t.ticker && h.account === t.account && isDemoHolding(h)))
+    .filter(t => !isDemoAccount(holdings, t.account))
     .map((t, i) => ({ at: at + i, text: describeTrade(t.ticker, t.deltaShares, t.price, t.account), date: t.date }));
 }
 

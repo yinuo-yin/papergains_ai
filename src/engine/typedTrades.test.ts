@@ -154,3 +154,13 @@ describe('a typed buy of a new ticker', () => {
     expect(checkTrades([{ ...row, price: '5' }, { ...row, id: 1 }], [])).toEqual([null, null]);
   });
 });
+
+describe('an amount marked both per share and total', () => {
+  it.each(['bought 10 AAPL at 190 total', 'buy 10 AAPL @190 in total', 'buy 10 AAPL at total 190', '买入 10 股 AAPL at 190 总共'])('asks which it is: %s', line => {
+    expect(one(line)).toMatchObject({ price: '190', askPrice: true });
+  });
+
+  it('still reads 以总价 as a total', () => {
+    expect(one('买入 10 股 AAPL 以总价 1900')).toMatchObject({ price: '190', askPrice: false });
+  });
+});

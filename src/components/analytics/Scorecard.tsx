@@ -18,6 +18,7 @@ export function Scorecard({ card, sector }: { card: Card; sector: string }) {
   return (
     <div style={{ marginTop: '12px' }}>
       <div style={{ fontSize: '13px', fontWeight: 600, marginBottom: '6px' }}>{words.title}</div>
+      {card.peers !== undefined && <div style={{ ...DIM, marginBottom: '6px' }}>{words.peers(card.peers)}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(190px, 100%), 1fr))', gap: '12px 16px' }}>
         {(Object.keys(GRADE_FIGURES) as GradeName[]).map(grade => {
           const step = card.grades[grade];

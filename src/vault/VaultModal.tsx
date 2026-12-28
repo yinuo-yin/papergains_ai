@@ -3,7 +3,7 @@ import { useVaultController } from './VaultContext';
 import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
 import { passkeysAvailable } from './passkey';
 import { downloadText } from './useVault';
-import type { BundleSummary } from '../storage/vaultBundle';
+import { CLEARED_KEY, type BundleSummary } from '../storage/vaultBundle';
 import { syncStatus, type StatusTone } from './syncStatus';
 import { isOwner, MAX_LABEL_LENGTH, listInvites, listMembers, createInvite, revokeInvite, removeMember, type InviteRow, type MemberRow } from '../services/cloudVault';
 import { MAX_SEATS, formatCode, generateCode, hashCode, inviteMessage, normalizeCode, seatSummary, CODE_LENGTH } from './inviteCode';
@@ -115,6 +115,7 @@ function InvitesSection() {
 function OwnerInvites() {
   const [rows, setRows] = useState<{ invites: InviteRow[]; members: MemberRow[] } | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [label, setLabel] = useState('');
@@ -136,6 +137,7 @@ function OwnerInvites() {
       const code = generateCode();
       await createInvite(await hashCode(code), label);
       setFresh(formatCode(code));
+      setCopied(false);
       setLabel('');
       await load();
     } catch (e) { setErr(errText(e)); }
@@ -154,7 +156,7 @@ function OwnerInvites() {
       {fresh && (
         <p style={{ ...note, marginTop: '10px' }}>
           {t().vault.newCode} <code style={{ userSelect: 'all', fontSize: '0.95rem', color: 'var(--text-bright)' }}>{fresh}</code>{' '}
-          <Btn onClick={() => { void navigator.clipboard.writeText(inviteMessage(window.location.origin, fresh)); }}>{t().vault.copyInvite}</Btn>
+          <Btn onClick={() => { void navigator.clipboard.writeText(inviteMessage(window.location.origin, fresh)).then(() => setCopied(true)); }}>{copied ? t().vault.copied : t().vault.copyInvite}</Btn>
         </p>
       )}
       {open.map(i => (
@@ -305,12 +307,16 @@ function ChooseSection({ cloud, cloudUpdatedAt, local }: { cloud: BundleSummary;
     setBusy(true);
     try { await v.choose(which); } finally { setBusy(false); }
   }
+  const playgrounds = local.pretendTrades !== null || cloud.pretendTrades !== null;
   return (
     <>
       <p style={note}>{t().vault.chooseNote}</p>
+      {playgrounds && <p style={note}>{t().vault.choosePlayground}</p>}
+      {/* A cleared browser that keeps its own copy stays cleared. */}
+      {!localStorage.getItem(CLEARED_KEY) && <p style={note}>{t().vault.chooseIdeas}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
-        <div style={box}><strong>{t().vault.thisBrowser}</strong><br />{describe(local)}<br />{t().vault.changed(fmtTime(local.updatedAt))}</div>
-        <div style={box}><strong>{t().vault.cloudVault}</strong><br />{describe(cloud)}<br />{t().vault.savedAt(fmtTime(cloudUpdatedAt))}</div>
+        <div style={box}><strong>{t().vault.thisBrowser}</strong><br />{describe(local)}<br />{playgrounds && <>{t().vault.playgroundCopy(local.pretendTrades)}<br /></>}{t().vault.changed(fmtTime(local.updatedAt))}</div>
+        <div style={box}><strong>{t().vault.cloudVault}</strong><br />{describe(cloud)}<br />{playgrounds && <>{t().vault.playgroundCopy(cloud.pretendTrades)}<br /></>}{t().vault.savedAt(fmtTime(cloudUpdatedAt))}</div>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
         <Btn disabled={busy} onClick={() => { void pick('local'); }}>{t().vault.keepLocal}</Btn>

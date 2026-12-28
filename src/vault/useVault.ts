@@ -18,7 +18,7 @@ import { DRAFT_ACK_KEY } from '../services/profileDraft';
 import { forgetDevice, forgetOtherDevices, isRemembered, recallDevice, rememberDevice } from './rememberDevice';
 import {
   collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData,
-  summarizeBundle, comparableForm, reconcile, settleCleared, CLEARED_KEY, type VaultBundle, type BundleSummary,
+  summarizeBundle, comparableForm, applyChoice, reconcile, settleCleared, CLEARED_KEY, type VaultBundle, type BundleSummary,
 } from '../storage/vaultBundle';
 import * as cloudSvc from '../services/cloudVault';
 import type { CloudUser } from '../services/cloudVault';
@@ -338,12 +338,9 @@ export function useVault(cloudConfigured: boolean) {
   const choose = useCallback(async (which: 'cloud' | 'local') => {
     const u = user.current;
     if (!u) return;
-    if (which === 'cloud' && pendingCloud.current) {
-      applyBundle(pendingCloud.current);
-      remount();
-    }
+    if (pendingCloud.current) applyChoice(which, pendingCloud.current);
+    if (which === 'cloud') remount();
     pendingCloud.current = null;
-    localStorage.removeItem(CLEARED_KEY);
     setPhase({ kind: 'synced', user: u });
     if (which === 'local') await saveNow();
   }, [remount, saveNow]);

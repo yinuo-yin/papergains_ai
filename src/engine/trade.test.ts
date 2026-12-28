@@ -143,3 +143,13 @@ describe('a buy with no price', () => {
     expect(next.at(-1)).toMatchObject({ account: 'Other', lastPrice: 10, costBasis: undefined });
   });
 });
+
+describe('a trade in a demo account', () => {
+  it('adds a demo row and logs nothing', () => {
+    const demo = [row('seed-a', 'AAA', 10)];
+    const next = applyTrade(demo, 'NEW', 'Test', 1, 5, 'x');
+    expect(next[1].id).toBe('seed-x');
+    expect(tradeEntries(demo, [trade('NEW', 1)], 0)).toEqual([]);
+    expect(applyTrade(start, 'NEW', 'Test', 1, 5, 'x').at(-1)!.id).toBe('x');
+  });
+});

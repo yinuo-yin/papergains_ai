@@ -22,6 +22,9 @@ export interface PriceCache {
 const newYork = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const nyDate = (ms: number) => newYork.format(ms);
 
+/** A last quote this old means the ticker has stopped trading: no market closes for a week. */
+export const isStaleQuote = (asOf: number, now: number) => now - asOf > 7 * 86_400_000;
+
 /** How many shares one share held on `after` has become since. */
 export const splitFactor = (splits: Split[], after: string) =>
   splits.reduce((f, s) => (s.date > after ? f * s.ratio : f), 1);

@@ -8,7 +8,7 @@ import { importNames } from '../../engine/accountNames';
 import { cashToInvest, type CashEntryMode } from '../../engine/cash';
 import { mergeDuplicates } from '../../engine/trade';
 import { useVaultController } from '../../vault/VaultContext';
-import { buddyAccess } from '../../engine/buddyChat';
+import { buddyAccess, type BuddyAccess } from '../../engine/buddyChat';
 import type { ScreenshotHolding } from '../../engine/screenshot';
 import { BrokerLinks } from './BrokerLinks';
 import { ScreenshotImport } from './ScreenshotImport';
@@ -34,7 +34,7 @@ interface ImportSummary { positions: number; accounts: number }
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function ImportModal({ onClose, importAccounts, existingAccounts, onManualEntry, holdings = [], selectedAccount = 'all', onSaveScreenshot }: Props) {
-  const member = buddyAccess(useVaultController().phase.kind) === 'member';
+  const access = buddyAccess(useVaultController().phase.kind);
   const [step, setStep]                 = useState<Step>('upload');
   const [isDragging, setIsDragging]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
@@ -203,7 +203,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           onFileChange={e => processFile(e.target.files?.[0])}
           onCancel={onClose}
           onManualEntry={onManualEntry}
-          member={member}
+          access={access}
           onScreenshot={() => setStep('screenshot')}
         />}
 
@@ -287,14 +287,15 @@ interface UploadStepProps {
   onFileChange: React.ChangeEventHandler<HTMLInputElement>;
   onCancel: () => void;
   onManualEntry?: () => void;
-  member: boolean;
+  access: BuddyAccess;
   onScreenshot: () => void;
 }
 
-function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, member, onScreenshot }: UploadStepProps) {
+function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, access, onScreenshot }: UploadStepProps) {
+  const member = access === 'member';
   return (
     <div>
-      {member ? (
+      {access === 'member' ? (
         <div style={{ marginBottom: '24px' }}>
           <button onClick={onScreenshot} className="btn btn-primary" style={{ width: '100%' }}>{t().importing.fromScreenshot}</button>
           <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
@@ -303,7 +304,7 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         </div>
       ) : (
         <p style={{ margin: '0 0 16px', fontSize: '14px', lineHeight: 1.5 }}>
-          {t().importing.membersOnly}
+          {t().importing.screenshotLocked[access]}
         </p>
       )}
 

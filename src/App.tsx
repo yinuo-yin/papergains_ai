@@ -151,7 +151,8 @@ export default function App() {
   const [showImport, setShowImport]     = useState(false);
   const [showManualEntry, setShowManualEntry] = useState(false);
   const [showTrade, setShowTrade] = useState(false);
-  const [editPosition, setEditPosition] = useState<string | null>(null);
+  // `account` is set when the editor must start on it rather than on the page's account.
+  const [editPosition, setEditPosition] = useState<{ ticker: string; account?: string } | null>(null);
   // The account the Update cash window starts on; null while closed.
   const [cashAccount, setCashAccount] = useState<string | null>(null);
   const [snapshotTicker, setSnapshotTicker] = useState<string | null>(null);
@@ -256,7 +257,7 @@ export default function App() {
     return { ...own, positions, selected };
   }, [holdings, quotes, selectedAccount]);
 
-  const { playground, update: updatePlayground } = usePlayground(ideas.demo);
+  const { playground, sample: samplePlayground, update: updatePlayground } = usePlayground(ideas.demo);
   // A pretend buy asked for from an idea or a buddy answer, until its window closes.
   const [pretendPick, setPretendPick] = useState<{ ticker: string; source: Source } | null>(null);
 
@@ -355,7 +356,7 @@ export default function App() {
   function editRow(ticker: string) {
     const withCash = accounts.filter(a => cashLines(holdings, a).some(h => h.ticker.toUpperCase() === ticker.toUpperCase()));
     if (withCash.length) openCash(withCash);
-    else setEditPosition(ticker);
+    else setEditPosition({ ticker });
   }
 
   // Tickers the buddy's answers are searched for.
@@ -370,7 +371,7 @@ export default function App() {
   const behindSheet = chatOpener !== null && !wide;
   const boardInPanel = wide && activeTab === 'portfolio';
 
-  const editAccounts = accounts.filter(a => holdings.some(h => h.account === a && h.ticker.toUpperCase() === editPosition?.toUpperCase()));
+  const editAccounts = accounts.filter(a => holdings.some(h => h.account === a && h.ticker.toUpperCase() === editPosition?.ticker.toUpperCase()));
 
   const boardView = (
     <WatchlistZone
@@ -552,7 +553,7 @@ export default function App() {
                 playground={playground}
                 onChange={updatePlayground}
                 cash={cashSummary(ideas.positions).value}
-                demo={ideas.demo}
+                demo={samplePlayground}
                 finnhubKey={finnhubKey}
                 pick={pretendPick}
                 onPickDone={() => setPretendPick(null)}
@@ -653,9 +654,9 @@ export default function App() {
 
       {editPosition !== null && (
         <PositionEditModal
-          ticker={editPosition}
+          ticker={editPosition.ticker}
           accounts={editAccounts}
-          initialAccount={selectedAccount === 'all' ? editAccounts[0] : selectedAccount}
+          initialAccount={editPosition.account ?? (selectedAccount === 'all' ? editAccounts[0] : selectedAccount)}
           holdings={holdings}
           onDirectEdit={editHolding}
           onClose={() => setEditPosition(null)}
@@ -669,6 +670,7 @@ export default function App() {
           holdings={holdings}
           quotes={quotes}
           onSave={editCash}
+          onEditRow={(ticker, account) => { setCashAccount(null); setEditPosition({ ticker, account }); }}
           onClose={() => setCashAccount(null)}
         />
       )}
