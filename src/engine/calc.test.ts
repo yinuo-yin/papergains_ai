@@ -384,3 +384,30 @@ describe('cash and concentration flags', () => {
     expect(flags.every(f => !f.includes('CASH'))).toBe(true);
   });
 });
+
+describe('invested figures with a missing cost', () => {
+  it('leaves that position out and counts it', () => {
+    const snap = buildSnapshot([
+      holding({ ticker: 'AAPL', costBasis: 80 }),
+      holding({ ticker: 'MSFT' }),
+      holding({ ticker: 'CASH', assetType: 'cash', lastPrice: 1 }),
+    ], noQuotes);
+    expect(snap).toMatchObject({ investedCost: 800, investedPnL: 200, investedPnLPct: 25, investedWithoutCost: 1 });
+  });
+
+  it('is blank only when no position has a cost', () => {
+    const snap = buildSnapshot([holding({ ticker: 'MSFT' })], noQuotes);
+    expect(snap).toMatchObject({ investedCost: null, investedPnL: null, investedWithoutCost: 1 });
+  });
+});
+
+describe('row Today', () => {
+  const quotes = { AAPL: { ticker: 'AAPL', price: 110, changePct: 10, asOf: 0 } };
+
+  it('uses the live quote over the imported figure, and the summary is the rows added up', () => {
+    const snap = buildSnapshot([holding({ ticker: 'AAPL', dayGainLoss: 999 }), holding({ ticker: 'MSFT', dayGainLoss: -5 })], quotes);
+    const day = Object.fromEntries(snap.positions.map(p => [p.ticker, p.dayGainLoss]));
+    expect(day).toEqual({ AAPL: 100, MSFT: -5 });
+    expect(snap.dayPnL).toBe(95);
+  });
+});

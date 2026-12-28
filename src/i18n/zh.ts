@@ -88,7 +88,7 @@ export const zh: Messages = {
   },
 
   summary: {
-    total: '总市值', invested: '投入成本（不含现金）', returnOnInvested: '投入收益', sectorWeights: '行业占比',
+    total: '总市值', invested: '投入成本（不含现金）', returnOnInvested: '投入收益', excludesNoCost: (n: number) => `不含 ${n} 项无成本持仓`, sectorWeights: '行业占比',
   },
 
   holdings: {
@@ -509,11 +509,14 @@ export const zh: Messages = {
     chosen: (name: string) => `已选择：${name}`,
     reading: '正在识别图片…',
     check: '请对照券商页面逐行核对。这里没有列出的持仓保持不变。',
-    cashSkipped: '现金行已跳过。',
+    setCash: (amount: string) => `将此账户的现金设为 ${amount}`,
+    noCost: '无成本：不会显示盈亏',
+    costKept: (price: string) => `未读到成本，保留当前成本 ${price}。`,
+    costChange: (from: string, to: string) => `成本 ${from} → ${to}`,
     crypto: '不导入加密货币。',
     costLabel: '每股成本（选填）',
     costPlaceholder: '成本（选填）',
-    was: (_n: number, shares: string, price?: string) => `：原为 ${shares} 股${price ? `，成本 ${price}` : ''}`,
+    was: (_n: number, shares: string) => `：原为 ${shares} 股`,
     errors: {
       'sign-in-required': '请重新登录后导入截图。',
       'members-only': '截图导入仅限受邀成员使用。',

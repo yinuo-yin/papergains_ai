@@ -1,9 +1,10 @@
 import { describeAddition, describeEdit, type ActivityEntry } from './activity';
 import { CASH_TICKERS, upsertHolding } from './trade';
+import { cashIn, setCash } from './cash';
 import { TICKER, toNumber } from './typedTrades';
 import { isDemoHolding } from '../data/seed';
 import type { Holding } from '../types';
-import { t } from '../i18n';
+import { t, usd } from '../i18n';
 
 export const SCREENSHOT_ACK_KEY = 'pg:screenshot-ack';
 
@@ -47,18 +48,19 @@ export type RowStatus = 'new' | 'changed' | 'unchanged';
 
 type ReadRow = { ticker: string; shares: number; costPerShare?: number; marketValue?: number };
 
-export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; skippedCash: number } {
+/** Cash lines are not holdings; their sum, to the cent, can replace the account's cash. */
+export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: number | null } {
   const all = read.map(r => ({ ...r, ticker: r.ticker.replace(/\*/g, '').trim().toUpperCase() }));
-  const holdings = all.filter(r => !CASH_TICKERS.includes(r.ticker));
+  const cashRows = all.filter(r => CASH_TICKERS.includes(r.ticker) && r.shares >= 0);
   return {
-    rows: holdings.map((r, id) => ({
+    rows: all.filter(r => !CASH_TICKERS.includes(r.ticker)).map((r, id) => ({
       id,
       ticker: r.ticker,
       shares: String(r.shares),
       cost: r.costPerShare && r.costPerShare > 0 ? String(r.costPerShare) : '',
       price: r.marketValue && r.shares > 0 ? r.marketValue / r.shares : undefined,
     })),
-    skippedCash: all.length - holdings.length,
+    cash: cashRows.length ? Math.round(cashRows.reduce((s, r) => s + r.shares, 0) * 100) / 100 : null,
   };
 }
 
@@ -95,26 +97,36 @@ export function rowStatus(holdings: Holding[], account: string, { ticker, shares
   return held.shares === shares && sameCost ? 'unchanged' : 'changed';
 }
 
+export type CostNote = { kind: 'none' } | { kind: 'kept'; cost: number } | { kind: 'change'; from: number; to: number };
+
+/** What the review screen says about a row's cost, if anything. */
+export function costNote(holdings: Holding[], account: string, { ticker, cost }: ScreenshotHolding): CostNote | null {
+  const held = findHeld(holdings, account, ticker)?.costBasis;
+  if (cost === undefined) return held === undefined ? { kind: 'none' } : { kind: 'kept', cost: held };
+  return held === undefined || cents(held) === cents(cost) ? null : { kind: 'change', from: held, to: cost };
+}
+
 const changedRows = (holdings: Holding[], account: string, rows: ScreenshotHolding[]) =>
   rows.filter(r => rowStatus(holdings, account, r) !== 'unchanged');
 
-/** Sets shares (and cost when shown). Holdings not in the rows are left alone. */
-export function applyScreenshot(holdings: Holding[], account: string, rows: ScreenshotHolding[], newId: () => string): Holding[] {
-  const changed = changedRows(holdings, account, rows);
-  if (changed.length === 0) return holdings;
-  return changed.reduce((hs, { ticker, shares, cost, price }) => upsertHolding(hs, ticker, account, {
+export const changesCash = (holdings: Holding[], account: string, cash: number | undefined): cash is number =>
+  cash !== undefined && cents(cash) !== cents(cashIn(holdings, account));
+
+/** Sets shares (and cost when shown), and the account's cash when given. Holdings not in the rows are left alone. */
+export function applyScreenshot(holdings: Holding[], account: string, rows: ScreenshotHolding[], newId: () => string, cash?: number): Holding[] {
+  const updated = changedRows(holdings, account, rows).reduce((hs, { ticker, shares, cost, price }) => upsertHolding(hs, ticker, account, {
     shares,
     ...(cost !== undefined && { costBasis: cost }),
     ...(!findHeld(hs, account, ticker) && { lastPrice: price }),
   }, newId()), holdings);
+  return changesCash(holdings, account, cash) ? setCash(updated, account, cash, newId()) : updated;
 }
 
 /** One log line per change, none for demo holdings. Each has its own `at`, so it can be redated alone. */
-export function screenshotEntries(holdings: Holding[], account: string, rows: ScreenshotHolding[], at: number): ActivityEntry[] {
-  return changedRows(holdings, account, rows)
+export function screenshotEntries(holdings: Holding[], account: string, rows: ScreenshotHolding[], at: number, cash?: number): ActivityEntry[] {
+  const texts = changedRows(holdings, account, rows)
     .filter(r => { const held = findHeld(holdings, account, r.ticker); return !held || !isDemoHolding(held); })
-    .map((r, i) => ({
-      at: at + i,
-      text: (findHeld(holdings, account, r.ticker) ? describeEdit : describeAddition)(r.ticker, account, r.shares),
-    }));
+    .map(r => (findHeld(holdings, account, r.ticker) ? describeEdit : describeAddition)(r.ticker, account, r.shares));
+  if (changesCash(holdings, account, cash)) texts.push(t().activity.cash(account, usd(cashIn(holdings, account)), usd(cash)));
+  return texts.map((text, i) => ({ at: at + i, text }));
 }

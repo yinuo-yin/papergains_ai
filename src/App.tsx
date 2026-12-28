@@ -273,7 +273,7 @@ export default function App() {
           existingAccounts={renamableAccounts}
           holdings={ownHoldings}
           selectedAccount={selectedAccount}
-          onSaveScreenshot={(account, rows) => { unmarkDemo(rows); saveScreenshot(account, rows); }}
+          onSaveScreenshot={(account, rows, cash) => { unmarkDemo(rows); saveScreenshot(account, rows, cash); }}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />
       )}

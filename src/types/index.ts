@@ -67,7 +67,8 @@ export interface PortfolioSnapshot {
   totalPnL: number | null;
   totalPnLPct: number | null;
   // Non-cash invested metrics
-  investedCost: number | null;   // total cost basis of non-cash positions
+  investedCost: number | null;   // total cost basis of non-cash positions that have a cost
+  investedWithoutCost: number;   // non-cash positions left out of the invested figures
   investedPnL: number | null;    // P&L on invested positions only
   investedPnLPct: number | null; // % return on invested capital (ex-cash)
   positions: Position[];

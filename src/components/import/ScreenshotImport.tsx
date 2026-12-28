@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Holding } from '../../types';
 import {
-  DEFAULT_SCREENSHOT_ACCOUNT, checkDrafts, findHeld, giveScreenshotConsent, hasScreenshotConsent, newAccountNote, rowStatus, screenshotAccount, toDrafts, toHolding,
+  DEFAULT_SCREENSHOT_ACCOUNT, changesCash, checkDrafts, costNote, findHeld, giveScreenshotConsent, hasScreenshotConsent, newAccountNote, rowStatus, screenshotAccount, toDrafts, toHolding,
   type ScreenshotDraft, type ScreenshotHolding,
 } from '../../engine/screenshot';
 import { ScreenshotError, sendScreenshot, toJpeg } from '../../services/screenshot';
 import { MAX_ACCOUNT_NAME } from '../../engine/accountNames';
-import { locale, t, useMessage } from '../../i18n';
+import { locale, t, usd, useMessage } from '../../i18n';
 
 interface Props {
   accounts: string[];
   holdings: Holding[];
   selectedAccount: string;
-  onSave: (account: string, rows: ScreenshotHolding[]) => void;
+  onSave: (account: string, rows: ScreenshotHolding[], cash?: number) => void;
   onBack: () => void;
   onClose: () => void;
 }
@@ -31,6 +31,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
   const [file, setFile] = useState<File | null>(null);
   const [review, setReview] = useState<ReturnType<typeof toDrafts> | null>(null);
   const abort = useRef<AbortController>(null);
+  const [useCash, setUseCash] = useState(true);
 
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -42,6 +43,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     abort.current = new AbortController();
     try {
       setReview(toDrafts(await sendScreenshot(await toJpeg(file), abort.current.signal)));
+      setUseCash(true);
     } catch (e) {
       setError((e instanceof ScreenshotError ? e : new ScreenshotError('unavailable')).text);
     } finally {
@@ -104,16 +106,17 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     );
   }
 
-  const { rows, skippedCash } = review;
+  const { rows, cash } = review;
   const errors = checkDrafts(rows);
   const found = rows.map(toHolding);
-  const changes = found.filter(r => rowStatus(holdings, account, r) !== 'unchanged').length;
+  const savedCash = useCash && cash !== null ? cash : undefined;
+  const changes = found.some(r => rowStatus(holdings, account, r) !== 'unchanged') || changesCash(holdings, account, savedCash);
 
   const edit = (id: number, patch: Partial<ScreenshotDraft>) =>
-    setReview({ skippedCash, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
+    setReview({ cash, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
 
   function save() {
-    onSave(account, found);
+    onSave(account, found, savedCash);
     onClose();
   }
 
@@ -121,32 +124,45 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     <>
       {accountPicker}
       <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--text-dim)' }}>
-        {t().screenshot.check}
-        {skippedCash > 0 && ` ${t().screenshot.cashSkipped}`} {t().screenshot.crypto}
+        {t().screenshot.check} {t().screenshot.crypto}
       </p>
       <ul style={{ listStyle: 'none', margin: '0 0 16px', padding: 0 }}>
         {rows.map((row, i) => {
           const status = rowStatus(holdings, account, found[i]);
           const held = findHeld(holdings, account, found[i].ticker);
+          const note = errors[i] ? null : costNote(holdings, account, found[i]);
           return (
             <li key={row.id} style={{ padding: '10px 0', borderTop: '1px solid var(--border-faint)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px' }}>
                 <input aria-label={t().common.ticker} value={row.ticker} onChange={e => edit(row.id, { ticker: e.target.value.toUpperCase() })} className="field" />
                 <input aria-label={t().common.shares} value={row.shares} onChange={e => edit(row.id, { shares: e.target.value })} inputMode="decimal" placeholder={t().common.shares} className="field" />
                 <input aria-label={t().screenshot.costLabel} value={row.cost} onChange={e => edit(row.id, { cost: e.target.value })} inputMode="decimal" placeholder={t().screenshot.costPlaceholder} className="field" />
-                <button onClick={() => setReview({ skippedCash, rows: rows.filter(r => r.id !== row.id) })} className="btn">{t().common.remove}</button>
+                <button onClick={() => setReview({ cash, rows: rows.filter(r => r.id !== row.id) })} className="btn">{t().common.remove}</button>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: '13px', color: errors[i] ? 'var(--loss)' : 'var(--text-dim)' }}>
                 {errors[i] ?? t().screenshot.status[status]}
-                {!errors[i] && status === 'changed' && held && t().screenshot.was(held.shares, held.shares.toLocaleString(locale()), held.costBasis ? `$${held.costBasis.toFixed(2)}` : undefined)}
+                {!errors[i] && status === 'changed' && held && t().screenshot.was(held.shares, held.shares.toLocaleString(locale()))}
               </p>
+              {note && (
+                <p style={{ margin: '2px 0 0', fontSize: '13px', color: note.kind === 'none' ? 'var(--warn)' : 'var(--text-dim)' }}>
+                  {note.kind === 'none' ? t().screenshot.noCost
+                    : note.kind === 'kept' ? t().screenshot.costKept(usd(note.cost, { minimumFractionDigits: 2 }))
+                    : t().screenshot.costChange(usd(note.from, { minimumFractionDigits: 2 }), usd(note.to, { minimumFractionDigits: 2 }))}
+                </p>
+              )}
             </li>
           );
         })}
       </ul>
+      {cash !== null && (
+        <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '16px' }}>
+          <input type="checkbox" checked={useCash} onChange={e => setUseCash(e.target.checked)} />
+          {t().screenshot.setCash(usd(cash, { minimumFractionDigits: 2 }))}
+        </label>
+      )}
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <button onClick={() => setReview(null)} className="btn">{t().common.back}</button>
-        <button onClick={save} disabled={!account || changes === 0 || errors.some(Boolean)} className="btn btn-primary">{t().common.save}</button>
+        <button onClick={save} disabled={!account || !changes || errors.some(Boolean)} className="btn btn-primary">{t().common.save}</button>
       </div>
     </>
   );

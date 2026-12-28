@@ -57,6 +57,7 @@ export function buildPrompt(
     investedCost:    snapshot.investedCost,
     investedPnL:     snapshot.investedPnL,
     investedPnLPct:  snapshot.investedPnLPct,
+    investedWithoutCost: snapshot.investedWithoutCost,
     positions: snapshot.positions.map(p => ({
       ticker:       p.ticker,
       assetType:    p.assetType,

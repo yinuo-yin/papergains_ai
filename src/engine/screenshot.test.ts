@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import {
   SCREENSHOT_ACK_KEY, applyScreenshot, checkDrafts, giveScreenshotConsent, hasScreenshotConsent,
-  rowStatus, newAccountNote, screenshotAccount, screenshotEntries, toDrafts, toHolding,
+  rowStatus, newAccountNote, costNote, changesCash, screenshotAccount, screenshotEntries, toDrafts, toHolding,
 } from './screenshot';
 
 const held = (ticker: string, shares: number, costBasis?: number, account = 'Roth'): Holding =>
@@ -13,13 +13,14 @@ let n = 0;
 const newId = () => `new-${++n}`;
 
 describe('screenshot review', () => {
-  it('turns read rows into drafts, skipping cash lines', () => {
-    const { rows, skippedCash } = toDrafts([
+  it('turns read rows into drafts, summing cash lines apart', () => {
+    const { rows, cash } = toDrafts([
       { ticker: ' aapl ', shares: 10, costPerShare: 190, marketValue: 2000 },
       { ticker: 'SPAXX**', shares: 500 },
       { ticker: 'CASH', shares: 20 },
     ]);
-    expect(skippedCash).toBe(2);
+    expect(cash).toBe(520);
+    expect(toDrafts([{ ticker: 'AAPL', shares: 1 }]).cash).toBeNull();
     expect(rows).toEqual([{ id: 0, ticker: 'AAPL', shares: '10', cost: '190', price: 200 }]);
     expect(toHolding({ ...rows[0], shares: '1,000', cost: '' })).toEqual({ ticker: 'AAPL', shares: 1000, cost: undefined, price: 200 });
   });
@@ -51,6 +52,26 @@ describe('screenshot review', () => {
       { at: 1000, text: 'Edited MSFT in Roth: now 8 shares' },
       { at: 1001, text: 'Added NVDA to Roth: 2 shares' },
     ]);
+  });
+});
+
+describe('screenshot cost notes and cash', () => {
+  it('says when a row has no cost, keeps one, or changes one', () => {
+    expect(costNote(holdings, 'Roth', { ticker: 'NVDA', shares: 2 })).toEqual({ kind: 'none' });
+    expect(costNote(holdings, 'Roth', { ticker: 'VTI', shares: 3 })).toEqual({ kind: 'none' });
+    expect(costNote(holdings, 'Roth', { ticker: 'MSFT', shares: 8 })).toEqual({ kind: 'kept', cost: 400 });
+    expect(costNote(holdings, 'Roth', { ticker: 'MSFT', shares: 8, cost: 410 })).toEqual({ kind: 'change', from: 400, to: 410 });
+    expect(costNote(holdings, 'Roth', { ticker: 'AAPL', shares: 10, cost: 190 })).toBeNull();
+  });
+
+  it('sets the account cash when given, as one change with the rows', () => {
+    const next = applyScreenshot(holdings, 'Roth', [rows[1]], newId, 250.5);
+    expect(next.filter(h => h.assetType === 'cash')).toMatchObject([{ ticker: 'CASH', account: 'Roth', shares: 250.5 }]);
+    expect(changesCash(next, 'Roth', 250.5)).toBe(false);
+    expect(applyScreenshot(next, 'Roth', [], newId, 250.5)).toBe(next);
+    expect(applyScreenshot(next, 'Roth', [], newId, 100).find(h => h.assetType === 'cash')?.shares).toBe(100);
+    expect(screenshotEntries(holdings, 'Roth', [rows[1]], 5, 250.5).map(e => e.at)).toEqual([5, 6]);
+    expect(screenshotEntries(holdings, 'Roth', [], 5, 250.5)[0].text).toContain('$250.50');
   });
 });
 

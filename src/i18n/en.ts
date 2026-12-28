@@ -87,7 +87,7 @@ export const en = {
   },
 
   summary: {
-    total: 'Total value', invested: 'Invested (ex. cash)', returnOnInvested: 'Return on invested', sectorWeights: 'Sector weights',
+    total: 'Total value', invested: 'Invested (ex. cash)', returnOnInvested: 'Return on invested', excludesNoCost: (n: number) => `Excludes ${n} without cost`, sectorWeights: 'Sector weights',
   },
 
   holdings: {
@@ -508,11 +508,14 @@ export const en = {
     chosen: (name: string) => `Chosen: ${name}`,
     reading: 'Reading the picture…',
     check: 'Check each row against your brokerage. Holdings not listed here stay as they are.',
-    cashSkipped: 'Cash lines were skipped.',
+    setCash: (amount: string) => `Set this account's cash to ${amount}`,
+    noCost: "No cost: gain/loss won't show",
+    costKept: (price: string) => `Cost not read. The current cost of ${price} is kept.`,
+    costChange: (from: string, to: string) => `Cost ${from} → ${to}`,
     crypto: 'Crypto is not imported.',
     costLabel: 'Cost per share (optional)',
     costPlaceholder: 'Cost (optional)',
-    was: (n: number, shares: string, price?: string) => `: was ${shares} share${s(n)}${price ? ` at ${price}` : ''}`,
+    was: (n: number, shares: string) => `: was ${shares} share${s(n)}`,
     errors: {
       'sign-in-required': 'Please sign in again to import a screenshot.',
       'members-only': 'Screenshot import is for invited members.',

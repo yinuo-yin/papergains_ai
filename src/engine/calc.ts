@@ -78,9 +78,10 @@ export function consolidateHoldings(
     if (totalCostForHolding === undefined) entry.costBasisKnown = false;
     else entry.totalCost = r4((entry.totalCost ?? 0) + totalCostForHolding);
 
-    if (h.dayGainLoss !== undefined) {
-      entry.totalDayGainLoss = r4((entry.totalDayGainLoss ?? 0) + h.dayGainLoss);
-    }
+    // A live quote replaces the figure saved at import, which goes stale.
+    const quote = h.assetType === 'cash' ? undefined : quotes[key];
+    const day = quote ? mv - mv / (1 + quote.changePct / 100) : h.dayGainLoss;
+    if (day !== undefined) entry.totalDayGainLoss = r4((entry.totalDayGainLoss ?? 0) + day);
 
     // Accumulate per-account split
     const existing = entry.accounts.get(h.account);
@@ -247,6 +248,7 @@ export function buildSnapshot(
       investedCost: null,
       investedPnL: null,
       investedPnLPct: null,
+      investedWithoutCost: 0,
       positions: [],
       sectorWeights: [],
       concentrationFlags: [],
@@ -270,38 +272,19 @@ export function buildSnapshot(
       ? r4((totalPnL! / totalCost) * 100)
       : null;
 
-  // Day P&L: prefer live quotes; fall back to CSV-imported dayGainLoss.
-  // Cash positions (SPAXX, CASH, etc.) never have quotes — exclude them from the "all quoted" check.
-  const quotableTickers = [...new Set(
-    holdings.filter(h => h.assetType !== 'cash').map(h => h.ticker.toUpperCase()),
-  )];
-  const allQuoted = quotableTickers.length === 0 || quotableTickers.every(t => quotes[t] !== undefined);
-  let dayPnL: number | null = null;
-  let dayPnLPct: number | null = null;
-  if (allQuoted) {
-    dayPnL = r4(
-      positions.reduce((s, p) => {
-        const q = quotes[p.ticker];
-        if (!q) return s;
-        const prevValue = p.marketValue / (1 + q.changePct / 100);
-        return s + (p.marketValue - prevValue);
-      }, 0),
-    );
-    dayPnLPct = totalValue > 0 ? r4((dayPnL / totalValue) * 100) : null;
-  } else if (positions.some(p => p.dayGainLoss !== undefined)) {
-    // CSV provides today's gain/loss per position — sum them up
-    dayPnL = r4(positions.reduce((s, p) => s + (p.dayGainLoss ?? 0), 0));
-    dayPnLPct = totalValue > 0 ? r4((dayPnL / totalValue) * 100) : null;
-  }
-
-  // Invested metrics: non-cash positions only
-  const nonCash = positions.filter(p => p.assetType !== 'cash');
-  const investedValue = r4(nonCash.reduce((s, p) => s + p.marketValue, 0));
-  const allHaveCost = nonCash.length > 0 && nonCash.every(p => p.totalCost !== undefined);
-  const investedCost = allHaveCost
-    ? r4(nonCash.reduce((s, p) => s + p.totalCost!, 0))
+  // Day P&L is the sum of the rows'. With quotes missing and no imported figure, it is unknown.
+  // Cash (SPAXX, CASH, etc.) never has quotes, so it is left out of the "all quoted" check.
+  const allQuoted = holdings.every(h => h.assetType === 'cash' || quotes[h.ticker.toUpperCase()] !== undefined);
+  const dayPnL = allQuoted || positions.some(p => p.dayGainLoss !== undefined)
+    ? r4(positions.reduce((s, p) => s + (p.dayGainLoss ?? 0), 0))
     : null;
-  const investedPnL = investedCost !== null ? r4(investedValue - investedCost) : null;
+  const dayPnLPct = dayPnL !== null && totalValue > 0 ? r4((dayPnL / totalValue) * 100) : null;
+
+  // Invested metrics: non-cash positions that have a cost
+  const nonCash = positions.filter(p => p.assetType !== 'cash');
+  const costed = nonCash.filter(p => p.totalCost !== undefined);
+  const investedCost = costed.length > 0 ? r4(costed.reduce((s, p) => s + p.totalCost!, 0)) : null;
+  const investedPnL = investedCost !== null ? r4(costed.reduce((s, p) => s + p.marketValue, 0) - investedCost) : null;
   const investedPnLPct =
     investedCost !== null && investedCost > 0
       ? r4((investedPnL! / investedCost) * 100)
@@ -321,6 +304,7 @@ export function buildSnapshot(
     investedCost,
     investedPnL,
     investedPnLPct,
+    investedWithoutCost: nonCash.length - costed.length,
     positions,
     sectorWeights,
     concentrationFlags,
