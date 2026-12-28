@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PositionSignal, PricePoint, SignalConfig, TickerEarnings, WatchData } from '../types';
-import { daysBetween, localISODate } from '../engine/earnings';
 import { watchSignal } from '../engine/watch';
 import { getCachedHistory, setPriceHistory } from '../storage/signalStorage';
 import { fetchHistory } from './useSignals';
@@ -30,13 +29,10 @@ export function useWatchSignals(
   }, [active, tickers, data]);
 
   return useMemo(() => {
-    const today = localISODate();
     const signals: Record<string, PositionSignal> = {};
     for (const t of tickers) {
       if (!data[t] || !histories[t]) continue;
-      const next = earnings[t]?.next?.date;
-      const days = next ? daysBetween(today, next) : null;
-      signals[t] = watchSignal(data[t], histories[t], days != null && days >= 0 ? days : null, config);
+      signals[t] = watchSignal(data[t], histories[t], earnings[t]?.next?.date ?? null, config);
     }
     return signals;
   }, [tickers, data, histories, earnings, config]);

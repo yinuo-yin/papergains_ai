@@ -5,12 +5,13 @@ import {
   loadDryPowder, clearAll,
 } from '../storage/portfolioStorage';
 import { loadFinnhubKey, saveFinnhubKey } from '../storage/apiKeyStorage';
-import { fetchQuotes, fetchCompanyNames } from '../services/finnhub';
+import { fetchQuotes } from '../services/finnhub';
+import { loadCompanyNames } from '../services/company';
 import { NoKeyError } from '../services/marketData';
 import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
 import { tickersNeedingQuotes } from '../engine/quotes';
-import { SEED_HOLDINGS, baseFor, isDemoHolding } from '../data/seed';
+import { SEED_HOLDINGS, baseFor, demoId, isDemoAccount, isDemoHolding } from '../data/seed';
 import { applyTrade, applyTrades, mergeDuplicates, tradeEntries, upsertHolding, type Trade } from '../engine/trade';
 import { applyScreenshot, screenshotEntries, type ScreenshotHolding } from '../engine/screenshot';
 import { cashIn, cashLines, setCash } from '../engine/cash';
@@ -23,11 +24,12 @@ import { loadActivity, saveActivity, clearActivity } from '../storage/activitySt
 import { clearWatchItems } from '../storage/watchlistStorage';
 import { clearWatchData } from '../storage/watchDataStorage';
 import { clearCompanyCaches } from '../storage/companyStorage';
-import { clearIdeas, renameIdeas } from '../storage/ideasStorage';
+import { clearIdeas, saveIdeas, takeIdeas, type SavedIdeas } from '../storage/ideasStorage';
+import { renameIdeaScope } from '../services/ideas';
 import { clearPlayground } from '../storage/playgroundStorage';
 import { clearIdeaRecord } from '../storage/ideaRecordStorage';
-import { CLEARED_KEY } from '../storage/vaultBundle';
-import { ideaScope } from '../engine/ideas';
+import { CLEARED_KEY, clearPersonalMarks } from '../storage/vaultBundle';
+import { ideaScope, isCashLike } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
 import { t, usd, useMessage, type Text } from '../i18n';
@@ -44,6 +46,8 @@ interface LastChange {
   text: string;
   snapshot: ChangeSnapshot;
   rename?: { from: string; to: string; aliasesBefore: AccountAliases };
+  /** Ideas of accounts this change removed. */
+  ideas: Record<string, SavedIdeas>;
 }
 
 export type AccountFilter = 'all' | string;
@@ -109,12 +113,15 @@ export function usePortfolio(): UsePortfolioReturn {
 
   // Always the newest list, so two updates in one tick both build on each other.
   const holdingsRef = useRef(holdings);
-  const commit = useCallback((update: (prev: Holding[]) => Holding[]): { prev: Holding[]; next: Holding[] } => {
+  const commit = useCallback((update: (prev: Holding[]) => Holding[]) => {
     const prev = holdingsRef.current;
     const next = update(prev);
     holdingsRef.current = next;
     setHoldings(next);
-    return { prev, next };
+    // A removed account's ideas must not come back if its name is used again.
+    const kept = new Set(next.map(h => h.account));
+    const ideas = takeIdeas([...new Set(prev.map(h => h.account))].filter(a => !kept.has(a)).map(ideaScope));
+    return { prev, next, ideas };
   }, []);
 
   const accounts = useMemo(
@@ -159,30 +166,22 @@ export function usePortfolio(): UsePortfolioReturn {
     try {
       const tickers = holdings.map(h => h.ticker);
 
-      // Holdings that still have no company name — fetch in parallel with quotes
-      const needsName = holdings
-        .filter(h => !h.name && h.assetType !== 'cash')
-        .map(h => h.ticker);
+      // Names for holdings that have none arrive in their own time, so they never hold up prices.
+      const needsName = holdings.filter(h => !h.name && !isCashLike(h)).map(h => h.ticker);
+      void loadCompanyNames(needsName, finnhubKey).then(names => {
+        if (Object.keys(names).length === 0) return;
+        commit(prev => prev.map(h => {
+          const name = names[h.ticker.toUpperCase()];
+          return name && !h.name ? { ...h, name } : h;
+        }));
+      });
 
-      const [{ quotes: fresh, failed }, fetchedNames] = await Promise.all([
-        fetchQuotes(tickers, finnhubKey),
-        needsName.length > 0
-          ? fetchCompanyNames(needsName, finnhubKey)
-          : Promise.resolve({} as Record<string, string>),
-      ]);
+      const { quotes: fresh, failed } = await fetchQuotes(tickers, finnhubKey);
 
       // Update quotes
       const merged = { ...loadQuotes(), ...fresh };
       saveQuotes(merged);
       setQuotes(merged);
-
-      // Batch-update names for holdings that now have one
-      if (Object.keys(fetchedNames).length > 0) {
-        commit(prev => prev.map(h => {
-          const name = fetchedNames[h.ticker.toUpperCase()];
-          return name && !h.name ? { ...h, name } : h;
-        }));
-      }
 
       if (failed.length > 0) {
         setQuotesError(() => t().errors.quotesFailedFor(failed.join(', ')));
@@ -209,13 +208,13 @@ export function usePortfolio(): UsePortfolioReturn {
 
   // One change, one Undo, however many log lines it adds.
   const recordEntries = useCallback((entries: ActivityEntry[], update: (prev: Holding[]) => Holding[], rename?: LastChange['rename'], noun: 'trades' | 'changes' = 'trades') => {
-    const { prev, next } = commit(update);
+    const { prev, next, ideas } = commit(update);
     if (entries.length === 0 || next === prev) return;
     const log = entries.reduce(appendActivity, loadActivity());
     saveActivity(log);
     setActivity(log);
     const text = entries.length === 1 ? entries[0].text : t().activity[noun](entries.length);
-    setLastChange({ entries, text, snapshot: snapshotChange(prev, next), rename });
+    setLastChange({ entries, text, snapshot: snapshotChange(prev, next), rename, ideas });
   }, [commit]);
 
   // Demo holdings are made-up, so changes to them are not logged (text null).
@@ -265,8 +264,7 @@ export function usePortfolio(): UsePortfolioReturn {
 
   const addSharesToHolding = useCallback((ticker: string, account: string, deltaShares: number, pricePerShare: number, date?: string) => {
     const t = ticker.toUpperCase();
-    const touchesDemo = holdingsRef.current.some(h => h.ticker.toUpperCase() === t && h.account === account && isDemoHolding(h));
-    const text = touchesDemo ? null : describeTrade(t, deltaShares, pricePerShare, account);
+    const text = isDemoAccount(holdingsRef.current, account) ? null : describeTrade(t, deltaShares, pricePerShare, account);
     recordChange(text, prev => applyTrade(prev, ticker, account, deltaShares, pricePerShare, newId(), date), undefined, date);
   }, [recordChange]);
 
@@ -296,7 +294,7 @@ export function usePortfolio(): UsePortfolioReturn {
     const demo = (lines.length ? lines : holdingsRef.current.filter(h => h.account === account)).every(isDemoHolding);
     const text = demo ? null : t().activity.cash(account, usd(cashIn(holdingsRef.current, account)), usd(total));
     // A line added to a demo account is demo too, so it leaves with the demo.
-    recordChange(text, prev => setCash(prev, account, total, demo ? `seed-${newId()}` : newId()));
+    recordChange(text, prev => setCash(prev, account, total, demo ? demoId(newId()) : newId()));
   }, [recordChange]);
 
   const updateHolding = useCallback((id: string, patch: Partial<Holding>) => {
@@ -318,7 +316,7 @@ export function usePortfolio(): UsePortfolioReturn {
     if (!rows.some(h => !isDemoHolding(h))) return { ok: false, message: () => t().errors.demoRename };
     const aliasesBefore = loadAccountAliases();
     saveAccountAliases(addAlias(aliasesBefore, from, name));
-    renameIdeas(ideaScope(from), ideaScope(name));
+    renameIdeaScope(ideaScope(from), ideaScope(name));
     recordChange(describeRename(from, name), prev => prev.map(h => (h.account === from ? { ...h, account: name } : h)), { from, to: name, aliasesBefore });
     setSelectedAccountRaw(prev => (prev === from ? name : prev));
     return { ok: true };
@@ -327,15 +325,17 @@ export function usePortfolio(): UsePortfolioReturn {
   const undoLastChange = useCallback((): UndoResult => {
     if (!lastChange) return { ok: false, message: () => t().errors.nothingToUndo };
     if (!canUndo(holdingsRef.current, lastChange.snapshot)) return { ok: false, message: () => t().errors.undoBlocked };
+    const { rename, ideas } = lastChange;
+    // Before the commit, which drops the ideas of a name that goes away.
+    if (rename) renameIdeaScope(ideaScope(rename.to), ideaScope(rename.from));
     commit(prev => undoChange(prev, lastChange.snapshot));
+    Object.entries(ideas).forEach(([scope, saved]) => saveIdeas(scope, saved));
     const log = removeActivity(loadActivity(), lastChange.entries);
     saveActivity(log);
     setActivity(log);
     setLastChange(null);
-    const { rename } = lastChange;
     if (!rename) return { ok: true };
     saveAccountAliases(rename.aliasesBefore);
-    renameIdeas(ideaScope(rename.to), ideaScope(rename.from));
     setSelectedAccountRaw(prev => (prev === rename.to ? rename.from : prev));
     return { ok: true, renamed: { from: rename.to, to: rename.from } };
   }, [commit, lastChange]);
@@ -365,6 +365,7 @@ export function usePortfolio(): UsePortfolioReturn {
     clearIdeas();
     clearPlayground();
     clearIdeaRecord();
+    clearPersonalMarks();
     await syncCleared();
     window.location.reload();
   }, [commit]);

@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { readAmount } from '../engine/number';
 import type { Holding, AssetType } from '../types';
 import type { FidelityParseResult, ParsedAccount } from './fidelity';
 import { t } from '../i18n';
@@ -43,6 +44,9 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
     };
   }
 
+  // A hand-edited file may write thousands as "1,000"; a misplaced comma is not guessed at.
+  const number = (cell = '') => (cell.includes(',') ? readAmount(cell) : parseFloat(cell));
+
   const accountMap = new Map<string, ParsedAccount>();
   let totalPositions = 0;
   let skippedRows = 0;
@@ -51,13 +55,13 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
     const row     = parsed.data[i];
     const account = row[COL.account]?.trim();
     const ticker  = row[COL.ticker]?.trim().toUpperCase();
-    const shares  = parseFloat(row[COL.shares]);
+    const shares  = number(row[COL.shares]);
 
     if (!account || !ticker || isNaN(shares) || shares <= 0) { skippedRows++; continue; }
 
     const name      = row[COL.name]?.trim() || undefined;
-    const costBasis = COL.costBasis >= 0 ? parseFloat(row[COL.costBasis]) : NaN;
-    const lastPrice = COL.lastPrice >= 0 ? parseFloat(row[COL.lastPrice]) : NaN;
+    const costBasis = number(row[COL.costBasis]);
+    const lastPrice = number(row[COL.lastPrice]);
     const rawType   = row[COL.assetType]?.trim().toLowerCase();
     const assetType: AssetType =
       rawType === 'etf' ? 'etf' : rawType === 'cash' ? 'cash' : 'stock';

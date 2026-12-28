@@ -42,6 +42,15 @@ export const renameIdeas = (from: string, to: string) => {
   delete scopes[to];
   save({ ...store, scopes: moved ? { ...scopes, [to]: moved } : scopes });
 };
+/** Removes these scopes' ideas and returns them, so an undo can put them back. */
+export const takeIdeas = (scopes: string[]): Record<string, SavedIdeas> => {
+  const store = load();
+  const taken = Object.fromEntries(scopes.flatMap(s => (store.scopes[s] ? [[s, store.scopes[s]]] : [])));
+  if (Object.keys(taken).length === 0) return taken;
+  scopes.forEach(s => delete store.scopes[s]);
+  save(store);
+  return taken;
+};
 export const savedIdeaSets = () => Object.values(load().scopes).flatMap(s => s.set ?? []);
 export const savedIdeaTickers = () => savedIdeaSets().flatMap(s => s.ideas.map(i => i.ticker));
 export const loadIdeaAsks = () => load().asks;

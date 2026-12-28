@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
+import type { BuddyAccess } from '../../engine/buddyChat';
 import { compare, summarizeRecord, type LogEntry } from '../../engine/ideaRecord';
 import { BENCHMARK } from '../../engine/playground';
 import { updateIdeaPrices } from '../../services/ideaRecord';
@@ -7,7 +8,7 @@ import { t, usd } from '../../i18n';
 
 interface Props {
   demo: boolean;
-  member: boolean;
+  access: BuddyAccess;
 }
 
 const FIRST = 3;
@@ -20,7 +21,7 @@ const percent = (v: number) => {
 };
 const tone = (diff: number) => (diff > 0 ? 'var(--gain)' : diff < 0 ? 'var(--loss)' : 'var(--text-dim)');
 
-function Row({ entry, row, loading }: { entry: LogEntry; row: SavedPrices[string] | null; loading: boolean }) {
+function Row({ entry, row, loading, noPrice }: { entry: LogEntry; row: SavedPrices[string] | null; loading: boolean; noPrice: string }) {
   const words = t().ideaRecord;
   const benchmark = entry.ticker === BENCHMARK;
   const result = row && compare(row);
@@ -33,7 +34,7 @@ function Row({ entry, row, loading }: { entry: LogEntry; row: SavedPrices[string
         {row && <div style={DIM}>{words.prices(usd(row.then), usd(row.now), row.asOf)}</div>}
       </div>
       <div style={{ fontSize: '13px' }}>
-        {!result ? <span style={{ color: loading ? 'var(--text-dim)' : 'var(--loss)' }}>{loading ? t().common.loading : words.noPrice}</span>
+        {!result ? <span style={{ color: loading ? 'var(--text-dim)' : 'var(--loss)' }}>{loading ? t().common.loading : noPrice}</span>
           : result.early ? <span style={{ color: 'var(--text-dim)' }}>{words.early}</span>
           : benchmark ? <div>{entry.ticker} {percent(result.change)}</div>
           : (
@@ -49,7 +50,8 @@ function Row({ entry, row, loading }: { entry: LogEntry; row: SavedPrices[string
 }
 
 /** Every idea ever shown, against VOO since that day. */
-export function IdeaRecord({ demo, member }: Props) {
+export function IdeaRecord({ demo, access }: Props) {
+  const member = access === 'member';
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [showAll, setShowAll] = useState(false);
   const [loaded, setLoaded] = useState({ wanted: '', outdated: false });
@@ -74,6 +76,9 @@ export function IdeaRecord({ demo, member }: Props) {
   const loading = wanted !== loaded.wanted;
   const { rows, counted, beat, average, missing } = summarizeRecord(log, loadIdeaPrices());
 
+  // Prices are refused to anyone but a member, unless this copy has no sign-in at all.
+  const noPrice = access === 'member' || access === 'off' ? words.noPrice : words.priceLocked[access];
+
   return (
     <section id="idea-record" className="card" style={{ padding: '16px 20px', scrollMarginTop: '12px' }}>
       <h2 style={{ margin: '0 0 8px', fontSize: '16px' }}>{words.title}</h2>
@@ -86,7 +91,7 @@ export function IdeaRecord({ demo, member }: Props) {
           {!loading && loaded.outdated && <p role="alert" style={{ ...DIM, color: 'var(--loss)', marginBottom: '8px' }}>{words.outdated}</p>}
           <ul aria-label={words.title} style={{ margin: 0, padding: 0, listStyle: 'none' }}>
             {(showAll ? rows : rows.slice(0, FIRST)).map(r => (
-              <Row key={r.entry.ticker} entry={r.entry} row={r.row} loading={loading} />
+              <Row key={r.entry.ticker} entry={r.entry} row={r.row} loading={loading} noPrice={noPrice} />
             ))}
           </ul>
           {rows.length > FIRST && (

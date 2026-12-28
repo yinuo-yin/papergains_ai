@@ -37,13 +37,14 @@ await page.getByRole('button', { name: w.empty.importCsv }).click();
 const drop = dialog.getByRole('button', { name: new RegExp(w.importing.dropHere) });
 for (let i = 0; i < 12 && !await drop.evaluate(el => el === document.activeElement); i++) await page.keyboard.press('Tab');
 const chooser = page.waitForEvent('filechooser');
+await page.waitForTimeout(250); // the browser starts listening for the picker a moment later
 await page.keyboard.press('Enter');
 const csv = [
   'Account Number,Account Name,Symbol,Description,Quantity,Last Price,Current Value',
   'X1110979,Individual,AAPL,APPLE INC,10,200,$2000', 'X1110979,Individual,AAPL,APPLE INC,5,200,$1000',
   'X1110979,Individual,SPAXX**,MONEY MARKET,,,$1000', 'X2221234,Individual,KO,COCA COLA,3,60,$180',
 ].join('\n');
-await (await chooser).setFiles({ name: 'Portfolio_Positions_test.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+await (await chooser).setFiles({ name: 'Portfolio_Positions_test.CSV', mimeType: 'text/csv', buffer: Buffer.from(csv) });
 
 const names = dialog.getByPlaceholder(w.common.accountName);
 await names.first().waitFor();

@@ -6,7 +6,7 @@ import { Icon } from '../ui/Icon';
 import { DecisionSelect } from '../watchlist/DecisionSelect';
 import { decisionFor } from '../watchlist/decisions';
 import { NARROW, useMediaQuery } from '../../hooks/useMediaQuery';
-import { assetTypeName, locale, t, usd } from '../../i18n';
+import { assetTypeName, locale, t, usd, holdingName } from '../../i18n';
 
 interface Props {
   positions: Position[];
@@ -197,7 +197,7 @@ function PositionCard({ pos, showAccounts, bucket, reportsIn, earningsWindowDays
             {decision && <span className="chip" style={{ color: decision.color, background: decision.background }}>{decision.label}</span>}
             <ReportsChip reportsIn={reportsIn} earningsWindowDays={earningsWindowDays} />
           </span>
-          {pos.name && <span style={{ ...SUB, display: 'block' }}>{pos.name}</span>}
+          {pos.name && <span style={{ ...SUB, display: 'block' }}>{holdingName(pos.name)}</span>}
           <span style={{ ...SUB, display: 'block' }}>{t().holdings.ofPortfolio(`${pos.weightPct.toFixed(1)}%`)}</span>
         </span>
         <span style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -256,7 +256,7 @@ function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays,
           )}
           <ReportsChip reportsIn={reportsIn} earningsWindowDays={earningsWindowDays} />
         </div>
-        {pos.name && <div style={SUB}>{pos.name}</div>}
+        {pos.name && <div style={SUB}>{holdingName(pos.name)}</div>}
         {showAccounts && <div style={SUB}>{pos.accounts.map((a, i) => <span key={a.account} title={`${a.account}: ${fmtUsd(a.marketValue)}`}>{i > 0 && ', '}{a.account}</span>)}</div>}
       </td>
       <td>{pos.lastPrice > 0 ? `$${pos.lastPrice.toFixed(2)}` : '—'}</td>

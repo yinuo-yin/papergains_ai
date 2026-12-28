@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { IdeaRequest } from '../../api/_ideas';
-import { fetchIdeas, ideaErrorText } from './ideas';
+import { fetchIdeas, ideaErrorText, renameIdeaScope } from './ideas';
 import { setsLeft } from '../engine/ideas';
 import { clearIdeas, giveIdeasConsent, loadIdeaAsks, loadIdeas } from '../storage/ideasStorage';
 import { CACHE_KEYS, clearLocalData } from '../storage/vaultBundle';
@@ -51,6 +51,16 @@ describe('fetchIdeas', () => {
     await first;
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(loadIdeas('all')).toEqual({});
+  });
+
+  it('saves a set under the new name when the account is renamed meanwhile', async () => {
+    giveIdeasConsent();
+    fetchMock.mockImplementation(reply({ ideas: [] }));
+    const done = ask('AAPL:1', 'account:Old');
+    renameIdeaScope('account:Old', 'account:New');
+    await done;
+    expect(loadIdeas('account:New').set).toBeDefined();
+    expect(loadIdeas('account:Old')).toEqual({});
   });
 
   it('logs the names of a successful set, and sends the same request with or without a log', async () => {

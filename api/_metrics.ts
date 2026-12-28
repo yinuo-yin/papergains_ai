@@ -38,7 +38,10 @@ async function fetchMetrics(ticker: string, key: string, signal: AbortSignal): P
   if (!metric) throw new Error('no figures');
   const first = (names: readonly string[]) =>
     names.map(n => metric[n]).find((v): v is number => typeof v === 'number' && Number.isFinite(v)) ?? null;
-  return Object.fromEntries(Object.entries(FIELDS).map(([name, names]) => [name, first(names)])) as Metrics;
+  const figures = Object.fromEntries(Object.entries(FIELDS).map(([name, names]) => [name, first(names)])) as Metrics;
+  // An empty reply is not kept, so the next request asks again.
+  if (Object.values(figures).every(v => v === null)) throw new Error('no figures');
+  return figures;
 }
 
 /** The figures that could be had in time; a ticker that failed is simply missing. */

@@ -15,6 +15,36 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.4.1] - 2026-12-28
+
+### Fixed
+- Record buy/sell asks for a price for a ticker with no price anywhere, so it is not added as worth $0.00.
+- Pressing Enter saves the Record buy/sell form.
+- "Clear all data" also removes decision labels, thesis ticks, your Finnhub key and the menu name, and the warning now lists everything it removes.
+- CSV files ending ".CSV" are accepted, and "1,000" in a backup file is read as 1000.
+- The sample cash holding's name is shown in Chinese.
+- The health check's title counts the companies it adds up.
+- One term each in the wording: "Paper Gains", and "概览" in Chinese.
+- Days to earnings match the Earnings tab, and the warning stays on the report day.
+- Import checkboxes, account name boxes, cash choices and passphrase boxes have labels.
+- A faster first load: charts and rarely used tabs load when first opened.
+- "Clear all data" pressed during an autosave can no longer lose its mark and bring old holdings back.
+- A company's name and industry come from one Finnhub request, so opening the app makes fewer calls.
+- Tab stays inside windows on Safari before 17.4.
+- A new ticker recorded into a demo account is removed with the demo.
+- The Import window says to sign in or unlock for screenshot import when that is what is needed.
+- "Copy invite message" shows "Copied".
+- Ideas keeps a separate "Look for" choice for one account and for all accounts.
+- A typed amount marked both "at" and "total" asks which it is.
+- A removed account's ideas no longer return under a reused name, and renaming while ideas load keeps them.
+- Scorecards say how many companies they compare with, empty Finnhub replies are retried, and a very short list of candidates is filled up.
+- The Playground says when price history is missing, refuses to buy a ticker that stopped trading, and keeps showing your saved playground.
+- Choosing between this browser and the cloud keeps past ideas from both and says what happens to the playground.
+- Past ideas say to sign in or unlock when that is why a price is missing.
+- A misplaced comma, as in "1200,50", is refused instead of read as 120050, including in the Playground, the review rows and backup files.
+- Pressing the selected toggle in Update cash keeps the amount.
+- A cash row can be edited as a holding again, from Update cash.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added
@@ -374,6 +404,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.4.1]: docs/iterations/v5.4.1.md
 [5.4.0]: docs/iterations/v5.4.0.md
 [5.3.0]: docs/iterations/v5.3.0.md
 [5.2.0]: docs/iterations/v5.2.0.md

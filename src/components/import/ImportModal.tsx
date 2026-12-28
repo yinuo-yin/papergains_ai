@@ -8,7 +8,7 @@ import { importNames } from '../../engine/accountNames';
 import { cashToInvest, type CashEntryMode } from '../../engine/cash';
 import { mergeDuplicates } from '../../engine/trade';
 import { useVaultController } from '../../vault/VaultContext';
-import { buddyAccess } from '../../engine/buddyChat';
+import { buddyAccess, type BuddyAccess } from '../../engine/buddyChat';
 import type { ScreenshotHolding } from '../../engine/screenshot';
 import { BrokerLinks } from './BrokerLinks';
 import { ScreenshotImport } from './ScreenshotImport';
@@ -34,7 +34,7 @@ interface ImportSummary { positions: number; accounts: number }
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function ImportModal({ onClose, importAccounts, existingAccounts, onManualEntry, holdings = [], selectedAccount = 'all', onSaveScreenshot }: Props) {
-  const member = buddyAccess(useVaultController().phase.kind) === 'member';
+  const access = buddyAccess(useVaultController().phase.kind);
   const [step, setStep]                 = useState<Step>('upload');
   const [isDragging, setIsDragging]     = useState(false);
   const [error, setError]               = useState<string | null>(null);
@@ -53,7 +53,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
 
   function processFile(file: File | undefined) {
     if (!file) return;
-    if (!file.name.endsWith('.csv')) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
       setError(t().errors.csvOnly);
       return;
     }
@@ -203,7 +203,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
           onFileChange={e => processFile(e.target.files?.[0])}
           onCancel={onClose}
           onManualEntry={onManualEntry}
-          member={member}
+          access={access}
           onScreenshot={() => setStep('screenshot')}
         />}
 
@@ -287,14 +287,15 @@ interface UploadStepProps {
   onFileChange: React.ChangeEventHandler<HTMLInputElement>;
   onCancel: () => void;
   onManualEntry?: () => void;
-  member: boolean;
+  access: BuddyAccess;
   onScreenshot: () => void;
 }
 
-function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, member, onScreenshot }: UploadStepProps) {
+function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, onDrop, onBrowse, onFileChange, onCancel, onManualEntry, access, onScreenshot }: UploadStepProps) {
+  const member = access === 'member';
   return (
     <div>
-      {member ? (
+      {access === 'member' ? (
         <div style={{ marginBottom: '24px' }}>
           <button onClick={onScreenshot} className="btn btn-primary" style={{ width: '100%' }}>{t().importing.fromScreenshot}</button>
           <p style={{ margin: '8px 0 0', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>
@@ -303,7 +304,7 @@ function UploadStep({ isDragging, error, fileInputRef, onDragOver, onDragLeave, 
         </div>
       ) : (
         <p style={{ margin: '0 0 16px', fontSize: '14px', lineHeight: 1.5 }}>
-          {t().importing.membersOnly}
+          {t().importing.screenshotLocked[access]}
         </p>
       )}
 
@@ -438,6 +439,7 @@ function SelectStep({ parseResult, selected, names, canImport, sameName, existin
               {/* Checkbox */}
               <input
                 type="checkbox"
+                aria-label={t().importing.include(names[acct.accountNumber]?.trim() || acct.suggestedName)}
                 checked={isSelected}
                 onChange={e => onToggle(acct.accountNumber, e.target.checked)}
                 style={{ accentColor: 'var(--accent)', width: '16px', height: '16px', cursor: 'pointer' }}
@@ -455,6 +457,7 @@ function SelectStep({ parseResult, selected, names, canImport, sameName, existin
                     </span>
                   )}
                   <input
+                    aria-label={t().importing.nameFor(acct.maskedNumber === 'backup' ? acct.suggestedName : acct.maskedNumber)}
                     value={names[acct.accountNumber] ?? acct.suggestedName}
                     onChange={e => onRename(acct.accountNumber, e.target.value)}
                     disabled={!isSelected}
@@ -579,26 +582,26 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
       </div>
 
       {/* Option A */}
-      <div style={optStyle('keep')} onClick={() => onChoiceChange('keep')}>
-        <input type="radio" checked={cashChoice === 'keep'} onChange={() => onChoiceChange('keep')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
+      <label style={optStyle('keep')}>
+        <input type="radio" name="cash-choice" checked={cashChoice === 'keep'} onChange={() => onChoiceChange('keep')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
           <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>{t().importing.keep}</div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>{t().importing.keepNote}</div>
         </div>
-      </div>
+      </label>
 
       {/* Option B */}
-      <div style={optStyle('exclude')} onClick={() => onChoiceChange('exclude')}>
-        <input type="radio" checked={cashChoice === 'exclude'} onChange={() => onChoiceChange('exclude')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
+      <label style={optStyle('exclude')}>
+        <input type="radio" name="cash-choice" checked={cashChoice === 'exclude'} onChange={() => onChoiceChange('exclude')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
           <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>{t().importing.exclude}</div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>{t().importing.excludeNote}</div>
         </div>
-      </div>
+      </label>
 
       {/* Option C — recommended */}
-      <div style={optStyle('drypowder')} onClick={() => onChoiceChange('drypowder')}>
-        <input type="radio" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
+      <label style={optStyle('drypowder')}>
+        <input type="radio" name="cash-choice" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
             <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>{t().importing.only}</span>
@@ -608,7 +611,7 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
             {t().importing.onlyNote}
           </div>
         </div>
-      </div>
+      </label>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
         <button onClick={onBack} className="btn">{t().importing.back}</button>

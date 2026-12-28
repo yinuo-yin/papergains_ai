@@ -1,5 +1,6 @@
 import type { Quote } from '../types';
 import { finnhubFetch, NoKeyError } from './marketData';
+import { localISODate } from '../engine/earnings';
 
 // Tickers that don't have market quotes — always $1, 0% change
 const CASH_TICKERS = new Set(['SPAXX', 'FCASH', 'FDRXX', 'FZFXX', 'CORE', 'CASH']);
@@ -32,30 +33,6 @@ async function fetchOne(ticker: string, token: string | null): Promise<Quote | n
   }
 }
 
-async function fetchProfile(ticker: string, token: string | null): Promise<string | null> {
-  try {
-    const res = await finnhubFetch('profile', { symbol: ticker }, token);
-    if (!res.ok) return null;
-    const d = await res.json() as { name?: string };
-    return d.name || null;
-  } catch (err) {
-    if (err instanceof NoKeyError) throw err;
-    return null;
-  }
-}
-
-/** Fetch company display names for a list of tickers. Only fetches non-cash tickers. */
-export async function fetchCompanyNames(
-  tickers: string[],
-  token: string | null,
-): Promise<Record<string, string>> {
-  const unique = [...new Set(tickers.map(t => t.toUpperCase()))].filter(t => !isCashTicker(t));
-  const results = await Promise.all(unique.map(t => fetchProfile(t, token)));
-  const names: Record<string, string> = {};
-  unique.forEach((t, i) => { if (results[i]) names[t] = results[i]!; });
-  return names;
-}
-
 /** Fetch 52-week high for a ticker (fallback when no price history is available). */
 export async function fetch52WeekHigh(
   ticker: string,
@@ -80,8 +57,9 @@ export async function fetchNextEarningsDate(
   token: string | null,
 ): Promise<string | null> {
   try {
-    const from = new Date().toISOString().split('T')[0];
-    const to   = new Date(Date.now() + 90 * 86400000).toISOString().split('T')[0];
+    // The local date, so a report due today is not skipped in the evening.
+    const from = localISODate();
+    const to   = localISODate(new Date(Date.now() + 90 * 86400000));
     const res  = await finnhubFetch('calendar', { from, to, symbol: ticker }, token);
     if (!res.ok) return null;
     const d = await res.json() as {

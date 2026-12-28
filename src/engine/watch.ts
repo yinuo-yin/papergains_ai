@@ -45,10 +45,10 @@ export function rangeWords(position: number): string {
 }
 
 /** The usual signal for a watched stock. No bucket or thesis (those are for holdings); the 52-week high backs up thin history. */
-export function watchSignal(d: WatchData, history: PricePoint[], daysToEarnings: number | null, cfg: SignalConfig): PositionSignal {
+export function watchSignal(d: WatchData, history: PricePoint[], earningsDate: string | null, cfg: SignalConfig): PositionSignal {
   return computeSignal({
     ticker: d.ticker, assetType: 'stock', bucket: null, thesisIntact: true,
-    currentPrice: d.price, history, daysToEarnings, fallbackHigh: d.high52,
+    currentPrice: d.price, history, earningsDate, fallbackHigh: d.high52,
   }, cfg);
 }
 

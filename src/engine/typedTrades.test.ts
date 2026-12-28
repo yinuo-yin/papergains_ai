@@ -146,3 +146,21 @@ describe('review row numbers', () => {
     expect(unpaidRows([buy, { ...buy, id: 1 }], [cash])).toEqual([false, true]);
   });
 });
+
+describe('a typed buy of a new ticker', () => {
+  it('needs a price', () => {
+    const row = { id: 0, side: 'buy' as const, ticker: 'NEW', shares: '1', price: '', account: 'A', date: '2026-01-02' };
+    expect(checkTrades([row], [])).toEqual([t().errors.needPrice('NEW')]);
+    expect(checkTrades([{ ...row, price: '5' }, { ...row, id: 1 }], [])).toEqual([null, null]);
+  });
+});
+
+describe('an amount marked both per share and total', () => {
+  it.each(['bought 10 AAPL at 190 total', 'buy 10 AAPL @190 in total', 'buy 10 AAPL at total 190', '买入 10 股 AAPL at 190 总共'])('asks which it is: %s', line => {
+    expect(one(line)).toMatchObject({ price: '190', askPrice: true });
+  });
+
+  it('still reads 以总价 as a total', () => {
+    expect(one('买入 10 股 AAPL 以总价 1900')).toMatchObject({ price: '190', askPrice: false });
+  });
+});

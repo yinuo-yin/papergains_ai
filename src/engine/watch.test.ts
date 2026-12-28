@@ -1,3 +1,4 @@
+import { localISODate } from './earnings';
 import { describe, it, expect } from 'vitest';
 import {
   WATCH_CAP, canAddWatch, canDropOnBoard, watchRefusal, watchSignal, watchingTickers, watchNeedingData, inBatches, rangePosition, rangeWords,
@@ -74,7 +75,7 @@ describe('watchSignal', () => {
   });
 
   it('warns about a high into earnings', () => {
-    const s = watchSignal(wd('ZZZ', 0, { price: 99, high52: 100 }), [], 3, DEFAULT_SIGNAL_CONFIG);
+    const s = watchSignal(wd('ZZZ', 0, { price: 99, high52: 100 }), [], localISODate(new Date(Date.now() + 3 * 86_400_000)), DEFAULT_SIGNAL_CONFIG);
     expect(s.chase).toBe('high_into_earnings');
   });
 });

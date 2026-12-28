@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadActivity } from './activityStorage';
-import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm, reconcile } from './vaultBundle';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm, reconcile, settleCleared, clearPersonalMarks, applyChoice, CLEARED_KEY } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -58,7 +58,7 @@ describe('vault bundle', () => {
     const b = { schema: 1 as const, items: { 'pg:me:portfolio': portfolio } };
     expect(bundleIsEmpty(b)).toBe(false);
     expect(bundleIsEmpty({ schema: 1, items: { 'pg:me:activity': '{}', 'pg:me:account-aliases': '{}' } })).toBe(true);
-    expect(summarizeBundle(b)).toEqual({ holdings: 2, accounts: 2, updatedAt: 1700000000000 });
+    expect(summarizeBundle(b)).toEqual({ holdings: 2, accounts: 2, updatedAt: 1700000000000, pretendTrades: null });
   });
 });
 
@@ -234,5 +234,47 @@ describe('after "Clear all data"', () => {
     const forgotten = memStorage({ 'pg:cleared': '1' });
     clearLocalData(forgotten);
     for (const s of [applied, agreeing, forgotten]) expect(s.map.has('pg:cleared')).toBe(false);
+  });
+});
+
+describe('clearing', () => {
+  it('keeps the cleared mark when the upload that finished holds the old holdings', () => {
+    const s = memStorage({ 'pg:me:portfolio': portfolio });
+    const uploading = serializeBundle(collectBundle(s));
+    s.removeItem('pg:me:portfolio');
+    s.setItem(CLEARED_KEY, '1');
+    settleCleared(uploading, s);
+    expect(s.map.get(CLEARED_KEY)).toBe('1');
+    settleCleared(serializeBundle(collectBundle(s)), s);
+    expect(s.map.has(CLEARED_KEY)).toBe(false);
+  });
+
+  it('removes decision labels, thesis ticks, the own key and the menu name, and keeps the profile', () => {
+    const s = memStorage({ 'pg:me:buckets': '{}', 'pg:me:thesis': '{}', 'pg:me:finnhub-key': 'k', 'pg:me:username': 'Sam', 'pg:me:profile': '{}' });
+    clearPersonalMarks(s);
+    expect([...s.map.keys()]).toEqual(['pg:me:profile']);
+  });
+});
+
+describe('choosing a copy', () => {
+  const log = (ticker: string) => JSON.stringify([{ ticker, name: ticker, sector: 'x', kind: 'company', date: '2026-01-02' }]);
+  const cloud = { schema: 1 as const, items: { 'pg:me:idea-log': log('CLOUD'), 'pg:me:playground': '{"trades":[{}]}' } };
+  const tickers = (s: ReturnType<typeof memStorage>) => (JSON.parse(s.map.get('pg:me:idea-log')!) as { ticker: string }[]).map(e => e.ticker).sort();
+
+  it.each(['cloud', 'local'] as const)('keeps the past ideas of both and only the picked playground: %s', which => {
+    const s = memStorage({ 'pg:me:idea-log': log('LOCAL'), 'pg:me:playground': '{"trades":[]}' });
+    applyChoice(which, cloud, s);
+    expect(tickers(s)).toEqual(['CLOUD', 'LOCAL']);
+    expect(summarizeBundle(collectBundle(s)).pretendTrades).toBe(which === 'cloud' ? 1 : 0);
+  });
+
+  it('leaves a cleared browser cleared when it keeps its own copy', () => {
+    const s = memStorage({ [CLEARED_KEY]: '1' });
+    applyChoice('local', cloud, s);
+    expect([...s.map.keys()]).toEqual([CLEARED_KEY]);
+    // Should that upload fail, the next unlock asks again rather than refilling the browser.
+    expect(reconcile(cloud, s)).toBe('choose');
+    settleCleared(serializeBundle(collectBundle(s)), s);
+    expect(s.map.size).toBe(0);
   });
 });

@@ -1,7 +1,8 @@
 import { resolveAlias, type AccountAliases } from './accountNames';
 import { isTradeDate } from './activity';
+import { readAmount } from './number';
 import { localISODate } from './earnings';
-import { applyTrades, cashTooSmall, roundShares, type Trade } from './trade';
+import { applyTrades, cashTooSmall, needsPrice, roundShares, type Trade } from './trade';
 import type { Holding } from '../types';
 import { locale, t } from '../i18n';
 
@@ -43,13 +44,16 @@ const ZH_LINE = new RegExp(
 // The words around an amount that say what it is. Total is checked first: 总价 also holds 价.
 const TOTAL = /total|总|合计|共/i;
 const PER_SHARE = /at|@|each|per share|价|每股|一股|以/i;
+// Words that can only mean per share, so beside a total they contradict it (价 and 以 also appear in 总价 and 以总价).
+const PER_SHARE_ONLY = /\bat\b|@|each|per share|单价|每股|一股/i;
 
 // The date must end there, or "on 12/20th" would glue "th" onto the ticker.
 const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
 
 export const isTicker = (s: string) => new RegExp(`^${TICKER}$`, 'i').test(s);
 
-export const toNumber = (s: string) => Number(s.replace(/,/g, ''));
+/** A review box's number: 0 when empty, NaN when it cannot be read. */
+export const toNumber = (s: string) => (s.trim() ? readAmount(s) : 0);
 
 /** The one account the typed words mean, or null. */
 function matchAccount(typed: string, { accounts, aliases }: Context): string | null {
@@ -83,7 +87,9 @@ function parseDay(typed: string, today: string): string | null {
 
 /** Settles what the typed amount was; a total becomes the price per share. */
 export function pickAmount(row: TradeDraft, as: 'share' | 'total'): TradeDraft {
-  const price = as === 'share' ? row.price : String(Math.round((toNumber(row.price) / toNumber(row.shares)) * 10000) / 10000);
+  const each = Math.round((toNumber(row.price) / toNumber(row.shares)) * 10000) / 10000;
+  // An amount that cannot be read stays as typed, to be corrected.
+  const price = as === 'total' && Number.isFinite(each) ? String(each) : row.price;
   return { ...row, price, askPrice: false };
 }
 
@@ -115,7 +121,7 @@ function parseLine(line: string, id: number, context: Context): TradeDraft | nul
     account,
     date,
   };
-  if (TOTAL.test(words)) return pickAmount(row, 'total');
+  if (TOTAL.test(words)) return PER_SHARE_ONLY.test(words) ? row : pickAmount(row, 'total');
   return PER_SHARE.test(words) ? pickAmount(row, 'share') : row;
 }
 
@@ -146,6 +152,7 @@ function checkRow(row: TradeDraft, holdings: Holding[], today: string): string |
   if (row.askPrice && row.price.trim()) return t().errors.pickAmount;
   if (!account) return t().errors.pickAccount;
   if (!isTradeDate(row.date, today)) return t().errors.pickTradeDate;
+  if (deltaShares > 0 && !price && needsPrice(holdings, ticker)) return t().errors.needPrice(ticker);
   const held = roundShares(holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0);
   if (-deltaShares > held) {
     return held === 0 ? t().errors.notHeld(ticker, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), ticker, account);

@@ -5,7 +5,7 @@ vi.mock('./earnings', async () => {
     status: number;
     constructor(status: number) { super(); this.status = status; }
   }
-  return { fetchMetrics: vi.fn(), fetchIndustry: vi.fn(), loadErrorMessage: () => () => 'failed', FinnhubError };
+  return { fetchMetrics: vi.fn(), fetchProfile: vi.fn(), loadErrorMessage: () => () => 'failed', FinnhubError };
 });
 vi.mock('./marketData', () => {
   class NoKeyError extends Error {}
@@ -13,9 +13,9 @@ vi.mock('./marketData', () => {
   return { NoKeyError, SignInRequiredError };
 });
 
-import { fetchIndustry, fetchMetrics, FinnhubError } from './earnings';
+import { fetchProfile, fetchMetrics, FinnhubError } from './earnings';
 import { SignInRequiredError } from './marketData';
-import { cachedIndustries, loadIndustries, loadMetrics } from './company';
+import { cachedIndustries, loadCompanyNames, loadIndustries, loadMetrics } from './company';
 import { parseMetrics } from '../engine/snapshot';
 
 const metrics = parseMetrics({ metric: { peTTM: 10 } });
@@ -27,7 +27,7 @@ beforeEach(() => {
     setItem: (k: string, v: string) => { store.set(k, v); },
   });
   vi.mocked(fetchMetrics).mockReset().mockResolvedValue(metrics);
-  vi.mocked(fetchIndustry).mockReset().mockResolvedValue('Banking');
+  vi.mocked(fetchProfile).mockReset().mockResolvedValue({ name: 'Some Bank', industry: 'Banking' });
   vi.useRealTimers();
 });
 
@@ -57,22 +57,29 @@ describe('loadIndustries', () => {
   const load = (tickers: string[]) => loadIndustries(tickers, null, () => false);
 
   it('fetches each company once, empty answers included', async () => {
-    vi.mocked(fetchIndustry).mockResolvedValueOnce(null);
+    vi.mocked(fetchProfile).mockResolvedValueOnce({ name: null, industry: null });
     expect(await load(['AAA', 'BBB'])).toBeNull();
     await load(['AAA', 'BBB']);
-    expect(fetchIndustry).toHaveBeenCalledTimes(2);
+    expect(fetchProfile).toHaveBeenCalledTimes(2);
     expect(cachedIndustries(['AAA', 'BBB', 'CCC'])).toEqual({ AAA: null, BBB: 'Banking', CCC: null });
   });
 
+  it('shares one request per company with the name lookup', async () => {
+    const [names] = await Promise.all([loadCompanyNames(['aaa', 'CASH'], null), load(['AAA'])]);
+    expect(names).toEqual({ AAA: 'Some Bank' });
+    expect(await loadCompanyNames(['AAA'], null)).toEqual(names);
+    expect(fetchProfile).toHaveBeenCalledTimes(1);
+  });
+
   it('stops when Finnhub is busy', async () => {
-    vi.mocked(fetchIndustry).mockRejectedValueOnce(new (FinnhubError as unknown as new (s: number) => Error)(429));
+    vi.mocked(fetchProfile).mockRejectedValueOnce(new (FinnhubError as unknown as new (s: number) => Error)(429));
     expect((await load(['AAA', 'BBB']))?.()).toBe('failed');
-    expect(fetchIndustry).toHaveBeenCalledTimes(1);
+    expect(fetchProfile).toHaveBeenCalledTimes(1);
   });
 
   it('keeps loading demo tickers after a sign-in refusal', async () => {
-    vi.mocked(fetchIndustry).mockRejectedValueOnce(new SignInRequiredError());
+    vi.mocked(fetchProfile).mockRejectedValueOnce(new SignInRequiredError());
     await load(['ZZZ', 'YYY', 'KO']);
-    expect(vi.mocked(fetchIndustry).mock.calls.map(c => c[0])).toEqual(['ZZZ', 'KO']);
+    expect(vi.mocked(fetchProfile).mock.calls.map(c => c[0])).toEqual(['ZZZ', 'KO']);
   });
 });

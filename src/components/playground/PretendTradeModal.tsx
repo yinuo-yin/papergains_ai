@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { addTrade, splitFactor, nyDate, summarize, tradeShares, type Playground, type PriceCache, type Side, type Source } from '../../engine/playground';
+import { addTrade, isStaleQuote, splitFactor, nyDate, summarize, tradeShares, type Playground, type PriceCache, type Side, type Source } from '../../engine/playground';
+import { readAmount } from '../../engine/number';
 import { isCashLike } from '../../engine/ideas';
 import { updatePrices } from '../../services/playgroundPrices';
 import { loadPlaygroundPrices } from '../../storage/playgroundStorage';
@@ -41,14 +42,16 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
       try {
         const { cache, fresh } = await updatePrices([symbol], finnhubKey, playground.date);
         const quote = fresh[symbol];
-        if (quote) next = { symbol, price: quote.price, date: nyDate(quote.asOf), cache };
+        if (quote && draft.side === 'buy' && isStaleQuote(quote.asOf, Date.now())) {
+          next = { symbol, error: () => t().playground.stopped(symbol, nyDate(quote.asOf)) };
+        } else if (quote) next = { symbol, price: quote.price, date: nyDate(quote.asOf), cache };
       } catch (err) {
         if (err instanceof NoKeyError) next = { symbol, error: err.text };
       }
       if (live) setPriced(next);
     }, draft.ticker ? 0 : 600);
     return () => { live = false; clearTimeout(timer); };
-  }, [symbol, valid, finnhubKey, playground.date, draft.ticker]);
+  }, [symbol, valid, finnhubKey, playground.date, draft.ticker, draft.side]);
 
   const current = valid && priced?.symbol === symbol ? priced : null;
   const { lines, cash } = summarize(playground, current?.cache ?? loadPlaygroundPrices());
@@ -57,7 +60,7 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
   const held = line && current?.date
     ? line.shares / splitFactor(current.cache?.history[symbol]?.splits ?? [], current.date)
     : line?.shares ?? 0;
-  const amount = Number(input.replace(/[,$\s]/g, ''));
+  const amount = readAmount(input);
   const count = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 4 });
 
   function save(e: React.FormEvent) {
@@ -97,7 +100,7 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
           <span className="field-label">{unit === 'usd' ? t().playground.dollars : t().common.shares}</span>
           <input className="field" inputMode="decimal" autoFocus={!!draft.ticker} value={input} onChange={e => { setInput(e.target.value); setError(null); }} />
         </label>
-        {draft.side === 'sell' && <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setUnit('shares'); setInput(String(held)); setError(null); }}>{t().playground.sellAll}</button>}
+        {draft.side === 'sell' && <button type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => { setUnit('shares'); setInput(held.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 10 })); setError(null); }}>{t().playground.sellAll}</button>}
         {error && <p role="alert" style={{ margin: 0, color: 'var(--loss)', fontSize: '13px' }}>{t().playground.refused[error]}</p>}
         <button type="submit" className="btn btn-pretend" disabled={!current?.price}>{t().playground.confirmTrade[draft.side]}</button>
       </form>

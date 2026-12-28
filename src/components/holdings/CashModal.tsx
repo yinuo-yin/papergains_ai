@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Holding, Quote } from '../../types';
 import { buildSnapshot } from '../../engine/calc';
-import { cashIn, newCash, type CashMode } from '../../engine/cash';
+import { cashIn, cashLines, newCash, type CashMode } from '../../engine/cash';
 import { isCashLike } from '../../engine/ideas';
 import { Modal } from '../ui/Modal';
 import { t, usd } from '../../i18n';
@@ -12,13 +12,15 @@ interface Props {
   holdings: Holding[];
   quotes: Record<string, Quote>;
   onSave: (account: string, total: number) => void;
+  /** Opens the holding editor on a cash line. */
+  onEditRow: (ticker: string, account: string) => void;
   onClose: () => void;
 }
 
 const DIM: React.CSSProperties = { margin: 0, fontSize: '13px', color: 'var(--text-dim)' };
 
 /** Changes the cash in one account: a new total, or an amount added or taken out. */
-export function CashModal({ accounts, initialAccount, holdings, quotes, onSave, onClose }: Props) {
+export function CashModal({ accounts, initialAccount, holdings, quotes, onSave, onEditRow, onClose }: Props) {
   const [account, setAccount] = useState(initialAccount);
   const [mode, setMode] = useState<CashMode>('set');
   const [input, setInput] = useState('');
@@ -47,9 +49,12 @@ export function CashModal({ accounts, initialAccount, holdings, quotes, onSave, 
         <p style={{ margin: 0 }}>{words.now} <strong>{usd(now)}</strong></p>
         {funds.map(f => <p key={f.ticker} style={DIM}>{words.fund(f.ticker, usd(f.marketValue))}</p>)}
         <div role="group" aria-label={words.how} className="segmented" style={{ alignSelf: 'flex-start' }}>
-          {(['set', 'change'] as const).map(m => (
-            <button type="button" key={m} aria-pressed={m === (mode === 'set' ? 'set' : 'change')} onClick={() => { setMode(m === 'set' ? 'set' : 'add'); setInput(''); }}>{words.modes[m]}</button>
-          ))}
+          {(['set', 'change'] as const).map(m => {
+            const pressed = m === (mode === 'set' ? 'set' : 'change');
+            return (
+              <button type="button" key={m} aria-pressed={pressed} onClick={() => { if (pressed) return; setMode(m === 'set' ? 'set' : 'add'); setInput(''); }}>{words.modes[m]}</button>
+            );
+          })}
         </div>
         {mode !== 'set' && (
           <div role="group" aria-label={words.modes.change} className="segmented" style={{ alignSelf: 'flex-start' }}>
@@ -64,6 +69,9 @@ export function CashModal({ accounts, initialAccount, holdings, quotes, onSave, 
         </label>
         {typeof result === 'number' && <p role="status" style={{ margin: 0 }}>{words.preview(usd(now), usd(result))}</p>}
         {typeof result === 'string' && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--loss)' }}>{words.refused[result]}</p>}
+        {cashLines(holdings, account).map(h => (
+          <button key={h.id} type="button" className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => onEditRow(h.ticker, account)}>{words.asHolding(h.ticker)}</button>
+        ))}
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <button type="button" className="btn" onClick={onClose}>{t().common.cancel}</button>
           <button type="submit" className="btn btn-primary" disabled={typeof result !== 'number'}>{t().common.save}</button>

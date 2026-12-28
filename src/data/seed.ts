@@ -4,6 +4,14 @@ const DEMO_ID_PREFIX = 'seed-';
 
 export const isDemoHolding = (h: Holding): boolean => h.id.startsWith(DEMO_ID_PREFIX);
 
+/** An account made of demo rows only. What is added to it is demo too, so it leaves with the demo. */
+export const isDemoAccount = (holdings: Holding[], account: string): boolean => {
+  const rows = holdings.filter(h => h.account === account);
+  return rows.length > 0 && rows.every(isDemoHolding);
+};
+
+export const demoId = (id: string) => `${DEMO_ID_PREFIX}${id}`;
+
 /** What an addition builds on: the first real holding added pushes the demo out. Real rows are never removed. */
 export const baseFor = (holdings: Holding[], incoming: (Holding | { ticker: string })[]): Holding[] =>
   incoming.some(h => !('id' in h && isDemoHolding(h))) ? holdings.filter(h => !isDemoHolding(h)) : holdings;

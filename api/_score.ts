@@ -18,6 +18,8 @@ export interface Scorecard {
   figures: Partial<Record<FigureName, number>>;
   loss?: true;
   negativeEquity?: true;
+  /** How many other companies it was compared with. Missing in sets saved before v5.4.1. */
+  peers?: number;
   /** 0 to 1, favouring steady quality. */
   score: number;
 }
@@ -77,6 +79,7 @@ export function scoreSector(sector: string, metrics: Map<string, Metrics>): Map<
         .map(name => [name, m[name]!])),
       ...(isLoss(m) && { loss: true }),
       ...(hasNegativeEquity(m) && { negativeEquity: true }),
+      peers: metrics.size - 1,
       score: ranks.reduce((s, r) => s + r.rank * WEIGHTS[r.grade], 0) / ranks.reduce((s, r) => s + WEIGHTS[r.grade], 0),
     });
   }

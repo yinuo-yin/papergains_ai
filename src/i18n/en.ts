@@ -5,6 +5,9 @@ const s = (n: number) => (n === 1 ? '' : 's');
 
 export const en = {
   common: {
+    sampleCash: 'Cash (money market)',
+    loadFailed: 'This part could not load. Reload the page to try again.',
+    reload: 'Reload',
     cancel: 'Cancel', back: 'Back', save: 'Save', remove: 'Remove', retry: 'Retry', edit: 'Edit', close: 'Close',
     tryAgain: 'Try again', signIn: 'Sign in', loading: 'Loading…', account: 'Account', ticker: 'Ticker', shares: 'Shares',
     buy: 'Buy', sell: 'Sell', today: 'Today', pickAccount: 'Pick account', allAccounts: 'All accounts',
@@ -123,6 +126,7 @@ export const en = {
   },
 
   cash: {
+    asHolding: (ticker: string) => `Edit ${ticker} as a holding`,
     update: 'Update cash', now: 'Cash now:', how: 'How to change it',
     modes: { set: 'Set to', change: 'Add or take out', add: 'Add', takeOut: 'Take out' },
     newTotal: 'New cash total', amount: 'Amount',
@@ -141,6 +145,7 @@ export const en = {
     selectAccount: 'Select an account.',
     enterShares: 'Enter how many shares.',
     badTicker: 'Use the ticker symbol, such as AAPL.',
+    needPrice: (ticker: string) => `Enter a price for ${ticker}: it is new, so there is none to show yet.`,
     priceAboveZero: 'Enter a price above zero, or leave it empty.',
     costAboveZero: 'Enter a cost above zero, or leave it empty.',
     pickAccount: 'Pick an account.',
@@ -172,10 +177,10 @@ export const en = {
     watchFailedFor: (tickers: string) => `Couldn't load watch prices for: ${tickers}`,
     watchFailed: 'Watch prices failed to load. Check your connection and try again.',
     csvOnly: 'Please select a .csv file.',
-    noPositions: 'No positions found. Make sure this is a Fidelity positions export or a papergains backup CSV.',
+    noPositions: 'No positions found. Make sure this is a Fidelity positions export or a Paper Gains backup CSV.',
     fileEmpty: 'File is empty.',
     notFidelity: "This doesn't look like a Fidelity positions CSV. Make sure you export from Accounts → Portfolio → Download.",
-    notBackup: "This doesn't look like a papergains backup CSV.",
+    notBackup: "This doesn't look like a Paper Gains backup CSV.",
     noValidPositions: 'No valid positions found in the backup file.',
   },
 
@@ -213,7 +218,7 @@ export const en = {
       sector: 'Companies in one sector tend to rise and fall together.',
       noSector: 'No company here has a known sector.',
     },
-    largestCompany: 'Largest single company', fiveLargest: 'Five largest companies', largestSector: 'Largest sector',
+    largestCompany: 'Largest single company', largestCompanies: (n: number) => (n >= 5 ? 'Five largest companies' : n === 1 ? 'Only company' : `${n} largest companies`), largestSector: 'Largest sector',
     orMore: (pct: number) => `${pct}% or more`,
     flaggedAt: (limit: string) => `Flagged at ${limit}`,
     flagged: '⚠ Flagged',
@@ -365,7 +370,7 @@ export const en = {
   settings: {
     title: 'Settings',
     clearTitle: 'Clear all portfolio data?',
-    clearWarning: 'This permanently removes all holdings across all accounts and cached quotes. Your investment profile is kept. This cannot be undone.',
+    clearWarning: 'This permanently removes all holdings across all accounts, cached quotes, Recent changes, your watchlist, your playground, current and past ideas, decision labels, thesis ticks, your Finnhub key and your menu name. Your investment profile and signal settings are kept. This cannot be undone.',
     clearSynced: 'Sync is on, so your encrypted cloud copy is cleared too.',
     clearBrowserOnly: 'This clears this browser only. A cloud copy, if you have one, is not changed; the next time you unlock it, you are asked which to keep.',
     clearEverything: 'Clear everything',
@@ -404,6 +409,8 @@ export const en = {
   },
 
   importing: {
+    include: (account: string) => `Import ${account}`,
+    nameFor: (account: string) => `Account name for ${account}`,
     titles: {
       upload: 'Import holdings', cash: 'How should we handle cash?', drypowder: 'How much cash per account?', confirm: 'Confirm update',
       done: 'Imported successfully', screenshot: 'Import from a screenshot',
@@ -412,13 +419,18 @@ export const en = {
     cashName: 'Cash (available to invest)',
     fromScreenshot: 'From a screenshot (Robinhood, Fidelity and others)',
     screenshotNote: "The picture is read by Anthropic's Claude. Crop out account numbers and names first.",
-    membersOnly: 'Importing from a screenshot (Robinhood, Fidelity and others) is for invited members.',
-    dropMember: 'Or drop a Fidelity positions export or a papergains backup CSV below.',
-    drop: 'Drop a Fidelity positions export or a papergains backup CSV below.',
+    screenshotLocked: {
+      'sign-in': 'Sign in as an invited member to import from a screenshot (Robinhood, Fidelity and others).',
+      invite: 'Importing from a screenshot (Robinhood, Fidelity and others) is for invited members.',
+      unlock: 'Finish unlocking your vault to import from a screenshot.',
+      off: "Screenshot import isn't set up on this copy of the app (sign-in is not configured).",
+    },
+    dropMember: 'Or drop a Fidelity positions export or a Paper Gains backup CSV below.',
+    drop: 'Drop a Fidelity positions export or a Paper Gains backup CSV below.',
     formats: 'Accepted formats — auto-detected',
     fidelity: 'Fidelity:',
     fidelityHow: 'Accounts & Trade → Portfolio → ⬇ Download — do not open in Excel first.',
-    backup: 'papergains backup:',
+    backup: 'Paper Gains backup:',
     backupHow: 'the papergains-YYYY-MM-DD.csv exported via ⬇ Export in the dashboard.',
     dropToUpload: 'Drop to upload',
     dropHere: 'Drop your CSV here',
@@ -689,6 +701,7 @@ export const en = {
       noData: 'Not enough data',
       notGraded: 'Not graded',
       bankDebt: 'Borrowing is how banks work, so debt is not graded for Financials.',
+      peers: (n: number) => `Compared with ${n} other compan${n === 1 ? 'y' : 'ies'} in its sector.`,
       meaning: {
         growth: ['Sales and earnings grew more slowly than at most peers.', 'Growth is a bit behind the middle of its peers.', 'Sales and earnings grew faster than at many peers.', 'Sales and earnings grew faster than at most peers.'],
         profitability: ['Earns much less on its sales and equity than most peers.', 'Earns a bit less than the middle of its peers.', 'Earns more on its sales and equity than many peers.', 'Earns more on its sales and equity than most peers.'],
@@ -737,6 +750,7 @@ export const en = {
     early: 'Too early',
     benchmark: 'Benchmark, not counted',
     noPrice: 'Price could not be loaded',
+    priceLocked: { 'sign-in': 'Sign in to load the price', unlock: 'Unlock your vault to load the price', invite: 'Prices are for invited members' },
     showAll: (n: number) => `Show all (${n})`,
     showFewer: 'Show fewer',
     about: [
@@ -780,12 +794,14 @@ export const en = {
     confirmTrade: { buy: 'Buy with pretend money', sell: 'Sell for pretend money' },
     priceOn: (price: string, date: string) => `Price ${price} on ${date}`,
     noPrice: (ticker: string) => `No price found for ${ticker}.`,
+    stopped: (ticker: string, date: string) => `${ticker} has not traded since ${date}, so it can't be bought.`,
+    noHistory: (tickers: string) => `Price history could not be loaded for ${tickers}, so the chart may be off.`,
     cashLeft: (cash: string) => `Pretend cash left: ${cash}`,
     youHave: (shares: string, value: string) => `This line holds ${shares} shares (${value}).`,
     amountIn: 'Enter in',
     dollars: 'Dollars',
     sellAll: 'Sell all',
-    refused: { amount: 'Enter an amount above zero.', cash: 'That is more than the pretend cash left.', shares: 'That is more than this line holds.' },
+    refused: { amount: 'Enter an amount above zero, such as 1,200.50.', cash: 'That is more than the pretend cash left.', shares: 'That is more than this line holds.' },
     aboutTitle: 'What these numbers mean',
     about: [
       'Gain or loss is the pretend value now, minus the pretend cash you started with.',
@@ -942,6 +958,7 @@ export const en = {
     seatsFull: 'All seats are taken. Revoke an open invite or remove a member to make room.',
     newCode: 'New code (shown once; only its hash is stored):',
     copyInvite: 'Copy invite message',
+    copied: 'Copied',
     inviteMessage: (site: string, code: string) => `You're invited to Paper Gains: ${site}\nYour invitation code: ${code}\nOpen it in Safari or Chrome.`,
     created: (when: string) => `created ${when}`,
     revoke: 'Revoke',
@@ -978,6 +995,9 @@ export const en = {
     savedAt: (when: string) => `saved ${when}`,
     keepLocal: "Keep this browser's copy",
     useCloud: 'Use cloud copy',
+    playgroundCopy: (trades: number | null) => (trades === null ? 'No playground' : `Playground: ${trades} pretend trade${s(trades)}`),
+    choosePlayground: 'Playgrounds are not combined: only the one in the copy you keep stays, or none if that copy has none.',
+    chooseIdeas: 'Past ideas from both copies are kept.',
     signOut: 'Sign out',
     signOutAsk: 'Sign out of this device. What should happen to the data stored in this browser?',
     keepData: 'Keep data on this device',

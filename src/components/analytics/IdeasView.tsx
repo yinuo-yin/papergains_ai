@@ -53,7 +53,9 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [consent, setConsent] = useState(hasIdeasConsent);
   const [useProfileText, setUseProfileText] = useState(loadIdeasProfile);
-  const [sector, setSector] = useState(() => loadIdeas(scope).set?.sector ?? 'best');
+  // "Look for" as picked, per scope; until then, what that scope's ideas were asked for.
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const sector = picked[scope] ?? loadIdeas(scope).set?.sector ?? 'best';
   const [share, setShare] = useState(100);
 
   const cash = cashSummary(positions);
@@ -106,7 +108,7 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
 
   return (
     <>
-      <IdeaRecord demo={demo} member={access === 'member'} />
+      <IdeaRecord demo={demo} access={access} />
 
       {selected && (
         <div role="group" aria-label={t().ideas.scope} className="segmented" style={{ alignSelf: 'flex-start', maxWidth: '100%', border: '1px solid var(--border)' }}>
@@ -168,7 +170,7 @@ export function IdeasView({ holdings: allHoldings, positions: allPositions, sele
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '12px 20px' }}>
               <label>
                 <span className="field-label">{t().ideas.lookFor}</span>
-                <select className="field" value={sector} onChange={e => setSector(e.target.value)}>
+                <select className="field" value={sector} onChange={e => setPicked({ ...picked, [scope]: e.target.value })}>
                   {['best', 'funds', ...SECTORS].map(s => <option key={s} value={s}>{sectorLabel(s)}</option>)}
                 </select>
               </label>

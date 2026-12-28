@@ -35,7 +35,8 @@ export const CACHE_KEYS = [
   'pg:me:earnings-v2',
   'pg:me:watch-data',      // prices for watched tickers
   'pg:me:metrics',         // company snapshot figures
-  'pg:me:sectors',         // company industries for the health check
+  'pg:me:sectors',         // industries saved before 5.4.1
+  'pg:me:profiles',        // company names and industries
   'pg:me:ideas',           // last set of cash ideas
   'pg:me:playground-prices', // quotes, closes and splits for the playground
   'pg:me:idea-prices',     // prices then and now for past ideas
@@ -127,9 +128,22 @@ export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
   for (const k of [...CACHE_KEYS, CLEARED_KEY]) storage.removeItem(k);
 }
 
+/** What "Clear all data" removes beyond the holdings' own stores: marks on tickers, the own key and the menu name. */
+export function clearPersonalMarks(storage: KV = localStorage): void {
+  for (const k of ['pg:me:buckets', 'pg:me:thesis', 'pg:me:finnhub-key', 'pg:me:username'] satisfies (typeof VAULT_KEYS)[number][]) storage.removeItem(k);
+}
+
 /** Remove every saved key from this browser (used on sign-out "forget"). */
 export function clearLocalData(storage: KV = localStorage): void {
   for (const k of [...VAULT_KEYS, ...CACHE_KEYS, ...DEVICE_KEYS, CLEARED_KEY]) storage.removeItem(k);
+}
+
+/**
+ * Drops the cleared mark after an upload of `saved`, unless this browser has changed since: an upload
+ * that began before "Clear all data" holds the old holdings, so the mark must outlast it.
+ */
+export function settleCleared(saved: string, storage: KV = localStorage): void {
+  if (comparableForm(serializeBundle(collectBundle(storage))) === comparableForm(saved)) storage.removeItem(CLEARED_KEY);
 }
 
 /** True when the bundle has no holdings worth protecting. */
@@ -159,6 +173,27 @@ const withoutLog = (b: VaultBundle) => {
   return comparableForm(serializeBundle({ ...b, items }));
 };
 
+/** Both copies' names, each with its earliest date. The first copy's own text when it already has every name. */
+function mergeIdeaLog(first: VaultBundle, second: VaultBundle, storage: KV): void {
+  const base = parseLog(first.items[IDEA_LOG]);
+  const merged = mergeLogs(base, parseLog(second.items[IDEA_LOG]));
+  const text = merged === base ? first.items[IDEA_LOG] : JSON.stringify(merged);
+  if (text) storage.setItem(IDEA_LOG, text);
+}
+
+/**
+ * Takes the copy the member picked over the other. Past ideas of both are kept, except when a cleared
+ * browser keeps its own, which must stay cleared.
+ */
+export function applyChoice(which: 'cloud' | 'local', cloud: VaultBundle, storage: KV = localStorage): void {
+  const local = collectBundle(storage);
+  const cleared = storage.getItem(CLEARED_KEY);
+  if (which === 'cloud') applyBundle(cloud, storage);
+  // Keeping this browser's copy leaves the mark until its upload succeeds (settleCleared).
+  if (which === 'cloud') storage.removeItem(CLEARED_KEY);
+  if (which === 'cloud' || !cleared) mergeIdeaLog(cloud, local, storage);
+}
+
 /**
  * Brings this browser and an unlocked cloud copy together where nothing needs choosing: `same` apart from
  * the idea log, or `restored` because this browser had nothing to protect. The log fills itself in, so the
@@ -171,11 +206,8 @@ export function reconcile(cloud: VaultBundle, storage: KV = localStorage): 'same
   if (!same && (!bundleIsEmpty(local) || storage.getItem(CLEARED_KEY))) return 'choose';
   storage.removeItem(CLEARED_KEY);
   if (!same) applyBundle(cloud, storage);
-  const base = parseLog(cloud.items[IDEA_LOG]);
-  const merged = mergeLogs(base, parseLog(local.items[IDEA_LOG]));
-  // The cloud's own text when it already has every name, so nothing is uploaded.
-  const text = merged === base ? cloud.items[IDEA_LOG] : JSON.stringify(merged);
-  if (text) storage.setItem(IDEA_LOG, text);
+  // The cloud goes first, so nothing is uploaded when it already has every name.
+  mergeIdeaLog(cloud, local, storage);
   return same ? 'same' : 'restored';
 }
 
@@ -183,9 +215,20 @@ export interface BundleSummary {
   holdings: number;
   accounts: number;
   updatedAt: number | null;
+  /** null without a playground. */
+  pretendTrades: number | null;
+}
+
+function countPretendTrades(b: VaultBundle): number | null {
+  try {
+    return (JSON.parse(b.items['pg:me:playground'] ?? 'null') as { trades?: unknown[] } | null)?.trades?.length ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function summarizeBundle(b: VaultBundle): BundleSummary {
+  const pretendTrades = countPretendTrades(b);
   try {
     const p = JSON.parse(b.items['pg:me:portfolio'] ?? '{}') as { holdings?: { account?: string }[]; updatedAt?: number };
     const holdings = p.holdings ?? [];
@@ -193,8 +236,9 @@ export function summarizeBundle(b: VaultBundle): BundleSummary {
       holdings: holdings.length,
       accounts: new Set(holdings.map(h => h.account)).size,
       updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : null,
+      pretendTrades,
     };
   } catch {
-    return { holdings: 0, accounts: 0, updatedAt: null };
+    return { holdings: 0, accounts: 0, updatedAt: null, pretendTrades };
   }
 }

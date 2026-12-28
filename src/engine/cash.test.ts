@@ -13,7 +13,7 @@ describe('parseCash', () => {
     expect(parseCash('0')).toBe(0);
   });
   it('refuses anything else', () => {
-    for (const text of ['', '$', '.', '-5', '1.2.3', '12a', '1e3']) expect(parseCash(text)).toBeNull();
+    for (const text of ['', '$', '.', '-5', '1.2.3', '12a', '1e3', '1200,50', '1,2,000', ',500', '1,200.5,0']) expect(parseCash(text)).toBeNull();
   });
 });
 

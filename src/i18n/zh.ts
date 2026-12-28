@@ -6,6 +6,9 @@ import type { Messages } from './en';
 
 export const zh: Messages = {
   common: {
+    sampleCash: '现金（货币市场基金）',
+    loadFailed: '这部分内容加载失败。请刷新页面重试。',
+    reload: '刷新页面',
     cancel: '取消', back: '返回', save: '保存', remove: '删除', retry: '重试', edit: '编辑', close: '关闭',
     tryAgain: '再试一次', signIn: '登录', loading: '加载中…', account: '账户', ticker: '股票代码', shares: '股数',
     buy: '买入', sell: '卖出', today: '今日', pickAccount: '选择账户', allAccounts: '全部账户',
@@ -29,7 +32,7 @@ export const zh: Messages = {
   tabs: { portfolio: '持仓', earnings: '财报', analytics: '分析', playground: '模拟盘' },
 
   sections: {
-    summary: '总览', standout: '值得注意', holdings: '持仓明细', board: '决策板', recent: '最近变动',
+    summary: '概览', standout: '值得注意', holdings: '持仓明细', board: '决策板', recent: '最近变动',
     earnings: '财报与分析师预期', 'earnings-watching': '关注中', signals: '信号', 'signals-watching': '关注中',
     concentration: '组合健康检查',
   },
@@ -124,6 +127,7 @@ export const zh: Messages = {
   },
 
   cash: {
+    asHolding: (ticker: string) => `按持仓编辑 ${ticker}`,
     update: '更新现金', now: '当前现金：', how: '修改方式',
     modes: { set: '设为', change: '存入或取出', add: '存入', takeOut: '取出' },
     newTotal: '新的现金总额', amount: '金额',
@@ -142,6 +146,7 @@ export const zh: Messages = {
     selectAccount: '请选择账户。',
     enterShares: '请输入股数。',
     badTicker: '请输入股票代码，例如 AAPL。',
+    needPrice: (ticker: string) => `请输入 ${ticker} 的价格：这是新的标的，还没有可显示的价格。`,
     priceAboveZero: '请输入大于零的价格，或留空。',
     costAboveZero: '请输入大于零的成本，或留空。',
     pickAccount: '请选择账户。',
@@ -173,10 +178,10 @@ export const zh: Messages = {
     watchFailedFor: (tickers: string) => `未能加载以下关注股票的价格：${tickers}`,
     watchFailed: '关注股票的价格加载失败。请检查网络后重试。',
     csvOnly: '请选择 .csv 文件。',
-    noPositions: '没有找到任何持仓。请确认这是 Fidelity 持仓导出文件或 papergains 备份 CSV。',
+    noPositions: '没有找到任何持仓。请确认这是 Fidelity 持仓导出文件或 Paper Gains 备份 CSV。',
     fileEmpty: '文件是空的。',
     notFidelity: '这看起来不是 Fidelity 持仓 CSV。请确认是从 Accounts → Portfolio → Download 导出的。',
-    notBackup: '这看起来不是 papergains 备份 CSV。',
+    notBackup: '这看起来不是 Paper Gains 备份 CSV。',
     noValidPositions: '备份文件中没有找到有效的持仓。',
   },
 
@@ -214,7 +219,7 @@ export const zh: Messages = {
       sector: '同一行业的公司往往同涨同跌。',
       noSector: '这里的公司都没有已知的行业分类。',
     },
-    largestCompany: '最大单一公司', fiveLargest: '前五大公司', largestSector: '最大行业',
+    largestCompany: '最大单一公司', largestCompanies: (n: number) => (n >= 5 ? '前五大公司' : n === 1 ? '唯一的公司' : `前 ${n} 大公司`), largestSector: '最大行业',
     orMore: (pct: number) => `${pct}% 及以上`,
     flaggedAt: (limit: string) => `提醒线：${limit}`,
     flagged: '⚠ 已触发提醒',
@@ -366,7 +371,7 @@ export const zh: Messages = {
   settings: {
     title: '设置',
     clearTitle: '清除全部持仓数据？',
-    clearWarning: '这将永久删除所有账户中的全部持仓和已缓存的行情。投资偏好会保留。此操作无法撤销。',
+    clearWarning: '这将永久删除所有账户中的全部持仓、已缓存的行情、最近变动、关注列表、模拟盘、当前和过往的思路、决策标签、投资逻辑勾选、你的 Finnhub 密钥和菜单名称。投资偏好和信号设置会保留。此操作无法撤销。',
     clearSynced: '云同步已开启，加密的云端副本也会一并清除。',
     clearBrowserOnly: '这只会清除本浏览器。云端副本（如果有）不会改变；下次解锁时会请你选择保留哪一份。',
     clearEverything: '全部清除',
@@ -405,6 +410,8 @@ export const zh: Messages = {
   },
 
   importing: {
+    include: (account: string) => `导入 ${account}`,
+    nameFor: (account: string) => `${account} 的账户名称`,
     titles: {
       upload: '导入持仓', cash: '现金如何处理？', drypowder: '每个账户准备投入多少现金？', confirm: '确认更新',
       done: '导入成功', screenshot: '从截图导入',
@@ -413,13 +420,18 @@ export const zh: Messages = {
     cashName: '现金（可投资）',
     fromScreenshot: '从截图导入（Robinhood、Fidelity 等）',
     screenshotNote: '图片由 Anthropic 公司的 Claude 识别。请先裁掉账号和姓名。',
-    membersOnly: '从截图导入（Robinhood、Fidelity 等）仅限受邀成员使用。',
-    dropMember: '或者把 Fidelity 持仓导出文件或 papergains 备份 CSV 拖到下面。',
-    drop: '把 Fidelity 持仓导出文件或 papergains 备份 CSV 拖到下面。',
+    screenshotLocked: {
+      'sign-in': '以受邀成员身份登录后，即可从截图导入（Robinhood、Fidelity 等）。',
+      invite: '从截图导入（Robinhood、Fidelity 等）仅限受邀成员使用。',
+      unlock: '请先完成保险库解锁，再从截图导入。',
+      off: '本站点副本没有启用截图导入（未配置登录功能）。',
+    },
+    dropMember: '或者把 Fidelity 持仓导出文件或 Paper Gains 备份 CSV 拖到下面。',
+    drop: '把 Fidelity 持仓导出文件或 Paper Gains 备份 CSV 拖到下面。',
     formats: '支持的格式（自动识别）',
     fidelity: 'Fidelity：',
     fidelityHow: 'Accounts & Trade → Portfolio → ⬇ Download，下载后不要先用 Excel 打开。',
-    backup: 'papergains 备份：',
+    backup: 'Paper Gains 备份：',
     backupHow: '在本页面用“⬇ 导出”生成的 papergains-YYYY-MM-DD.csv。',
     dropToUpload: '松开即可上传',
     dropHere: '把 CSV 拖到这里',
@@ -690,6 +702,7 @@ export const zh: Messages = {
       noData: '数据不足',
       notGraded: '不评级',
       bankDebt: '借钱本来就是银行的经营方式，所以金融行业不评负债。',
+      peers: (n: number) => `与同行业另外 ${n} 家公司比较。`,
       meaning: {
         growth: ['营收和利润的增长慢于大多数同行。', '增长略低于同行中等水平。', '营收和利润的增长快于不少同行。', '营收和利润的增长快于大多数同行。'],
         profitability: ['营收和股东权益的回报远低于大多数同行。', '赚钱能力略低于同行中等水平。', '营收和股东权益的回报高于不少同行。', '营收和股东权益的回报高于大多数同行。'],
@@ -738,6 +751,7 @@ export const zh: Messages = {
     early: '为时尚早',
     benchmark: '基准，不计入',
     noPrice: '价格无法加载',
+    priceLocked: { 'sign-in': '登录后可加载价格', unlock: '解锁保险库后可加载价格', invite: '价格仅限受邀成员查看' },
     showAll: (n: number) => `显示全部（${n}）`,
     showFewer: '收起',
     about: [
@@ -781,12 +795,14 @@ export const zh: Messages = {
     confirmTrade: { buy: '用模拟资金买入', sell: '卖出换回模拟资金' },
     priceOn: (price: string, date: string) => `${date} 价格 ${price}`,
     noPrice: (ticker: string) => `找不到 ${ticker} 的价格。`,
+    stopped: (ticker: string, date: string) => `${ticker} 自 ${date} 起没有成交，无法买入。`,
+    noHistory: (tickers: string) => `无法加载 ${tickers} 的历史价格，图表可能不准确。`,
     cashLeft: (cash: string) => `剩余模拟现金：${cash}`,
     youHave: (shares: string, value: string) => `这一项持有 ${shares} 股（${value}）。`,
     amountIn: '输入方式',
     dollars: '金额',
     sellAll: '全部卖出',
-    refused: { amount: '请输入大于零的数量。', cash: '超过了剩余的模拟现金。', shares: '超过了这一项持有的数量。' },
+    refused: { amount: '请输入大于零的金额，例如 1,200.50。', cash: '超过了剩余的模拟现金。', shares: '超过了这一项持有的数量。' },
     aboutTitle: '这些数字的含义',
     about: [
       '盈亏是当前模拟总值减去起始模拟现金。',
@@ -941,6 +957,7 @@ export const zh: Messages = {
     seatsFull: '名额已满。撤销一个未使用的邀请或移除一位成员即可腾出名额。',
     newCode: '新邀请码（只显示一次；系统只保存它的哈希值）：',
     copyInvite: '复制邀请信息',
+    copied: '已复制',
     inviteMessage: (site: string, code: string) => `邀请你使用 Paper Gains：${site}\n你的邀请码：${code}\n请用 Safari 或 Chrome 打开。`,
     created: (when: string) => `创建于 ${when}`,
     revoke: '撤销',
@@ -977,6 +994,9 @@ export const zh: Messages = {
     savedAt: (when: string) => `保存于 ${when}`,
     keepLocal: '保留本浏览器的副本',
     useCloud: '使用云端副本',
+    playgroundCopy: (trades: number | null) => (trades === null ? '没有模拟盘' : `模拟盘：${trades} 笔模拟交易`),
+    choosePlayground: '模拟盘不会合并：只保留所选副本中的模拟盘；若该副本没有，则不保留。',
+    chooseIdeas: '两份副本中的过往思路都会保留。',
     signOut: '退出登录',
     signOutAsk: '在本设备上退出登录。本浏览器中保存的数据要如何处理？',
     keepData: '数据保留在本设备',

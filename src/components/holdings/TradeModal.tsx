@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Holding } from '../../types';
-import { cashChangeForTrade, cashTooSmall, roundShares, type Trade } from '../../engine/trade';
+import { cashChangeForTrade, cashTooSmall, needsPrice, roundShares, type Trade } from '../../engine/trade';
 import { isTradeDate, MIN_TRADE_DATE } from '../../engine/activity';
 import { localISODate } from '../../engine/earnings';
 import { Modal } from '../ui/Modal';
@@ -50,6 +50,7 @@ export function TradeModal({ accounts, initialAccount, holdings, selectedAccount
     if (!account) return refuse(t().errors.selectAccount);
     if (shares <= 0) return refuse(t().errors.enterShares);
     if (priceInput.trim() && price <= 0) return refuse(t().errors.priceAboveZero);
+    if (side === 'buy' && !price && needsPrice(holdings, symbol)) return refuse(t().errors.needPrice(symbol));
     if (side === 'sell' && shares > held) {
       return refuse(held === 0 ? t().errors.notHeld(symbol, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), symbol, account));
     }
@@ -76,6 +77,7 @@ export function TradeModal({ accounts, initialAccount, holdings, selectedAccount
             ))}
           </div>
 
+          <form onSubmit={e => { e.preventDefault(); handleSave(); }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '16px' }}>
             <div>
               <label htmlFor="trade-ticker" className="field-label">{t().common.ticker}</label>
@@ -109,17 +111,18 @@ export function TradeModal({ accounts, initialAccount, holdings, selectedAccount
           {unpaid && (
             <p role="status" style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--warn)' }}>
               {t().trade.cashShort(account)}{' '}
-              <button className="link-btn" onClick={() => { if (handleSave()) onUpdateCash(account); }}>{t().trade.recordAndUpdateCash}</button>
+              <button type="button" className="link-btn" onClick={() => { if (handleSave()) onUpdateCash(account); }}>{t().trade.recordAndUpdateCash}</button>
             </p>
           )}
           {error && <p style={{ margin: '0 0 12px', fontSize: '13px', color: 'var(--loss)' }}>{error}</p>}
 
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <button onClick={onClose} className="btn">{t().common.cancel}</button>
-            <button onClick={handleSave} className="btn btn-primary">
+            <button type="button" onClick={onClose} className="btn">{t().common.cancel}</button>
+            <button type="submit" className="btn btn-primary">
               {t().trade.record[side]}
             </button>
           </div>
+          </form>
         </>)}
     </Modal>
   );

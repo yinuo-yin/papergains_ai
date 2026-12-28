@@ -1,5 +1,5 @@
 import type { Holding } from '../types';
-import { isDemoHolding } from '../data/seed';
+import { demoId, isDemoAccount } from '../data/seed';
 import { describeTrade, type ActivityEntry } from './activity';
 import { localISODate } from './earnings';
 
@@ -34,6 +34,12 @@ export function mergeDuplicates(holdings: Holding[]): Holding[] {
 
 const cashAfter = (cash: number, deltaShares: number, price: number) => Math.round((cash - deltaShares * price) * 100) / 100;
 
+/** True when a buy would add a holding with no price to show: no account has one for this ticker. */
+export function needsPrice(holdings: Holding[], ticker: string): boolean {
+  const t = ticker.toUpperCase();
+  return !CASH_TICKERS.includes(t) && !holdings.some(h => h.ticker.toUpperCase() === t && h.lastPrice);
+}
+
 /** True for a buy that costs more than the account's recorded cash, which then stays as it is. */
 export function cashTooSmall(holdings: Holding[], ticker: string, account: string, deltaShares: number, price: number): boolean {
   const cash = holdings.find(h => h.assetType === 'cash' && h.account === account);
@@ -63,11 +69,11 @@ export function applyTrade(
   if (idx === -1) {
     if (deltaShares <= 0) return holdings;
     next = [...next, {
-      id: newId,
+      id: isDemoAccount(holdings, account) ? demoId(newId) : newId,
       ticker: t,
       shares: roundShares(deltaShares),
       costBasis: pricePerShare || undefined,
-      lastPrice: isCash ? 1 : (pricePerShare || 0),
+      lastPrice: isCash ? 1 : (pricePerShare || holdings.find(h => h.ticker.toUpperCase() === t && h.lastPrice)?.lastPrice || 0),
       account,
       assetType: isCash ? ('cash' as const) : ('stock' as const),
     }];
@@ -121,7 +127,7 @@ export function applyTrades(holdings: Holding[], trades: Trade[], newId: () => s
 /** One log line per trade, none for demo holdings. Each has its own `at`, so it can be redated alone. */
 export function tradeEntries(holdings: Holding[], trades: Trade[], at: number): ActivityEntry[] {
   return trades
-    .filter(t => !holdings.some(h => h.ticker.toUpperCase() === t.ticker && h.account === t.account && isDemoHolding(h)))
+    .filter(t => !isDemoAccount(holdings, t.account))
     .map((t, i) => ({ at: at + i, text: describeTrade(t.ticker, t.deltaShares, t.price, t.account), date: t.date }));
 }
 
