@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.4.1] - 2026-12-28
+
 ### Fixed
 - Record buy/sell asks for a price for a ticker with no price anywhere, so it is not added as worth $0.00.
 - Pressing Enter saves the Record buy/sell form.
@@ -402,6 +404,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.4.1]: docs/iterations/v5.4.1.md
 [5.4.0]: docs/iterations/v5.4.0.md
 [5.3.0]: docs/iterations/v5.3.0.md
 [5.2.0]: docs/iterations/v5.2.0.md
