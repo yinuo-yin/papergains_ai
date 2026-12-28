@@ -272,7 +272,7 @@ export function buildSnapshot(
       ? r4((totalPnL! / totalCost) * 100)
       : null;
 
-  // Day P&L is the sum of the rows'. With quotes missing and no imported figure, it is unknown.
+  // Day P&L is the sum of the rows'. It is unknown only when quotes are missing and no row has a figure.
   // Cash (SPAXX, CASH, etc.) never has quotes, so it is left out of the "all quoted" check.
   const allQuoted = holdings.every(h => h.assetType === 'cash' || quotes[h.ticker.toUpperCase()] !== undefined);
   const dayPnL = allQuoted || positions.some(p => p.dayGainLoss !== undefined)

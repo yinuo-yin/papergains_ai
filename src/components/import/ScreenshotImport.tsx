@@ -42,8 +42,9 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     setReading(true);
     abort.current = new AbortController();
     try {
-      setReview(toDrafts(await sendScreenshot(await toJpeg(file), abort.current.signal)));
-      setUseCash(true);
+      const drafts = toDrafts(await sendScreenshot(await toJpeg(file), abort.current.signal));
+      setReview(drafts);
+      setUseCash(!drafts.cashIsBuyingPower);
     } catch (e) {
       setError((e instanceof ScreenshotError ? e : new ScreenshotError('unavailable')).text);
     } finally {
@@ -106,14 +107,14 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     );
   }
 
-  const { rows, cash } = review;
+  const { rows, cash, cashIsBuyingPower } = review;
   const errors = checkDrafts(rows);
   const found = rows.map(toHolding);
   const savedCash = useCash && cash !== null ? cash : undefined;
   const changes = found.some(r => rowStatus(holdings, account, r) !== 'unchanged') || changesCash(holdings, account, savedCash);
 
   const edit = (id: number, patch: Partial<ScreenshotDraft>) =>
-    setReview({ cash, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
+    setReview({ ...review, rows: rows.map(r => (r.id === id ? { ...r, ...patch } : r)) });
 
   function save() {
     onSave(account, found, savedCash);
@@ -137,7 +138,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
                 <input aria-label={t().common.ticker} value={row.ticker} onChange={e => edit(row.id, { ticker: e.target.value.toUpperCase() })} className="field" />
                 <input aria-label={t().common.shares} value={row.shares} onChange={e => edit(row.id, { shares: e.target.value })} inputMode="decimal" placeholder={t().common.shares} className="field" />
                 <input aria-label={t().screenshot.costLabel} value={row.cost} onChange={e => edit(row.id, { cost: e.target.value })} inputMode="decimal" placeholder={t().screenshot.costPlaceholder} className="field" />
-                <button onClick={() => setReview({ cash, rows: rows.filter(r => r.id !== row.id) })} className="btn">{t().common.remove}</button>
+                <button onClick={() => setReview({ ...review, rows: rows.filter(r => r.id !== row.id) })} className="btn">{t().common.remove}</button>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: '13px', color: errors[i] ? 'var(--loss)' : 'var(--text-dim)' }}>
                 {errors[i] ?? t().screenshot.status[status]}
@@ -157,7 +158,10 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
       {cash !== null && (
         <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '16px' }}>
           <input type="checkbox" checked={useCash} onChange={e => setUseCash(e.target.checked)} />
-          {t().screenshot.setCash(usd(cash, { minimumFractionDigits: 2 }))}
+          <span>
+            {t().screenshot.setCash(usd(cash, { minimumFractionDigits: 2 }))}
+            {cashIsBuyingPower && <span style={{ display: 'block', fontSize: '13px', color: 'var(--text-dim)' }}>{t().screenshot.buyingPower}</span>}
+          </span>
         </label>
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>

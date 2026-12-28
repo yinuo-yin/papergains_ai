@@ -19,7 +19,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - "Share amounts with the buddy" switch, on by default: shares, dollar values, cost and cash go to the buddy. Account names are never sent. You are asked to accept the new notice.
 - The buddy can look up a stock's public figures by ticker.
 - The buddy sees price, day change, 52-week range and earnings for held and watched stocks, as far as they are loaded.
-- Screenshot import can set the account's cash from the cash lines in the picture, and flags rows with no cost.
+- Screenshot import can set the account's cash from the cash lines in the picture (buying power is left unticked), and flags rows with no cost.
 
 ### Changed
 - The buddy gives a clear lean (hold, trim, add or wait) with reasons and the main risk.

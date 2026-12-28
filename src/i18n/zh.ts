@@ -510,6 +510,7 @@ export const zh: Messages = {
     reading: '正在识别图片…',
     check: '请对照券商页面逐行核对。这里没有列出的持仓保持不变。',
     setCash: (amount: string) => `将此账户的现金设为 ${amount}`,
+    buyingPower: '这是购买力，可能包含融资额度。确认是你自己的现金再勾选。',
     noCost: '无成本：不会显示盈亏',
     costKept: (price: string) => `未读到成本，保留当前成本 ${price}。`,
     costChange: (from: string, to: string) => `成本 ${from} → ${to}`,

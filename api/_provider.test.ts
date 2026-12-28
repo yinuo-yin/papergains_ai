@@ -99,6 +99,12 @@ describe('claudeProvider lookups', () => {
     ]);
   });
 
+  it('still answers when a lookup throws', async () => {
+    fetchMock.mockResolvedValueOnce(toolUse('AAPL')).mockResolvedValueOnce(message('done'));
+    expect(await askWith(async () => { throw new Error('boom'); })).toBe('done');
+    expect(bodies()[1].messages[2].content[0]).toMatchObject({ tool_use_id: 'id-AAPL', is_error: true });
+  });
+
   it('stops offering the tool after three rounds', async () => {
     fetchMock.mockImplementation(async () => (bodies().at(-1).tool_choice ? message('enough') : toolUse('AAPL')));
     const lookUp = vi.fn(async () => 'data');

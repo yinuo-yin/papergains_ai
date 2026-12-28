@@ -67,7 +67,7 @@ The **Playground** page lets you try buying and selling without real money, and 
 
 ## Screenshot import (members only, opt-in)
 
-**From a screenshot (Robinhood, Fidelity and others)**, the first choice in the import window, reads your holdings from a picture of your brokerage's table, into an existing or a new account. Crypto is not imported; cash lines are offered as the account's new cash total (a ticked box you can clear). You are asked once per device before first use.
+**From a screenshot (Robinhood, Fidelity and others)**, the first choice in the import window, reads your holdings from a picture of your brokerage's table, into an existing or a new account. Crypto is not imported; cash lines are offered as the account's new cash total (a ticked box you can clear; buying power, which can include margin, starts unticked). You are asked once per device before first use.
 
 - **The picture goes to Anthropic's Claude**, through this site's server (`/api/import-screenshot`). Claude sees everything in it, **including share counts and dollar amounts**, so crop out account numbers and names first.
 - The app stores and logs neither the picture nor the reply. Nothing is saved until you check the rows and press **Save**, and holdings missing from the picture are never deleted.

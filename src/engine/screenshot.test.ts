@@ -25,6 +25,13 @@ describe('screenshot review', () => {
     expect(toHolding({ ...rows[0], shares: '1,000', cost: '' })).toEqual({ ticker: 'AAPL', shares: 1000, cost: undefined, price: 200 });
   });
 
+  it('counts buying power only when there is no other cash line, and flags it', () => {
+    const margin = { ticker: 'CASH', shares: 900, buyingPower: true };
+    expect(toDrafts([margin])).toMatchObject({ rows: [], cash: 900, cashIsBuyingPower: true });
+    expect(toDrafts([margin, { ticker: 'SPAXX', shares: 100 }])).toMatchObject({ cash: 100, cashIsBuyingPower: false });
+    expect(toDrafts([])).toMatchObject({ cash: null, cashIsBuyingPower: false });
+  });
+
   it('flags bad, cash and repeated rows', () => {
     const draft = (ticker: string, shares = '1', cost = '') => ({ id: 0, ticker, shares, cost });
     expect(checkDrafts([draft('AAPL'), draft('12'), draft('CASH'), draft('MSFT', '0'), draft('VTI', '1', 'x'), draft('KO'), draft('ko')]).map(Boolean))

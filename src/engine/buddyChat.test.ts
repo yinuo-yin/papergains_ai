@@ -102,6 +102,14 @@ describe('the hidden try line', () => {
     expect(splitTryLine('买入。\n[[try：AAPL，MSFT]]').tickers).toEqual(['AAPL', 'MSFT']);
   });
 
+  it('is hidden when wrapped in other text, or cut off part way', () => {
+    expect(splitTryLine('Add. **[[try: AAPL]]**')).toEqual({ text: 'Add.', tickers: ['AAPL'] });
+    for (const cut of ['[[', '[[tr', '[[try', '[[try: AAPL, MS', '[[try: AAPL]', '[[try: AAPL…']) {
+      expect(splitTryLine(`Add.\n${cut}`)).toEqual({ text: 'Add.', tickers: [] });
+      expect(splitTryLine(`Add.\n${cut}\n\n*(cut)*`).text).toBe('Add.\n\n*(cut)*');
+    }
+  });
+
   it('shows no buttons without one', () => {
     expect(splitTryLine('Hold AAPL and MSFT.')).toEqual({ text: 'Hold AAPL and MSFT.', tickers: [] });
   });

@@ -51,7 +51,8 @@ export const takeIdeas = (scopes: string[]): Record<string, SavedIdeas> => {
   save(store);
   return taken;
 };
-export const savedIdeaSets = () => Object.values(load().scopes).flatMap(s => s.set ?? []);export const loadIdeaAsks = () => load().asks;
+export const savedIdeaSets = () => Object.values(load().scopes).flatMap(s => s.set ?? []);
+export const loadIdeaAsks = () => load().asks;
 export const saveIdeaAsks = (asks: number[]) => save({ ...load(), asks });
 export const clearIdeas = () => localStorage.removeItem(KEY);
 

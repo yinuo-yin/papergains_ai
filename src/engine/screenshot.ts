@@ -46,12 +46,17 @@ export interface ScreenshotHolding {
 
 export type RowStatus = 'new' | 'changed' | 'unchanged';
 
-type ReadRow = { ticker: string; shares: number; costPerShare?: number; marketValue?: number };
+type ReadRow = { ticker: string; shares: number; costPerShare?: number; marketValue?: number; buyingPower?: boolean };
 
-/** Cash lines are not holdings; their sum, to the cent, can replace the account's cash. */
-export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: number | null } {
+/**
+ * Cash lines are not holdings; their sum, to the cent, can replace the account's cash. Buying power can
+ * include margin, so it counts only when there is no other cash line, and is flagged.
+ */
+export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: number | null; cashIsBuyingPower: boolean } {
   const all = read.map(r => ({ ...r, ticker: r.ticker.replace(/\*/g, '').trim().toUpperCase() }));
   const cashRows = all.filter(r => CASH_TICKERS.includes(r.ticker) && r.shares >= 0);
+  const settled = cashRows.filter(r => !r.buyingPower);
+  const counted = settled.length ? settled : cashRows;
   return {
     rows: all.filter(r => !CASH_TICKERS.includes(r.ticker)).map((r, id) => ({
       id,
@@ -60,7 +65,8 @@ export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: numb
       cost: r.costPerShare && r.costPerShare > 0 ? String(r.costPerShare) : '',
       price: r.marketValue && r.shares > 0 ? r.marketValue / r.shares : undefined,
     })),
-    cash: cashRows.length ? Math.round(cashRows.reduce((s, r) => s + r.shares, 0) * 100) / 100 : null,
+    cash: counted.length ? Math.round(counted.reduce((s, r) => s + r.shares, 0) * 100) / 100 : null,
+    cashIsBuyingPower: cashRows.length > 0 && settled.length === 0,
   };
 }
 

@@ -509,6 +509,7 @@ export const en = {
     reading: 'Reading the picture…',
     check: 'Check each row against your brokerage. Holdings not listed here stay as they are.',
     setCash: (amount: string) => `Set this account's cash to ${amount}`,
+    buyingPower: 'This is buying power, which can include margin. Tick only if it is your own cash.',
     noCost: "No cost: gain/loss won't show",
     costKept: (price: string) => `Cost not read. The current cost of ${price} is kept.`,
     costChange: (from: string, to: string) => `Cost ${from} → ${to}`,

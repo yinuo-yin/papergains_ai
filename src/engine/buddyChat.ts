@@ -16,13 +16,15 @@ export const BUDDY_AMOUNTS_KEY = 'pg:me:buddy-amounts';
 export const loadShareAmounts = (storage: Pick<Storage, 'getItem'> = localStorage) => storage.getItem(BUDDY_AMOUNTS_KEY) !== 'false';
 export const saveShareAmounts = (share: boolean, storage: Pick<Storage, 'setItem'> = localStorage) => storage.setItem(BUDDY_AMOUNTS_KEY, String(share));
 
-const TRY_LINE = /^[ \t]*\[\[try[:：]([^\]\n]*)\]\][ \t]*$/gim;
+const TRY_LINE = /[*`_]*\[\[\s*try\s*[:：]([^\]\n]*)\]\][*`_]*/gi;
+/** What is left of that line when the answer was cut off inside it. */
+const TRY_PARTIAL = /[*`_]*\[\[\s*(?:try[^\]\n]*\]?|tr|t)?…?(?=[ \t]*$)/gim;
 
 /** An answer without its hidden "[[try: …]]" line, and the tickers that line suggests buying, five at most. */
 export function splitTryLine(answer: string): { text: string; tickers: string[] } {
   const listed = [...answer.matchAll(TRY_LINE)].flatMap(m => m[1].split(/[,，、]/));
   const tickers = [...new Set(listed.map(s => s.trim().replace(/^\$/, '').toUpperCase()).filter(isTicker))];
-  return { text: answer.replace(TRY_LINE, '').replace(/\n{3,}/g, '\n\n').trim(), tickers: tickers.slice(0, 5) };
+  return { text: answer.replace(TRY_LINE, '').replace(TRY_PARTIAL, '').replace(/\n{3,}/g, '\n\n').trim(), tickers: tickers.slice(0, 5) };
 }
 
 /** Wait after each answer so a double click or Enter cannot send twice. */
