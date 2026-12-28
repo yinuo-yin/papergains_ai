@@ -29,23 +29,57 @@ export const CUT_SHORT_NOTE = '\n\n*(The answer was cut short. Ask the buddy to 
 /** Well inside the 60s the route is given. No SDK retries: a retry-after wait could outlast the route, and members have Retry. */
 const TIMEOUT_MS = 30_000;
 
-/** Claude through Anthropic's API. Low effort keeps answers quick and cheap, which suits chat. */
-export function claudeProvider(apiKey: string, model = DEFAULT_MODEL): ChatProvider {
+/** The whole answer, lookups included, stays inside the route's 60s. */
+export const CHAT_DEADLINE_MS = 50_000;
+export const MAX_TOOL_ROUNDS = 3;
+export const MAX_LOOKUPS = 6;
+/** With less than this left there is no time to look something up and still answer. */
+const LOOKUP_RESERVE_MS = 20_000;
+
+/** Public market data for one ticker, as text. Never throws. */
+export type LookUp = (ticker: string) => Promise<string>;
+
+const LOOK_UP_TOOL: Anthropic.Tool = {
+  name: 'look_up',
+  description: 'Current public market data for one US stock or fund: price, day change, 52-week range, key ratios, analyst ratings and next earnings date. Use it for a ticker whose figures are not in the snapshot.',
+  input_schema: { type: 'object', properties: { ticker: { type: 'string', description: 'Ticker symbol, such as AAPL' } }, required: ['ticker'] },
+};
+
+/** Claude through Anthropic's API. Medium effort, so a long list of holdings is read properly. */
+export function claudeProvider(apiKey: string, model = DEFAULT_MODEL, lookUp?: LookUp): ChatProvider {
   const client = new Anthropic({ apiKey, timeout: TIMEOUT_MS, maxRetries: 0 });
   return {
     async send(messages) {
       const system = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
+      const turns: Anthropic.MessageParam[] = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+      const deadline = Date.now() + CHAT_DEADLINE_MS;
+      let lookups = 0;
+      const runTool = async (call: Anthropic.ToolUseBlock): Promise<Anthropic.ToolResultBlockParam> => {
+        const result = { type: 'tool_result' as const, tool_use_id: call.id };
+        if (lookups >= MAX_LOOKUPS) return { ...result, content: 'Lookup limit reached.', is_error: true };
+        lookups++;
+        return { ...result, content: await lookUp!(String((call.input as { ticker?: unknown }).ticker ?? '')) };
+      };
       let res: Anthropic.Message;
-      try {
-        res = await client.messages.create({
-          model,
-          max_tokens: MAX_OUTPUT_TOKENS,
-          output_config: { effort: 'low' },
-          ...(system && { system }),
-          messages: messages.filter(m => m.role !== 'system').map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
-        });
-      } catch (e) {
-        throw toProviderError(e);
+      for (let round = 0; ; round++) {
+        const remaining = deadline - Date.now();
+        const mayLookUp = round < MAX_TOOL_ROUNDS && lookups < MAX_LOOKUPS && remaining > LOOKUP_RESERVE_MS;
+        try {
+          res = await client.messages.create({
+            model,
+            max_tokens: MAX_OUTPUT_TOKENS,
+            output_config: { effort: 'medium' },
+            ...(system && { system }),
+            ...(lookUp && { tools: [LOOK_UP_TOOL], ...(!mayLookUp && { tool_choice: { type: 'none' as const } }) }),
+            messages: turns,
+          }, { timeout: Math.max(1_000, Math.min(TIMEOUT_MS, remaining)) });
+        } catch (e) {
+          throw toProviderError(e);
+        }
+        if (res.stop_reason !== 'tool_use' || !lookUp || !mayLookUp) break;
+        const calls = res.content.filter(b => b.type === 'tool_use');
+        // The whole reply goes back, thinking blocks included, followed by every result in one message.
+        turns.push({ role: 'assistant', content: res.content }, { role: 'user', content: await Promise.all(calls.map(runTool)) });
       }
       if (res.stop_reason === 'refusal') throw new ProviderError('buddy-unavailable', 'declined');
       const text = res.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim();
