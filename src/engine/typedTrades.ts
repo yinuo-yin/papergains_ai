@@ -1,5 +1,6 @@
 import { resolveAlias, type AccountAliases } from './accountNames';
 import { isTradeDate } from './activity';
+import { readAmount } from './number';
 import { localISODate } from './earnings';
 import { applyTrades, cashTooSmall, needsPrice, roundShares, type Trade } from './trade';
 import type { Holding } from '../types';
@@ -51,7 +52,8 @@ const ON_DATE = / on (\d[\d/-]*)(?!\S)/i;
 
 export const isTicker = (s: string) => new RegExp(`^${TICKER}$`, 'i').test(s);
 
-export const toNumber = (s: string) => Number(s.replace(/,/g, ''));
+/** A review box's number: 0 when empty, NaN when it cannot be read. */
+export const toNumber = (s: string) => (s.trim() ? readAmount(s) : 0);
 
 /** The one account the typed words mean, or null. */
 function matchAccount(typed: string, { accounts, aliases }: Context): string | null {
@@ -85,7 +87,9 @@ function parseDay(typed: string, today: string): string | null {
 
 /** Settles what the typed amount was; a total becomes the price per share. */
 export function pickAmount(row: TradeDraft, as: 'share' | 'total'): TradeDraft {
-  const price = as === 'share' ? row.price : String(Math.round((toNumber(row.price) / toNumber(row.shares)) * 10000) / 10000);
+  const each = Math.round((toNumber(row.price) / toNumber(row.shares)) * 10000) / 10000;
+  // An amount that cannot be read stays as typed, to be corrected.
+  const price = as === 'total' && Number.isFinite(each) ? String(each) : row.price;
   return { ...row, price, askPrice: false };
 }
 

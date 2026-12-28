@@ -18,7 +18,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Fixed
 - Record buy/sell asks for a price for a ticker with no price anywhere, so it is not added as worth $0.00.
 - Pressing Enter saves the Record buy/sell form.
-- "Clear all data" also removes decision labels, thesis ticks, your Finnhub key and the menu name, and the warning says so.
+- "Clear all data" also removes decision labels, thesis ticks, your Finnhub key and the menu name, and the warning now lists everything it removes.
 - CSV files ending ".CSV" are accepted, and "1,000" in a backup file is read as 1000.
 - The sample cash holding's name is shown in Chinese.
 - The health check's title counts the companies it adds up.
@@ -39,7 +39,7 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - The Playground says when price history is missing, refuses to buy a ticker that stopped trading, and keeps showing your saved playground.
 - Choosing between this browser and the cloud keeps past ideas from both and says what happens to the playground.
 - Past ideas say to sign in or unlock when that is why a price is missing.
-- A misplaced comma, as in "1200,50", is refused instead of read as 120050.
+- A misplaced comma, as in "1200,50", is refused instead of read as 120050, including in the Playground, the review rows and backup files.
 - Pressing the selected toggle in Update cash keeps the amount.
 - A cash row can be edited as a holding again, from Update cash.
 

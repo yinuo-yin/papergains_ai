@@ -189,7 +189,8 @@ export function applyChoice(which: 'cloud' | 'local', cloud: VaultBundle, storag
   const local = collectBundle(storage);
   const cleared = storage.getItem(CLEARED_KEY);
   if (which === 'cloud') applyBundle(cloud, storage);
-  storage.removeItem(CLEARED_KEY);
+  // Keeping this browser's copy leaves the mark until its upload succeeds (settleCleared).
+  if (which === 'cloud') storage.removeItem(CLEARED_KEY);
   if (which === 'cloud' || !cleared) mergeIdeaLog(cloud, local, storage);
 }
 

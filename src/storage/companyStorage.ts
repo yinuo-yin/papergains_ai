@@ -23,4 +23,5 @@ export function writeCached<T>(cache: Cache, ticker: string, value: T, now = Dat
 export function clearCompanyCaches(): void {
   localStorage.removeItem(METRICS_CACHE.key);
   localStorage.removeItem(PROFILE_CACHE.key);
+  localStorage.removeItem('pg:me:sectors'); // industries saved before 5.4.1
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BENCHMARK, nyDate, series, summarize, type Playground, type Source } from '../../engine/playground';
+import { readAmount } from '../../engine/number';
 import { usePlaygroundPrices } from '../../hooks/usePlayground';
 import { updatePrices } from '../../services/playgroundPrices';
 import { NoKeyError } from '../../services/marketData';
@@ -41,7 +42,7 @@ function Start({ cash, finnhubKey, onStart }: { cash: number; finnhubKey: string
   const [custom, setCustom] = useState(cash <= 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useMessage();
-  const amount = Math.round((custom ? Number(typed.replace(/[,$\s]/g, '')) : (cash * share) / 100) * 100) / 100;
+  const amount = Math.round((custom ? readAmount(typed) : (cash * share) / 100) * 100) / 100;
   const ready = Number.isFinite(amount) && amount > 0;
 
   async function start(e: React.FormEvent) {
@@ -85,6 +86,7 @@ function Start({ cash, finnhubKey, onStart }: { cash: number; finnhubKey: string
           <input className="field" inputMode="decimal" value={typed} onChange={e => setTyped(e.target.value)} style={{ maxWidth: '240px' }} />
         </label>
       )}
+      {custom && typed.trim() && !ready && <p role="alert" style={{ margin: 0, color: 'var(--loss)', fontSize: '13px' }}>{t().playground.refused.amount}</p>}
       {error && <p role="alert" style={{ margin: 0, color: 'var(--loss)', fontSize: '13px' }}>{error}</p>}
       <button type="submit" className="btn btn-pretend" disabled={!ready || busy} style={{ alignSelf: 'flex-start' }}>{busy ? t().common.loading : t().playground.start}</button>
     </form>

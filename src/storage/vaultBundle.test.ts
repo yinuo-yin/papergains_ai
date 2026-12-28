@@ -271,6 +271,10 @@ describe('choosing a copy', () => {
   it('leaves a cleared browser cleared when it keeps its own copy', () => {
     const s = memStorage({ [CLEARED_KEY]: '1' });
     applyChoice('local', cloud, s);
+    expect([...s.map.keys()]).toEqual([CLEARED_KEY]);
+    // Should that upload fail, the next unlock asks again rather than refilling the browser.
+    expect(reconcile(cloud, s)).toBe('choose');
+    settleCleared(serializeBundle(collectBundle(s)), s);
     expect(s.map.size).toBe(0);
   });
 });

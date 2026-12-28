@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { readAmount } from '../engine/number';
 import type { Holding, AssetType } from '../types';
 import type { FidelityParseResult, ParsedAccount } from './fidelity';
 import { t } from '../i18n';
@@ -43,8 +44,8 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
     };
   }
 
-  // A hand-edited file may write thousands as "1,000".
-  const number = (cell: string | undefined) => parseFloat((cell ?? '').replace(/,/g, ''));
+  // A hand-edited file may write thousands as "1,000"; a misplaced comma is not guessed at.
+  const number = (cell = '') => (cell.includes(',') ? readAmount(cell) : parseFloat(cell));
 
   const accountMap = new Map<string, ParsedAccount>();
   let totalPositions = 0;

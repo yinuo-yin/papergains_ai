@@ -370,7 +370,7 @@ export const en = {
   settings: {
     title: 'Settings',
     clearTitle: 'Clear all portfolio data?',
-    clearWarning: 'This permanently removes all holdings across all accounts, cached quotes, decision labels, thesis ticks, your Finnhub key and your menu name. Your investment profile is kept. This cannot be undone.',
+    clearWarning: 'This permanently removes all holdings across all accounts, cached quotes, Recent changes, your watchlist, your playground, current and past ideas, decision labels, thesis ticks, your Finnhub key and your menu name. Your investment profile and signal settings are kept. This cannot be undone.',
     clearSynced: 'Sync is on, so your encrypted cloud copy is cleared too.',
     clearBrowserOnly: 'This clears this browser only. A cloud copy, if you have one, is not changed; the next time you unlock it, you are asked which to keep.',
     clearEverything: 'Clear everything',
@@ -801,7 +801,7 @@ export const en = {
     amountIn: 'Enter in',
     dollars: 'Dollars',
     sellAll: 'Sell all',
-    refused: { amount: 'Enter an amount above zero.', cash: 'That is more than the pretend cash left.', shares: 'That is more than this line holds.' },
+    refused: { amount: 'Enter an amount above zero, such as 1,200.50.', cash: 'That is more than the pretend cash left.', shares: 'That is more than this line holds.' },
     aboutTitle: 'What these numbers mean',
     about: [
       'Gain or loss is the pretend value now, minus the pretend cash you started with.',

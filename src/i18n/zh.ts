@@ -371,7 +371,7 @@ export const zh: Messages = {
   settings: {
     title: '设置',
     clearTitle: '清除全部持仓数据？',
-    clearWarning: '这将永久删除所有账户中的全部持仓、已缓存的行情、决策标签、投资逻辑勾选、你的 Finnhub 密钥和菜单名称。投资偏好会保留。此操作无法撤销。',
+    clearWarning: '这将永久删除所有账户中的全部持仓、已缓存的行情、最近变动、关注列表、模拟盘、当前和过往的思路、决策标签、投资逻辑勾选、你的 Finnhub 密钥和菜单名称。投资偏好和信号设置会保留。此操作无法撤销。',
     clearSynced: '云同步已开启，加密的云端副本也会一并清除。',
     clearBrowserOnly: '这只会清除本浏览器。云端副本（如果有）不会改变；下次解锁时会请你选择保留哪一份。',
     clearEverything: '全部清除',
@@ -802,7 +802,7 @@ export const zh: Messages = {
     amountIn: '输入方式',
     dollars: '金额',
     sellAll: '全部卖出',
-    refused: { amount: '请输入大于零的数量。', cash: '超过了剩余的模拟现金。', shares: '超过了这一项持有的数量。' },
+    refused: { amount: '请输入大于零的金额，例如 1,200.50。', cash: '超过了剩余的模拟现金。', shares: '超过了这一项持有的数量。' },
     aboutTitle: '这些数字的含义',
     about: [
       '盈亏是当前模拟总值减去起始模拟现金。',
