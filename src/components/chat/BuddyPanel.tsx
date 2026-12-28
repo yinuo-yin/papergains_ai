@@ -81,7 +81,7 @@ function Chat({ input, buddy, onEditProfile, onTry }: ChatProps) {
   const { turns, draft, includeProfile, ai, pending, error, failed } = buddy.chat;
   const owner = useIsOwner();
   const { shareAmounts } = buddy;
-  const context = buildBuddyContext({ ...input, includeProfile, shareAmounts });
+  const context = buildBuddyContext({ ...input, includeProfile, shareAmounts: shareAmounts && ai !== 'gemini' });
   const busy = pending !== null || buddy.cooling;
   const blank = isProfileBlank(input.profile, input.accounts);
 
