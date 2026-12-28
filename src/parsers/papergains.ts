@@ -43,6 +43,9 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
     };
   }
 
+  // A hand-edited file may write thousands as "1,000".
+  const number = (cell: string | undefined) => parseFloat((cell ?? '').replace(/,/g, ''));
+
   const accountMap = new Map<string, ParsedAccount>();
   let totalPositions = 0;
   let skippedRows = 0;
@@ -51,13 +54,13 @@ export function parsePaperGainsCSV(csvText: string): FidelityParseResult {
     const row     = parsed.data[i];
     const account = row[COL.account]?.trim();
     const ticker  = row[COL.ticker]?.trim().toUpperCase();
-    const shares  = parseFloat(row[COL.shares]);
+    const shares  = number(row[COL.shares]);
 
     if (!account || !ticker || isNaN(shares) || shares <= 0) { skippedRows++; continue; }
 
     const name      = row[COL.name]?.trim() || undefined;
-    const costBasis = COL.costBasis >= 0 ? parseFloat(row[COL.costBasis]) : NaN;
-    const lastPrice = COL.lastPrice >= 0 ? parseFloat(row[COL.lastPrice]) : NaN;
+    const costBasis = number(row[COL.costBasis]);
+    const lastPrice = number(row[COL.lastPrice]);
     const rawType   = row[COL.assetType]?.trim().toLowerCase();
     const assetType: AssetType =
       rawType === 'etf' ? 'etf' : rawType === 'cash' ? 'cash' : 'stock';

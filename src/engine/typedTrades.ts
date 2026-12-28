@@ -1,7 +1,7 @@
 import { resolveAlias, type AccountAliases } from './accountNames';
 import { isTradeDate } from './activity';
 import { localISODate } from './earnings';
-import { applyTrades, cashTooSmall, roundShares, type Trade } from './trade';
+import { applyTrades, cashTooSmall, needsPrice, roundShares, type Trade } from './trade';
 import type { Holding } from '../types';
 import { locale, t } from '../i18n';
 
@@ -146,6 +146,7 @@ function checkRow(row: TradeDraft, holdings: Holding[], today: string): string |
   if (row.askPrice && row.price.trim()) return t().errors.pickAmount;
   if (!account) return t().errors.pickAccount;
   if (!isTradeDate(row.date, today)) return t().errors.pickTradeDate;
+  if (deltaShares > 0 && !price && needsPrice(holdings, ticker)) return t().errors.needPrice(ticker);
   const held = roundShares(holdings.find(h => h.ticker.toUpperCase() === ticker && h.account === account)?.shares ?? 0);
   if (-deltaShares > held) {
     return held === 0 ? t().errors.notHeld(ticker, account) : t().errors.onlyHold(held, held.toLocaleString(locale()), ticker, account);

@@ -35,7 +35,8 @@ export const CACHE_KEYS = [
   'pg:me:earnings-v2',
   'pg:me:watch-data',      // prices for watched tickers
   'pg:me:metrics',         // company snapshot figures
-  'pg:me:sectors',         // company industries for the health check
+  'pg:me:sectors',         // industries saved before 5.4.1
+  'pg:me:profiles',        // company names and industries
   'pg:me:ideas',           // last set of cash ideas
   'pg:me:playground-prices', // quotes, closes and splits for the playground
   'pg:me:idea-prices',     // prices then and now for past ideas
@@ -127,9 +128,22 @@ export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
   for (const k of [...CACHE_KEYS, CLEARED_KEY]) storage.removeItem(k);
 }
 
+/** What "Clear all data" removes beyond the holdings' own stores: marks on tickers, the own key and the menu name. */
+export function clearPersonalMarks(storage: KV = localStorage): void {
+  for (const k of ['pg:me:buckets', 'pg:me:thesis', 'pg:me:finnhub-key', 'pg:me:username'] satisfies (typeof VAULT_KEYS)[number][]) storage.removeItem(k);
+}
+
 /** Remove every saved key from this browser (used on sign-out "forget"). */
 export function clearLocalData(storage: KV = localStorage): void {
   for (const k of [...VAULT_KEYS, ...CACHE_KEYS, ...DEVICE_KEYS, CLEARED_KEY]) storage.removeItem(k);
+}
+
+/**
+ * Drops the cleared mark after an upload of `saved`, unless this browser has changed since: an upload
+ * that began before "Clear all data" holds the old holdings, so the mark must outlast it.
+ */
+export function settleCleared(saved: string, storage: KV = localStorage): void {
+  if (comparableForm(serializeBundle(collectBundle(storage))) === comparableForm(saved)) storage.removeItem(CLEARED_KEY);
 }
 
 /** True when the bundle has no holdings worth protecting. */

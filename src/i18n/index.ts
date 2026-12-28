@@ -78,6 +78,8 @@ export const usd = (n: number, digits?: Pick<Intl.NumberFormatOptions, 'minimumF
   n.toLocaleString(locale(), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', ...digits });
 
 export const sectorName = (sector: string): string => (t().sectors as Record<string, string>)[sector] ?? sector;
+/** The demo's cash line is named in English in its data; any other name shows as saved. */
+export const holdingName = (name: string): string => (name === en.common.sampleCash ? t().common.sampleCash : name);
 export const assetTypeName = (type: string): string => (t().assetTypes as Record<string, string>)[type] ?? type;
 
 /** Built-in drawdown tiers are translated; a tier the user renamed shows as typed. */

@@ -81,8 +81,11 @@ export async function fetchMetrics(ticker: string, token: string | null): Promis
   return parseMetrics(await finnhubGet('metric', { symbol: ticker }, token, false));
 }
 
-/** Finnhub's industry for one company, or null when it has none. */
-export async function fetchIndustry(ticker: string, token: string | null): Promise<string | null> {
-  const json = await finnhubGet('profile', { symbol: ticker }, token, false) as { finnhubIndustry?: unknown } | null;
-  return typeof json?.finnhubIndustry === 'string' && json.finnhubIndustry ? json.finnhubIndustry : null;
+/** A company's name and Finnhub industry; null where it has none. */
+export interface CompanyProfile { name: string | null; industry: string | null }
+
+export async function fetchProfile(ticker: string, token: string | null): Promise<CompanyProfile> {
+  const json = await finnhubGet('profile', { symbol: ticker }, token, false) as { name?: unknown; finnhubIndustry?: unknown } | null;
+  const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
+  return { name: text(json?.name), industry: text(json?.finnhubIndustry) };
 }

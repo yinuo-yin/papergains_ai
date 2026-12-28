@@ -34,6 +34,12 @@ export function mergeDuplicates(holdings: Holding[]): Holding[] {
 
 const cashAfter = (cash: number, deltaShares: number, price: number) => Math.round((cash - deltaShares * price) * 100) / 100;
 
+/** True when a buy would add a holding with no price to show: no account has one for this ticker. */
+export function needsPrice(holdings: Holding[], ticker: string): boolean {
+  const t = ticker.toUpperCase();
+  return !CASH_TICKERS.includes(t) && !holdings.some(h => h.ticker.toUpperCase() === t && h.lastPrice);
+}
+
 /** True for a buy that costs more than the account's recorded cash, which then stays as it is. */
 export function cashTooSmall(holdings: Holding[], ticker: string, account: string, deltaShares: number, price: number): boolean {
   const cash = holdings.find(h => h.assetType === 'cash' && h.account === account);
@@ -67,7 +73,7 @@ export function applyTrade(
       ticker: t,
       shares: roundShares(deltaShares),
       costBasis: pricePerShare || undefined,
-      lastPrice: isCash ? 1 : (pricePerShare || 0),
+      lastPrice: isCash ? 1 : (pricePerShare || holdings.find(h => h.ticker.toUpperCase() === t && h.lastPrice)?.lastPrice || 0),
       account,
       assetType: isCash ? ('cash' as const) : ('stock' as const),
     }];

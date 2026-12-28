@@ -30,7 +30,7 @@ export function PortfolioHealth({ positions, allPositions, finnhubKey, hasMarket
           flagged={largest?.flagged}
         />
         <Check
-          title={t().health.fiveLargest}
+          title={t().health.largestCompanies(topFive?.count ?? 5)}
           value={topFive ? pct(topFive.pct) : t().common.none}
           meaning={topFive ? (topFive.count === 1 ? t().health.meaning.oneCompany : t().health.meaning.together(topFive.count)) : t().health.meaning.noCompanies}
           limit={t().health.orMore(LIMITS.topFive)}

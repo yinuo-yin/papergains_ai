@@ -15,6 +15,21 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Fixed
+- Record buy/sell asks for a price for a ticker with no price anywhere, so it is not added as worth $0.00.
+- Pressing Enter saves the Record buy/sell form.
+- "Clear all data" also removes decision labels, thesis ticks, your Finnhub key and the menu name, and the warning says so.
+- CSV files ending ".CSV" are accepted, and "1,000" in a backup file is read as 1000.
+- The sample cash holding's name is shown in Chinese.
+- The health check's title counts the companies it adds up.
+- One term each in the wording: "Paper Gains", and "概览" in Chinese.
+- Days to earnings match the Earnings tab, and the warning stays on the report day.
+- Import checkboxes, account name boxes, cash choices and passphrase boxes have labels.
+- A faster first load: charts and rarely used tabs load when first opened.
+- "Clear all data" pressed during an autosave can no longer lose its mark and bring old holdings back.
+- A company's name and industry come from one Finnhub request, so opening the app makes fewer calls.
+- Tab stays inside windows on Safari before 17.4.
+
 ## [5.4.0] - 2026-12-27
 
 ### Added

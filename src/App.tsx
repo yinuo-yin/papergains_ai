@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, useEffect, useMemo, useState } from 'react';
 import { loadUsername, saveUsername } from './storage/userStorage';
 import { exportHoldingsToCsv } from './utils/exportCsv';
 import { usePortfolio, type UndoResult } from './hooks/usePortfolio';
@@ -15,13 +15,11 @@ import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
 import { cashSummary, ideaAccount, ideaHoldings, isCashLike } from './engine/ideas';
-import { PlaygroundView } from './components/playground/PlaygroundView';
 import { usePlayground } from './hooks/usePlayground';
 import { spotTickers, type Source } from './engine/playground';
 import { IDEA_LIST } from '../api/_ideaList';
 import { savedIdeaTickers } from './storage/ideasStorage';
 import { loadIdeaLog } from './storage/ideaRecordStorage';
-import { PortfolioHealth } from './components/analytics/PortfolioHealth';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
 import { EmptyState } from './components/import/EmptyState';
@@ -50,15 +48,20 @@ import { demoOnlyTickers, isDemoHolding } from './data/seed';
 import { isProfileBlank } from './engine/buddyContext';
 import { buddyAccess } from './engine/buddyChat';
 import { ProfileReminder } from './components/profile/ProfileReminder';
-import { SignalsPanel } from './components/signals/SignalsPanel';
 import { useSignals } from './hooks/useSignals';
 import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
 import { useWatchSignals } from './hooks/useWatchSignals';
-import { WatchSignals } from './components/signals/WatchSignals';
-import { EarningsPanel } from './components/earnings/EarningsPanel';
 import { daysBetween, localISODate } from './engine/earnings';
 import { defaultAccount } from './engine/accountNames';
+import { LazyArea } from './components/ui/LazyArea';
 import { t, type Text } from './i18n';
+
+// Rarely opened parts, with the charts they use, load when first shown.
+const PlaygroundView = lazy(() => import('./components/playground/PlaygroundView').then(m => ({ default: m.PlaygroundView })));
+const PortfolioHealth = lazy(() => import('./components/analytics/PortfolioHealth').then(m => ({ default: m.PortfolioHealth })));
+const SignalsPanel = lazy(() => import('./components/signals/SignalsPanel').then(m => ({ default: m.SignalsPanel })));
+const WatchSignals = lazy(() => import('./components/signals/WatchSignals').then(m => ({ default: m.WatchSignals })));
+const EarningsPanel = lazy(() => import('./components/earnings/EarningsPanel').then(m => ({ default: m.EarningsPanel })));
 
 export default function App() {
   const {
@@ -498,7 +501,7 @@ export default function App() {
             )}
 
             {activeTab === 'earnings' && (
-              <EarningsPanel
+              <LazyArea><EarningsPanel
                 positions={displaySnapshot.positions}
                 tickers={earnings.tickers}
                 entries={earnings.entries}
@@ -521,7 +524,7 @@ export default function App() {
                 }}
                 onRefresh={force => { void earnings.refresh(force); }}
                 onRetry={() => { void earnings.retryFailed(); }}
-              />
+              /></LazyArea>
             )}
 
             {activeTab === 'analytics' && analyticsView === 'ideas' && (
@@ -545,7 +548,7 @@ export default function App() {
             )}
 
             {activeTab === 'playground' && (
-              <PlaygroundView
+              <LazyArea><PlaygroundView
                 playground={playground}
                 onChange={updatePlayground}
                 cash={cashSummary(ideas.positions).value}
@@ -556,11 +559,11 @@ export default function App() {
                 onOpenIdeas={() => { setPretendPick(null); openAnalytics('ideas'); }}
                 onOpenRecord={!ideas.demo && (buddyAccess(phase.kind) === 'member' || loadIdeaLog().length > 0) ? openIdeaRecord : undefined}
                 onOpenBuddy={setChatOpener}
-              />
+              /></LazyArea>
             )}
 
             {activeTab === 'analytics' && analyticsView === 'overview' && (
-              <>
+              <LazyArea>
                 <Section id="concentration" meta={t().app.healthMeta}>
                   <PortfolioHealth
                     positions={displaySnapshot.positions}
@@ -592,7 +595,7 @@ export default function App() {
                 />
 
                 <WatchSignals tickers={watch.tickers} data={watch.data} signals={watchSignals} config={signalConfig} />
-              </>
+              </LazyArea>
             )}
 
           </div>

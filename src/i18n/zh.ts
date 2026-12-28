@@ -6,6 +6,9 @@ import type { Messages } from './en';
 
 export const zh: Messages = {
   common: {
+    sampleCash: '现金（货币市场基金）',
+    loadFailed: '这部分内容加载失败。请刷新页面重试。',
+    reload: '刷新页面',
     cancel: '取消', back: '返回', save: '保存', remove: '删除', retry: '重试', edit: '编辑', close: '关闭',
     tryAgain: '再试一次', signIn: '登录', loading: '加载中…', account: '账户', ticker: '股票代码', shares: '股数',
     buy: '买入', sell: '卖出', today: '今日', pickAccount: '选择账户', allAccounts: '全部账户',
@@ -29,7 +32,7 @@ export const zh: Messages = {
   tabs: { portfolio: '持仓', earnings: '财报', analytics: '分析', playground: '模拟盘' },
 
   sections: {
-    summary: '总览', standout: '值得注意', holdings: '持仓明细', board: '决策板', recent: '最近变动',
+    summary: '概览', standout: '值得注意', holdings: '持仓明细', board: '决策板', recent: '最近变动',
     earnings: '财报与分析师预期', 'earnings-watching': '关注中', signals: '信号', 'signals-watching': '关注中',
     concentration: '组合健康检查',
   },
@@ -142,6 +145,7 @@ export const zh: Messages = {
     selectAccount: '请选择账户。',
     enterShares: '请输入股数。',
     badTicker: '请输入股票代码，例如 AAPL。',
+    needPrice: (ticker: string) => `请输入 ${ticker} 的价格：这是新的标的，还没有可显示的价格。`,
     priceAboveZero: '请输入大于零的价格，或留空。',
     costAboveZero: '请输入大于零的成本，或留空。',
     pickAccount: '请选择账户。',
@@ -173,10 +177,10 @@ export const zh: Messages = {
     watchFailedFor: (tickers: string) => `未能加载以下关注股票的价格：${tickers}`,
     watchFailed: '关注股票的价格加载失败。请检查网络后重试。',
     csvOnly: '请选择 .csv 文件。',
-    noPositions: '没有找到任何持仓。请确认这是 Fidelity 持仓导出文件或 papergains 备份 CSV。',
+    noPositions: '没有找到任何持仓。请确认这是 Fidelity 持仓导出文件或 Paper Gains 备份 CSV。',
     fileEmpty: '文件是空的。',
     notFidelity: '这看起来不是 Fidelity 持仓 CSV。请确认是从 Accounts → Portfolio → Download 导出的。',
-    notBackup: '这看起来不是 papergains 备份 CSV。',
+    notBackup: '这看起来不是 Paper Gains 备份 CSV。',
     noValidPositions: '备份文件中没有找到有效的持仓。',
   },
 
@@ -214,7 +218,7 @@ export const zh: Messages = {
       sector: '同一行业的公司往往同涨同跌。',
       noSector: '这里的公司都没有已知的行业分类。',
     },
-    largestCompany: '最大单一公司', fiveLargest: '前五大公司', largestSector: '最大行业',
+    largestCompany: '最大单一公司', largestCompanies: (n: number) => (n >= 5 ? '前五大公司' : n === 1 ? '唯一的公司' : `前 ${n} 大公司`), largestSector: '最大行业',
     orMore: (pct: number) => `${pct}% 及以上`,
     flaggedAt: (limit: string) => `提醒线：${limit}`,
     flagged: '⚠ 已触发提醒',
@@ -366,7 +370,7 @@ export const zh: Messages = {
   settings: {
     title: '设置',
     clearTitle: '清除全部持仓数据？',
-    clearWarning: '这将永久删除所有账户中的全部持仓和已缓存的行情。投资偏好会保留。此操作无法撤销。',
+    clearWarning: '这将永久删除所有账户中的全部持仓、已缓存的行情、决策标签、投资逻辑勾选、你的 Finnhub 密钥和菜单名称。投资偏好会保留。此操作无法撤销。',
     clearSynced: '云同步已开启，加密的云端副本也会一并清除。',
     clearBrowserOnly: '这只会清除本浏览器。云端副本（如果有）不会改变；下次解锁时会请你选择保留哪一份。',
     clearEverything: '全部清除',
@@ -405,6 +409,8 @@ export const zh: Messages = {
   },
 
   importing: {
+    include: (account: string) => `导入 ${account}`,
+    nameFor: (account: string) => `${account} 的账户名称`,
     titles: {
       upload: '导入持仓', cash: '现金如何处理？', drypowder: '每个账户准备投入多少现金？', confirm: '确认更新',
       done: '导入成功', screenshot: '从截图导入',
@@ -414,12 +420,12 @@ export const zh: Messages = {
     fromScreenshot: '从截图导入（Robinhood、Fidelity 等）',
     screenshotNote: '图片由 Anthropic 公司的 Claude 识别。请先裁掉账号和姓名。',
     membersOnly: '从截图导入（Robinhood、Fidelity 等）仅限受邀成员使用。',
-    dropMember: '或者把 Fidelity 持仓导出文件或 papergains 备份 CSV 拖到下面。',
-    drop: '把 Fidelity 持仓导出文件或 papergains 备份 CSV 拖到下面。',
+    dropMember: '或者把 Fidelity 持仓导出文件或 Paper Gains 备份 CSV 拖到下面。',
+    drop: '把 Fidelity 持仓导出文件或 Paper Gains 备份 CSV 拖到下面。',
     formats: '支持的格式（自动识别）',
     fidelity: 'Fidelity：',
     fidelityHow: 'Accounts & Trade → Portfolio → ⬇ Download，下载后不要先用 Excel 打开。',
-    backup: 'papergains 备份：',
+    backup: 'Paper Gains 备份：',
     backupHow: '在本页面用“⬇ 导出”生成的 papergains-YYYY-MM-DD.csv。',
     dropToUpload: '松开即可上传',
     dropHere: '把 CSV 拖到这里',

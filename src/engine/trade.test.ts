@@ -2,7 +2,7 @@ import { localISODate } from './earnings';
 import { describe, it, expect } from 'vitest';
 import type { Holding } from '../types';
 import { appendActivity, redateActivity, removeActivity, type ActivityEntry } from './activity';
-import { applyTrade, applyTrades, cashTooSmall, tradeEntries, type Trade, mergeDuplicates } from './trade';
+import { applyTrade, applyTrades, cashTooSmall, needsPrice, tradeEntries, type Trade, mergeDuplicates } from './trade';
 import { consolidateHoldings } from './calc';
 import { snapshotChange, canUndo, undoChange } from './undo';
 
@@ -128,5 +128,18 @@ describe('the price after a trade', () => {
   it("is the trade's for a trade dated today or when there was no price", () => {
     expect(price(localISODate())).toBe(90);
     expect(price('2020-01-02', [{ ...held[0], lastPrice: 0 }])).toBe(90);
+  });
+});
+
+describe('a buy with no price', () => {
+  it('is refused only when no account has a price for the ticker', () => {
+    expect(needsPrice(start, 'NEW')).toBe(true);
+    expect(needsPrice(start, 'aaa')).toBe(false);
+    expect(needsPrice(start, 'CASH')).toBe(false);
+  });
+
+  it("takes the price another account has, so the new row is not worth $0", () => {
+    const next = applyTrade(start, 'AAA', 'Other', 2, 0, 'x');
+    expect(next.at(-1)).toMatchObject({ account: 'Other', lastPrice: 10, costBasis: undefined });
   });
 });

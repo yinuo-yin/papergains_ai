@@ -5,7 +5,8 @@ import {
   loadDryPowder, clearAll,
 } from '../storage/portfolioStorage';
 import { loadFinnhubKey, saveFinnhubKey } from '../storage/apiKeyStorage';
-import { fetchQuotes, fetchCompanyNames } from '../services/finnhub';
+import { fetchQuotes } from '../services/finnhub';
+import { loadCompanyNames } from '../services/company';
 import { NoKeyError } from '../services/marketData';
 import { useHasMarketData } from './useHasMarketData';
 import { buildSnapshot } from '../engine/calc';
@@ -26,8 +27,8 @@ import { clearCompanyCaches } from '../storage/companyStorage';
 import { clearIdeas, renameIdeas } from '../storage/ideasStorage';
 import { clearPlayground } from '../storage/playgroundStorage';
 import { clearIdeaRecord } from '../storage/ideaRecordStorage';
-import { CLEARED_KEY } from '../storage/vaultBundle';
-import { ideaScope } from '../engine/ideas';
+import { CLEARED_KEY, clearPersonalMarks } from '../storage/vaultBundle';
+import { ideaScope, isCashLike } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
 import { t, usd, useMessage, type Text } from '../i18n';
@@ -159,30 +160,22 @@ export function usePortfolio(): UsePortfolioReturn {
     try {
       const tickers = holdings.map(h => h.ticker);
 
-      // Holdings that still have no company name — fetch in parallel with quotes
-      const needsName = holdings
-        .filter(h => !h.name && h.assetType !== 'cash')
-        .map(h => h.ticker);
+      // Names for holdings that have none arrive in their own time, so they never hold up prices.
+      const needsName = holdings.filter(h => !h.name && !isCashLike(h)).map(h => h.ticker);
+      void loadCompanyNames(needsName, finnhubKey).then(names => {
+        if (Object.keys(names).length === 0) return;
+        commit(prev => prev.map(h => {
+          const name = names[h.ticker.toUpperCase()];
+          return name && !h.name ? { ...h, name } : h;
+        }));
+      });
 
-      const [{ quotes: fresh, failed }, fetchedNames] = await Promise.all([
-        fetchQuotes(tickers, finnhubKey),
-        needsName.length > 0
-          ? fetchCompanyNames(needsName, finnhubKey)
-          : Promise.resolve({} as Record<string, string>),
-      ]);
+      const { quotes: fresh, failed } = await fetchQuotes(tickers, finnhubKey);
 
       // Update quotes
       const merged = { ...loadQuotes(), ...fresh };
       saveQuotes(merged);
       setQuotes(merged);
-
-      // Batch-update names for holdings that now have one
-      if (Object.keys(fetchedNames).length > 0) {
-        commit(prev => prev.map(h => {
-          const name = fetchedNames[h.ticker.toUpperCase()];
-          return name && !h.name ? { ...h, name } : h;
-        }));
-      }
 
       if (failed.length > 0) {
         setQuotesError(() => t().errors.quotesFailedFor(failed.join(', ')));
@@ -365,6 +358,7 @@ export function usePortfolio(): UsePortfolioReturn {
     clearIdeas();
     clearPlayground();
     clearIdeaRecord();
+    clearPersonalMarks();
     await syncCleared();
     window.location.reload();
   }, [commit]);

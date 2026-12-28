@@ -86,7 +86,6 @@ export function useSignals(
       }
 
       // 3. Earnings date — cache per ticker, refresh daily
-      let daysToEarnings: number | null = null;
       // Prefer the Earnings tab's cache (same Finnhub calendar data) to avoid a duplicate call
       const fromEarnings = getFreshNextEarningsDate(ticker);
       const cachedDate = fromEarnings !== undefined ? fromEarnings : getCachedEarnings(ticker);
@@ -104,11 +103,6 @@ export function useSignals(
         }
       }
 
-      if (earningsDate) {
-        const days = Math.round((new Date(earningsDate).getTime() - Date.now()) / 86400000);
-        if (days >= 0) daysToEarnings = days;
-      }
-
       // 4. Compute signal
       const signal = computeSignal({
         ticker,
@@ -117,7 +111,7 @@ export function useSignals(
         thesisIntact: thesis[ticker] ?? true,
         currentPrice: pos.lastPrice,
         history,
-        daysToEarnings,
+        earningsDate,
         fallbackHigh,
       }, config);
 
@@ -180,7 +174,7 @@ export function useSignals(
         thesisIntact: thesis[ticker] ?? true,
         currentPrice: pos.lastPrice,
         history,
-        daysToEarnings: prev.daysToEarnings,
+        earningsDate: prev.earningsDate,
       }, cfg);
     }
     saveSignals(next);

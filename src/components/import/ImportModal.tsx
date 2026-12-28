@@ -53,7 +53,7 @@ export function ImportModal({ onClose, importAccounts, existingAccounts, onManua
 
   function processFile(file: File | undefined) {
     if (!file) return;
-    if (!file.name.endsWith('.csv')) {
+    if (!file.name.toLowerCase().endsWith('.csv')) {
       setError(t().errors.csvOnly);
       return;
     }
@@ -438,6 +438,7 @@ function SelectStep({ parseResult, selected, names, canImport, sameName, existin
               {/* Checkbox */}
               <input
                 type="checkbox"
+                aria-label={t().importing.include(names[acct.accountNumber]?.trim() || acct.suggestedName)}
                 checked={isSelected}
                 onChange={e => onToggle(acct.accountNumber, e.target.checked)}
                 style={{ accentColor: 'var(--accent)', width: '16px', height: '16px', cursor: 'pointer' }}
@@ -455,6 +456,7 @@ function SelectStep({ parseResult, selected, names, canImport, sameName, existin
                     </span>
                   )}
                   <input
+                    aria-label={t().importing.nameFor(acct.maskedNumber === 'backup' ? acct.suggestedName : acct.maskedNumber)}
                     value={names[acct.accountNumber] ?? acct.suggestedName}
                     onChange={e => onRename(acct.accountNumber, e.target.value)}
                     disabled={!isSelected}
@@ -579,26 +581,26 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
       </div>
 
       {/* Option A */}
-      <div style={optStyle('keep')} onClick={() => onChoiceChange('keep')}>
-        <input type="radio" checked={cashChoice === 'keep'} onChange={() => onChoiceChange('keep')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
+      <label style={optStyle('keep')}>
+        <input type="radio" name="cash-choice" checked={cashChoice === 'keep'} onChange={() => onChoiceChange('keep')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
           <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>{t().importing.keep}</div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>{t().importing.keepNote}</div>
         </div>
-      </div>
+      </label>
 
       {/* Option B */}
-      <div style={optStyle('exclude')} onClick={() => onChoiceChange('exclude')}>
-        <input type="radio" checked={cashChoice === 'exclude'} onChange={() => onChoiceChange('exclude')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
+      <label style={optStyle('exclude')}>
+        <input type="radio" name="cash-choice" checked={cashChoice === 'exclude'} onChange={() => onChoiceChange('exclude')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div>
           <div style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)', marginBottom: '2px' }}>{t().importing.exclude}</div>
           <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 }}>{t().importing.excludeNote}</div>
         </div>
-      </div>
+      </label>
 
       {/* Option C — recommended */}
-      <div style={optStyle('drypowder')} onClick={() => onChoiceChange('drypowder')}>
-        <input type="radio" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
+      <label style={optStyle('drypowder')}>
+        <input type="radio" name="cash-choice" checked={cashChoice === 'drypowder'} onChange={() => onChoiceChange('drypowder')} style={{ accentColor: 'var(--accent)', marginTop: '2px', flexShrink: 0 }} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '2px' }}>
             <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-bright)' }}>{t().importing.only}</span>
@@ -608,7 +610,7 @@ function CashStep({ parseResult, selected, names, cashChoice, onChoiceChange, on
             {t().importing.onlyNote}
           </div>
         </div>
-      </div>
+      </label>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
         <button onClick={onBack} className="btn">{t().importing.back}</button>

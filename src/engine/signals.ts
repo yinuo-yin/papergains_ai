@@ -7,6 +7,7 @@ import type {
   ChaseSignal,
   HoldingBucket,
 } from '../types';
+import { daysBetween, localISODate } from './earnings';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -66,16 +67,20 @@ export interface SignalInput {
   thesisIntact: boolean;
   currentPrice: number;
   history: PricePoint[];          // sorted ascending by date
-  daysToEarnings: number | null;
+  /** YYYY-MM-DD of the next report, if known. */
+  earningsDate: string | null;
   fallbackHigh?: number;          // Finnhub 52-week high, used when history is empty
 }
 
 /** What the price is measured against, plus the earnings date: everything that does not move with the price. */
-type Reference = Pick<PositionSignal, 'ticker' | 'referenceHigh' | 'referenceQuality' | 'referenceInflated' | 'daysToEarnings' | 'earningsDate'>;
+type Reference = Pick<PositionSignal, 'ticker' | 'referenceHigh' | 'referenceQuality' | 'referenceInflated' | 'earningsDate'>;
 type Current = Pick<SignalInput, 'assetType' | 'bucket' | 'thesisIntact' | 'currentPrice'>;
 
 function assess(ref: Reference, { assetType, bucket, thesisIntact, currentPrice }: Current, cfg: SignalConfig): PositionSignal {
-  const { ticker, referenceHigh, referenceInflated, daysToEarnings, earningsDate } = ref;
+  const { ticker, referenceHigh, referenceInflated, earningsDate } = ref;
+  // Counted from today's local date at each look, as the Earnings tab does; a past report drops out.
+  const days = earningsDate ? daysBetween(localISODate(), earningsDate) : -1;
+  const daysToEarnings = days >= 0 ? days : null;
   // Without a high or a price there is nothing to compare, so no signal of any kind.
   const known = referenceHigh > 0 && currentPrice > 0;
   const referenceQuality = known ? ref.referenceQuality : 'none';
@@ -126,15 +131,12 @@ function assess(ref: Reference, { assetType, bucket, thesisIntact, currentPrice 
 }
 
 export function computeSignal(input: SignalInput, cfg: SignalConfig): PositionSignal {
-  const { ticker, history, daysToEarnings } = input;
+  const { ticker, history, earningsDate } = input;
   const ref = history.length >= 10
     ? computeReferenceHigh(history, cfg)
     : { high: input.fallbackHigh ?? 0, quality: 'fallback' as const, inflated: false };
-  const earningsDate = daysToEarnings !== null
-    ? new Date(Date.now() + daysToEarnings * 86400000).toISOString().split('T')[0]
-    : null;
   return assess({
-    ticker, daysToEarnings, earningsDate,
+    ticker, earningsDate,
     referenceHigh: ref.high, referenceQuality: ref.quality, referenceInflated: ref.inflated,
   }, input, cfg);
 }

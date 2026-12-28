@@ -5,6 +5,9 @@ const s = (n: number) => (n === 1 ? '' : 's');
 
 export const en = {
   common: {
+    sampleCash: 'Cash (money market)',
+    loadFailed: 'This part could not load. Reload the page to try again.',
+    reload: 'Reload',
     cancel: 'Cancel', back: 'Back', save: 'Save', remove: 'Remove', retry: 'Retry', edit: 'Edit', close: 'Close',
     tryAgain: 'Try again', signIn: 'Sign in', loading: 'Loading…', account: 'Account', ticker: 'Ticker', shares: 'Shares',
     buy: 'Buy', sell: 'Sell', today: 'Today', pickAccount: 'Pick account', allAccounts: 'All accounts',
@@ -141,6 +144,7 @@ export const en = {
     selectAccount: 'Select an account.',
     enterShares: 'Enter how many shares.',
     badTicker: 'Use the ticker symbol, such as AAPL.',
+    needPrice: (ticker: string) => `Enter a price for ${ticker}: it is new, so there is none to show yet.`,
     priceAboveZero: 'Enter a price above zero, or leave it empty.',
     costAboveZero: 'Enter a cost above zero, or leave it empty.',
     pickAccount: 'Pick an account.',
@@ -172,10 +176,10 @@ export const en = {
     watchFailedFor: (tickers: string) => `Couldn't load watch prices for: ${tickers}`,
     watchFailed: 'Watch prices failed to load. Check your connection and try again.',
     csvOnly: 'Please select a .csv file.',
-    noPositions: 'No positions found. Make sure this is a Fidelity positions export or a papergains backup CSV.',
+    noPositions: 'No positions found. Make sure this is a Fidelity positions export or a Paper Gains backup CSV.',
     fileEmpty: 'File is empty.',
     notFidelity: "This doesn't look like a Fidelity positions CSV. Make sure you export from Accounts → Portfolio → Download.",
-    notBackup: "This doesn't look like a papergains backup CSV.",
+    notBackup: "This doesn't look like a Paper Gains backup CSV.",
     noValidPositions: 'No valid positions found in the backup file.',
   },
 
@@ -213,7 +217,7 @@ export const en = {
       sector: 'Companies in one sector tend to rise and fall together.',
       noSector: 'No company here has a known sector.',
     },
-    largestCompany: 'Largest single company', fiveLargest: 'Five largest companies', largestSector: 'Largest sector',
+    largestCompany: 'Largest single company', largestCompanies: (n: number) => (n >= 5 ? 'Five largest companies' : n === 1 ? 'Only company' : `${n} largest companies`), largestSector: 'Largest sector',
     orMore: (pct: number) => `${pct}% or more`,
     flaggedAt: (limit: string) => `Flagged at ${limit}`,
     flagged: '⚠ Flagged',
@@ -365,7 +369,7 @@ export const en = {
   settings: {
     title: 'Settings',
     clearTitle: 'Clear all portfolio data?',
-    clearWarning: 'This permanently removes all holdings across all accounts and cached quotes. Your investment profile is kept. This cannot be undone.',
+    clearWarning: 'This permanently removes all holdings across all accounts, cached quotes, decision labels, thesis ticks, your Finnhub key and your menu name. Your investment profile is kept. This cannot be undone.',
     clearSynced: 'Sync is on, so your encrypted cloud copy is cleared too.',
     clearBrowserOnly: 'This clears this browser only. A cloud copy, if you have one, is not changed; the next time you unlock it, you are asked which to keep.',
     clearEverything: 'Clear everything',
@@ -404,6 +408,8 @@ export const en = {
   },
 
   importing: {
+    include: (account: string) => `Import ${account}`,
+    nameFor: (account: string) => `Account name for ${account}`,
     titles: {
       upload: 'Import holdings', cash: 'How should we handle cash?', drypowder: 'How much cash per account?', confirm: 'Confirm update',
       done: 'Imported successfully', screenshot: 'Import from a screenshot',
@@ -413,12 +419,12 @@ export const en = {
     fromScreenshot: 'From a screenshot (Robinhood, Fidelity and others)',
     screenshotNote: "The picture is read by Anthropic's Claude. Crop out account numbers and names first.",
     membersOnly: 'Importing from a screenshot (Robinhood, Fidelity and others) is for invited members.',
-    dropMember: 'Or drop a Fidelity positions export or a papergains backup CSV below.',
-    drop: 'Drop a Fidelity positions export or a papergains backup CSV below.',
+    dropMember: 'Or drop a Fidelity positions export or a Paper Gains backup CSV below.',
+    drop: 'Drop a Fidelity positions export or a Paper Gains backup CSV below.',
     formats: 'Accepted formats — auto-detected',
     fidelity: 'Fidelity:',
     fidelityHow: 'Accounts & Trade → Portfolio → ⬇ Download — do not open in Excel first.',
-    backup: 'papergains backup:',
+    backup: 'Paper Gains backup:',
     backupHow: 'the papergains-YYYY-MM-DD.csv exported via ⬇ Export in the dashboard.',
     dropToUpload: 'Drop to upload',
     dropHere: 'Drop your CSV here',

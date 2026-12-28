@@ -94,3 +94,10 @@ describe('parsePaperGainsCSV', () => {
     expect(h.lastPrice).toBe(0);
   });
 });
+
+describe('hand-edited numbers', () => {
+  it('reads thousands separators', () => {
+    const csv = 'Account,Ticker,Name,Shares,Avg Cost,Last Price,Asset Type\nA,AAA,,"1,000","1,200.5","2,000",stock';
+    expect(parsePaperGainsCSV(csv).accounts[0].holdings[0]).toMatchObject({ shares: 1000, costBasis: 1200.5, lastPrice: 2000 });
+  });
+});

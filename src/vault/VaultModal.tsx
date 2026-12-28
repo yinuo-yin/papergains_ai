@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useVaultController } from './VaultContext';
 import { generateRecoveryKey, MIN_PASSPHRASE_LENGTH } from '../crypto/vault';
 import { passkeysAvailable } from './passkey';
@@ -47,15 +47,16 @@ function errText(e: unknown): string {
 function NewPassphrase({ onChange }: { onChange: (p: string | null) => void }) {
   const [a, setA] = useState('');
   const [b, setB] = useState('');
+  const id = useId();
   const tooShort = a.length > 0 && a.trim().length < MIN_PASSPHRASE_LENGTH;
   const mismatch = b.length > 0 && a !== b;
   useEffect(() => { onChange(!tooShort && a.length > 0 && a === b ? a : null); }, [a, b, tooShort, onChange]);
   return (
     <>
-      <label className="field-label mt-3">{t().vault.passLabel(MIN_PASSPHRASE_LENGTH)}</label>
-      <input type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} className="field" />
-      <label className="field-label mt-3">{t().vault.repeat}</label>
-      <input type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} className="field" />
+      <label htmlFor={`${id}a`} className="field-label mt-3">{t().vault.passLabel(MIN_PASSPHRASE_LENGTH)}</label>
+      <input id={`${id}a`} type="password" autoComplete="new-password" value={a} onChange={e => setA(e.target.value)} className="field" />
+      <label htmlFor={`${id}b`} className="field-label mt-3">{t().vault.repeat}</label>
+      <input id={`${id}b`} type="password" autoComplete="new-password" value={b} onChange={e => setB(e.target.value)} className="field" />
       <ErrorLine text={tooShort ? t().vault.tooShort : mismatch ? t().vault.mismatch : null} />
     </>
   );
@@ -80,8 +81,9 @@ function InviteCodeSection() {
   return (
     <>
       <p style={note}>{t().vault.step2}</p>
-      <label className="field-label mt-3">{t().vault.enterCode}</label>
+      <label htmlFor="invite-code" className="field-label mt-3">{t().vault.enterCode}</label>
       <input
+        id="invite-code"
         value={code}
         onChange={e => setCode(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) void go(); }}
@@ -262,8 +264,9 @@ function LockedSection({ updatedAt, hasPasskey }: { updatedAt: number; hasPasske
           <p style={{ ...note, margin: '8px 0 0', fontSize: '13px' }}>{t().vault.orPassphrase}</p>
         </div>
       )}
-      <label className="field-label mt-3">{mode === 'passphrase' ? t().vault.passphrase : t().vault.recoveryKey}</label>
+      <label htmlFor="unlock-secret" className="field-label mt-3">{mode === 'passphrase' ? t().vault.passphrase : t().vault.recoveryKey}</label>
       <input
+        id="unlock-secret"
         type={mode === 'passphrase' ? 'password' : 'text'}
         autoComplete={mode === 'passphrase' ? 'current-password' : 'off'}
         value={secret}
@@ -498,8 +501,9 @@ function BackupSection() {
           </>
         )}
 
-      <label className="field-label mt-3">{t().vault.restoreLabel}</label>
+      <label htmlFor="backup-file" className="field-label mt-3">{t().vault.restoreLabel}</label>
       <input
+        id="backup-file"
         type="file"
         accept=".pgvault,application/json"
         onChange={async e => {
@@ -513,9 +517,9 @@ function BackupSection() {
       />
       {fileText && !opened && (
         <>
-          <label className="field-label mt-3">{t().vault.secretFor(fileName)}</label>
+          <label htmlFor="backup-secret" className="field-label mt-3">{t().vault.secretFor(fileName)}</label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            <input type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} className="field" />
+            <input id="backup-secret" type="password" value={secret} onChange={e => setSecret(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void open(); }} className="field" />
             <Btn disabled={!secret || busy} onClick={() => { void open(); }}>{busy ? t().vault.opening : t().vault.open}</Btn>
           </div>
         </>

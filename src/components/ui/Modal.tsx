@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { Icon } from './Icon';
+import { isShown } from '../../utils/isShown';
 import { t } from '../../i18n';
 
 interface Props {
@@ -53,7 +54,7 @@ export function Modal({ title, maxWidth = 460, className = '', onClose, unsaved 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Tab') {
-        const items = [...card.current!.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(el => el.checkVisibility());
+        const items = [...card.current!.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isShown);
         const at = items.indexOf(document.activeElement as HTMLElement);
         if (e.shiftKey ? at > 0 : at !== -1 && at < items.length - 1) return;
         e.preventDefault();

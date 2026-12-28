@@ -146,3 +146,11 @@ describe('review row numbers', () => {
     expect(unpaidRows([buy, { ...buy, id: 1 }], [cash])).toEqual([false, true]);
   });
 });
+
+describe('a typed buy of a new ticker', () => {
+  it('needs a price', () => {
+    const row = { id: 0, side: 'buy' as const, ticker: 'NEW', shares: '1', price: '', account: 'A', date: '2026-01-02' };
+    expect(checkTrades([row], [])).toEqual([t().errors.needPrice('NEW')]);
+    expect(checkTrades([{ ...row, price: '5' }, { ...row, id: 1 }], [])).toEqual([null, null]);
+  });
+});
