@@ -3,7 +3,7 @@ import { authHeaders } from '../services/marketData';
 import { t } from '../i18n';
 import {
   BUDDY_COOLDOWN_MS, buildChatRequest, buddyErrorMessage,
-  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat, type AiChoice,
+  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat, loadShareAmounts, saveShareAmounts, type AiChoice,
 } from '../engine/buddyChat';
 
 class RequestError extends Error {
@@ -23,6 +23,7 @@ export function useBuddy(session: number) {
   const [chat, setChat] = useState(() => emptyChat());
   const [seenSession, setSeenSession] = useState(session);
   const [cooling, setCooling] = useState(false);
+  const [shareAmounts, setShare] = useState(() => loadShareAmounts());
   const abort = useRef<AbortController | null>(null);
   const coolTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -96,7 +97,17 @@ export function useBuddy(session: number) {
   const setIncludeProfile = (includeProfile: boolean) => setChat(c => ({ ...c, includeProfile }));
   const setAi = (ai: AiChoice) => setChat(c => ({ ...c, ai }));
 
-  return { chat, cooling, ask, stop, newChat, setDraft, prefill, setIncludeProfile, setAi };
+  const setShareAmounts = (share: boolean) => {
+    saveShareAmounts(share);
+    setShare(share);
+    if (share) return;
+    // Earlier answers may quote amounts and are sent with each question, so switching off drops them.
+    cancel();
+    setCooling(false);
+    setChat(c => ({ ...clearChat(c), draft: c.draft, includeProfile: c.includeProfile, ai: c.ai }));
+  };
+
+  return { chat, cooling, shareAmounts, ask, stop, newChat, setDraft, prefill, setIncludeProfile, setShareAmounts, setAi };
 }
 
 export type Buddy = ReturnType<typeof useBuddy>;

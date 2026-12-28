@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildChatRequest, buddyErrorMessage, isAcknowledged, ackValue, buddyAccess, BUDDY_NOTICE_VERSION,
-  emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat,
+  splitTryLine, loadShareAmounts, saveShareAmounts, emptyChat, clearChat, askChat, prefillChat, stopChat, answerChat, failChat,
 } from './buddyChat';
 
 describe('buddy chat helpers', () => {
@@ -82,5 +82,27 @@ describe('buddy conversation', () => {
   it('ignores a reply to a stopped question', () => {
     const stopped = stopChat(asked);
     expect(answerChat(stopped, asked.id, 'late')).toBe(stopped);
+  });
+});
+
+describe('amounts switch', () => {
+  it('is on until switched off', () => {
+    const map = new Map<string, string>();
+    const storage = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); } };
+    expect(loadShareAmounts(storage)).toBe(true);
+    saveShareAmounts(false, storage);
+    expect(loadShareAmounts(storage)).toBe(false);
+  });
+});
+
+describe('the hidden try line', () => {
+  it('is removed, and gives its tickers, five at most', () => {
+    expect(splitTryLine('Add to MSFT.\n\n[[try: msft, $VTI, MSFT]]')).toEqual({ text: 'Add to MSFT.', tickers: ['MSFT', 'VTI'] });
+    expect(splitTryLine('x\n[[try: A, B, C, D, E, F]]\n\n*(cut)*')).toEqual({ text: 'x\n\n*(cut)*', tickers: ['A', 'B', 'C', 'D', 'E'] });
+    expect(splitTryLine('买入。\n[[try：AAPL，MSFT]]').tickers).toEqual(['AAPL', 'MSFT']);
+  });
+
+  it('shows no buttons without one', () => {
+    expect(splitTryLine('Hold AAPL and MSFT.')).toEqual({ text: 'Hold AAPL and MSFT.', tickers: [] });
   });
 });

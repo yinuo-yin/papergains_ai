@@ -25,6 +25,12 @@ const aapl: TickerEarnings = {
 };
 
 describe('buildEarningsSection', () => {
+  it('adds watched tickers, labelled, only when asked', () => {
+    const earnings = { TSLA: { ...aapl, ticker: 'TSLA' } };
+    expect(buildEarningsSection(snapshot, earnings)).toBeNull();
+    expect(buildEarningsSection(snapshot, earnings, ['TSLA'])).toContain('TSLA (watching): next report');
+  });
+
   it('returns null with no data for held tickers', () => {
     expect(buildEarningsSection(snapshot, {})).toBeNull();
     expect(buildEarningsSection(snapshot, { TSLA: emptyTickerEarnings('TSLA') })).toBeNull();

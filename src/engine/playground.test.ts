@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isStaleQuote, nyDate, series, splitFactor, spotTickers, summarize, tradeShares, type Playground, type PlaygroundTrade, type PriceCache, type Source } from './playground';
+import { isStaleQuote, nyDate, series, splitFactor, summarize, tradeShares, type Playground, type PlaygroundTrade, type PriceCache, type Source } from './playground';
 
 // Made-up prices throughout.
 const at = (date: string) => Date.parse(`${date}T20:00:00Z`);
@@ -129,34 +129,6 @@ describe('tradeShares', () => {
 describe('nyDate', () => {
   it('dates by New York, not UTC', () => {
     expect(nyDate(Date.parse('2026-03-03T02:00:00Z'))).toBe('2026-03-02');
-  });
-});
-
-describe('spotTickers', () => {
-  const known = ['AAPL', 'MSFT', 'T', 'MA', 'NOW', 'LOW', 'ICE', 'SO', 'BRK.B', 'KO', 'VOO', 'JPM', 'NVDA'];
-
-  it('finds known tickers in the order named', () => {
-    expect(spotTickers('MSFT looks fine next to AAPL. Skip TSLA.', known)).toEqual(['MSFT', 'AAPL']);
-    expect(spotTickers('可以看看苹果AAPL和微软（MSFT）。', known)).toEqual(['AAPL', 'MSFT']);
-  });
-
-  it('takes short tickers and word-like ones only as (T) or $T', () => {
-    expect(spotTickers('NOW is SO LOW, on ICE. Model T. AT&T.', known)).toEqual([]);
-    expect(spotTickers('AT&T (T), ServiceNow ($NOW), Coca-Cola（KO） and $MA', known)).toEqual(['T', 'NOW', 'KO', 'MA']);
-  });
-
-  it('reads class shares either way, and not as part of another symbol', () => {
-    expect(spotTickers('BRK-B or BRK.B', known)).toEqual(['BRK.B']);
-    expect(spotTickers('AAPLX and XAAPL', known)).toEqual([]);
-  });
-
-  it('does not take the PEG ratio or a PSA for a ticker', () => {
-    expect(spotTickers('PSA: the PEG ratio is high. Public Storage (PSA)', ['PEG', 'PSA'])).toEqual(['PSA']);
-    expect(spotTickers('a low PEG', ['PEG'])).toEqual([]);
-  });
-
-  it('stops at five', () => {
-    expect(spotTickers('AAPL MSFT VOO JPM NVDA (KO)', known)).toHaveLength(5);
   });
 });
 

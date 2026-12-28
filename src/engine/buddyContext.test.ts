@@ -33,27 +33,52 @@ const input: BuddyContextInput = {
   accounts: ['Zed Brokerage 9876'],
   watchItems: [{ id: 'w1', ticker: 'NVDA', note: 'bought 50 shares at $120 for jane@example.com', addedAt: 1 }],
   buckets: { AAPL: 'exit-watch', VTI: 'add' },
-  earnings: { AAPL: aapl },
+  earnings: { AAPL: aapl, NVDA: { ...aapl, ticker: 'NVDA' } },
   includeProfile: false,
+  holdings: [
+    { id: '1', ticker: 'CASH', shares: 3000, account: 'Zed Brokerage 9876', assetType: 'cash' },
+    { id: '2', ticker: 'AAPL', shares: 123, costBasis: 91.5, account: 'Zed Brokerage 9876', assetType: 'stock' },
+  ],
+  quotes: { AAPL: { ticker: 'AAPL', price: 200, changePct: 1.25, asOf: 0 } },
+  watchData: { NVDA: { ticker: 'NVDA', price: 120, changePct: -2, low52: 80, high52: 160, fetchedAt: 0 } },
+  ranges: { AAPL: { low52: 150, high52: 250 } },
+  shareAmounts: false,
 };
 
 describe('buildBuddyContext', () => {
   const out = buildBuddyContext(input);
 
-  it('contains no dollar signs or private numbers, names or notes', () => {
+  it('with amounts off, contains no dollar signs, share counts, names or notes', () => {
     expect(out).not.toContain('$');
-    for (const secret of ['987654', '4321', '777777', '24600', '15400', '91.5', '11254', '13345', '123 ', 'Zed', '9876', 'Apple Inc', 'jane@', 'uid', 'bought 50']) {
+    for (const secret of ['987654', '4321', '777777', '24600', '15400', '91.5', '11254', '13345', '123 ', 'shares', '3000', '3,000', 'Zed', '9876', 'Apple Inc', 'jane@', 'uid', 'bought 50']) {
       expect(out).not.toContain(secret);
     }
     expect(buildBuddyContext({ ...input, includeProfile: true })).not.toContain('Zed');
     expect(BUDDY_RULES).not.toContain('$');
   });
 
+  it('with amounts on, adds shares, values, cost and cash by "Account N", never account names or notes', () => {
+    const shared = buildBuddyContext({ ...input, shareAmounts: true, includeProfile: true });
+    expect(shared).toContain('123 shares; value $24,600; cost $91.50 per share; total gain/loss +$13,346');
+    expect(shared).toContain('77 shares; value $15,400; cost not recorded');
+    expect(shared).toContain('Total value (including cash): $43,000');
+    expect(shared).toContain('Total cash: $3,000\n  Account 1 cash: $3,000');
+    for (const secret of ['Zed', '9876', 'Apple Inc', 'jane@', 'bought 50']) expect(shared).not.toContain(secret);
+  });
+
+  it('gives public market data for held and watched tickers, heaviest holding first', () => {
+    expect(out).toContain('price 200.00; day +1.3%; 52-week 150.00 to 250.00 (at 50% of the range)');
+    expect(out).toContain('  NVDA: price 120.00; day -2.0%; 52-week 80.00 to 160.00 (at 50% of the range)');
+    expect(out).toContain('NVDA (watching): next report 2027-01-28');
+    const reversed = buildBuddyContext({ ...input, snapshot: { ...snapshot, positions: [...snapshot.positions].reverse() } });
+    expect(reversed.indexOf('AAPL (stock)')).toBeLessThan(reversed.indexOf('VTI (etf)'));
+  });
+
   it('keeps the rules out of the summary (the server adds them) but shows them in the preview', () => {
     expect(out).not.toContain(BUDDY_RULES);
     expect(buddyPreview(out)).toBe(`${BUDDY_RULES}\n\n${out}`);
     expect(SERVER_RULES).toBe(BUDDY_RULES);
-    expect(BUDDY_RULES).toContain('Never compute or fabricate');
+    expect(BUDDY_RULES).toContain('Never invent numbers');
     expect(BUDDY_RULES).toContain('not financial advice');
   });
 
@@ -67,7 +92,7 @@ describe('buildBuddyContext', () => {
   it('lists board labels and watched tickers only', () => {
     expect(out).toContain('Considering selling: AAPL');
     expect(out).toContain('Want to add more: VTI');
-    expect(out).toContain('WATCHING (not owned) ---\n  NVDA');
+    expect(out).toContain('WATCHING (not owned) ---\n  NVDA:');
   });
 
   it('includes public earnings facts without dollar signs', () => {
@@ -84,7 +109,7 @@ describe('buildBuddyContext', () => {
 
   it('survives missing data', () => {
     const empty = buildBuddyContext({ ...input, snapshot: { ...snapshot, positions: [{ ...snapshot.positions[1], gainLossPct: undefined }], sectorWeights: [], concentrationFlags: [] }, buckets: {}, watchItems: [], earnings: {} });
-    expect(empty).toMatch(/VTI \(etf\): 38.8% of portfolio$/);
+    expect(empty).toMatch(/VTI \(etf\): 38.8% of portfolio; price 250.00$/);
     expect(empty).not.toContain('WATCHING');
     expect(buildBuddyContext({ ...input, snapshot: { ...snapshot, positions: [], sectorWeights: [], concentrationFlags: [] }, buckets: {}, watchItems: [], earnings: {} })).toContain('HOLDINGS');
   });

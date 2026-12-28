@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
 import type { Buddy } from '../../hooks/useBuddy';
-import { BuddyPanel } from './BuddyPanel';
+import { BuddyPanel, type ContextInput } from './BuddyPanel';
 import { Icon } from '../ui/Icon';
 import { PanelTabs } from '../layout/PanelTabs';
 import { OwnAiPrompt, type OwnAiPromptProps } from './OwnAiPrompt';
@@ -16,14 +16,15 @@ interface Props extends OwnAiPromptProps {
   onClose: () => void;
   /** Set where the decision board shares this panel. */
   onShowBoard?: () => void;
-  spotTickers: (text: string) => string[];
+  /** What the buddy's summary needs beyond the prompt for your own AI. */
+  market: Pick<ContextInput, 'holdings' | 'quotes' | 'watchData' | 'ranges'>;
   onTry: (ticker: string) => void;
 }
 
 type View = 'buddy' | 'own';
 const VIEWS: View[] = ['buddy', 'own'];
 
-export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, spotTickers, onTry, ...portfolio }: Props) {
+export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, market, onTry, ...portfolio }: Props) {
   const { chatSession } = useVaultController();
   const panel = useRef<HTMLElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -93,7 +94,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, spotTicke
       {view === 'own'
         ? <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px 16px' }}><OwnAiPrompt {...portfolio} /></div>
         // Keyed so that Forget shows the notice again in an open panel.
-        : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings }} buddy={buddy} onEditProfile={portfolio.onEditProfile} spotTickers={spotTickers} onTry={onTry} />}
+        : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings, ...market }} buddy={buddy} onEditProfile={portfolio.onEditProfile} onTry={onTry} />}
     </aside>
   );
 }

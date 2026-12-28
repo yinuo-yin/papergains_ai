@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useVaultController } from '../../vault/VaultContext';
 import { buildBuddyContext, buddyPreview, isProfileBlank, type BuddyContextInput } from '../../engine/buddyContext';
-import { BUDDY_ACK_KEY, type AiChoice, ackValue, buddyAccess, isAcknowledged } from '../../engine/buddyChat';
+import { BUDDY_ACK_KEY, type AiChoice, ackValue, buddyAccess, isAcknowledged, splitTryLine } from '../../engine/buddyChat';
 import type { Buddy } from '../../hooks/useBuddy';
 import { BuddyAnswer } from './BuddyAnswer';
 import { t } from '../../i18n';
@@ -52,20 +52,36 @@ function useIsOwner(): boolean {
   return !!owner && owner.uid === uid && owner.owner;
 }
 
-type ContextInput = Omit<BuddyContextInput, 'includeProfile'>;
+export type ContextInput = Omit<BuddyContextInput, 'includeProfile' | 'shareAmounts'>;
 
-interface TryProps {
-  /** The tickers an answer names. */
-  spotTickers: (text: string) => string[];
+function Answer({ content, onTry }: { content: string; onTry: (ticker: string) => void }) {
+  const { text, tickers } = splitTryLine(content);
+  return (
+    <>
+      <BuddyAnswer text={text} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        {tickers.map(ticker => (
+          <button key={ticker} className="btn btn-sm" style={{ marginTop: '8px' }} onClick={() => onTry(ticker)}>{t().buddy.tryPlayground(ticker)}</button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+interface ChatProps {
+  input: ContextInput;
+  buddy: Buddy;
+  onEditProfile: () => void;
   onTry: (ticker: string) => void;
 }
 
-function Chat({ input, buddy, onEditProfile, spotTickers, onTry }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void } & TryProps) {
+function Chat({ input, buddy, onEditProfile, onTry }: ChatProps) {
   const [showSees, setShowSees] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const { turns, draft, includeProfile, ai, pending, error, failed } = buddy.chat;
   const owner = useIsOwner();
-  const context = buildBuddyContext({ ...input, includeProfile });
+  const { shareAmounts } = buddy;
+  const context = buildBuddyContext({ ...input, includeProfile, shareAmounts });
   const busy = pending !== null || buddy.cooling;
   const blank = isProfileBlank(input.profile, input.accounts);
 
@@ -95,16 +111,7 @@ function Chat({ input, buddy, onEditProfile, spotTickers, onTry }: { input: Cont
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowWrap: 'anywhere' }}>
           {turns.map((turn, i) => (
-            <div key={i} style={{ whiteSpace: turn.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '14px', lineHeight: 1.5, padding: '10px 14px', borderRadius: '14px', alignSelf: turn.role === 'user' ? 'flex-end' : 'flex-start', background: turn.role === 'user' ? 'var(--text-bright)' : 'var(--bg-elevated)', color: turn.role === 'user' ? '#fff' : 'var(--text-bright)' }}>{turn.role === 'user' ? turn.content : (
-              <>
-                <BuddyAnswer text={turn.content} />
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {spotTickers(turn.content).map(ticker => (
-                    <button key={ticker} className="btn btn-sm" style={{ marginTop: '8px' }} onClick={() => onTry(ticker)}>{t().buddy.tryPlayground(ticker)}</button>
-                  ))}
-                </div>
-              </>
-            )}</div>
+            <div key={i} style={{ whiteSpace: turn.role === 'user' ? 'pre-wrap' : 'normal', fontSize: '14px', lineHeight: 1.5, padding: '10px 14px', borderRadius: '14px', alignSelf: turn.role === 'user' ? 'flex-end' : 'flex-start', background: turn.role === 'user' ? 'var(--text-bright)' : 'var(--bg-elevated)', color: turn.role === 'user' ? '#fff' : 'var(--text-bright)' }}>{turn.role === 'user' ? turn.content : <Answer content={turn.content} onTry={onTry} />}</div>
           ))}
           {pending !== null && (
             <>
@@ -134,7 +141,12 @@ function Chat({ input, buddy, onEditProfile, spotTickers, onTry }: { input: Cont
             </select>
           </label>
         )}
-        <p style={{ ...SMALL, marginTop: '8px', ...(ai === 'gemini' && { color: 'var(--loss)' }) }}>{ai === 'gemini' ? t().buddy.geminiNote : t().buddy.note}</p>
+        <p style={{ ...SMALL, marginTop: '8px', ...(ai === 'gemini' && { color: 'var(--loss)' }) }}>{ai === 'gemini' ? t().buddy.geminiNote : shareAmounts ? t().buddy.noteAmounts : t().buddy.note}</p>
+        <label style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
+          <input type="checkbox" checked={shareAmounts} onChange={e => buddy.setShareAmounts(e.target.checked)} />
+          {t().buddy.shareAmounts}
+          <span style={{ color: 'var(--text-dim)' }}>{t().buddy.shareAmountsNote}</span>
+        </label>
         {!blank && (
           <label style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
             <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
@@ -153,12 +165,12 @@ function Chat({ input, buddy, onEditProfile, spotTickers, onTry }: { input: Cont
 }
 
 /** The built-in buddy: locked for non-members, a one-time notice, then the chat. */
-export function BuddyPanel({ input, buddy, onEditProfile, ...tryProps }: { input: ContextInput; buddy: Buddy; onEditProfile: () => void } & TryProps) {
+export function BuddyPanel(props: ChatProps) {
   const vault = useVaultController();
   const [acked, setAcked] = useState(() => isAcknowledged(localStorage.getItem(BUDDY_ACK_KEY)));
   const member = buddyAccess(vault.phase.kind) === 'member';
 
-  if (member && acked) return <Chat input={input} buddy={buddy} onEditProfile={onEditProfile} {...tryProps} />;
+  if (member && acked) return <Chat {...props} />;
   return (
     <div style={SCROLL}>
       <div style={{ marginBottom: '14px' }}>
