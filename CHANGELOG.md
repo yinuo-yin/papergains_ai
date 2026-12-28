@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-28
+
 ### Added
 - "Share amounts with the buddy" switch, on by default: shares, dollar values, cost and cash go to the buddy. Account names are never sent. You are asked to accept the new notice.
 - The buddy can look up a stock's public figures by ticker.
@@ -420,6 +422,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.5.0]: docs/iterations/v5.5.0.md
 [5.4.1]: docs/iterations/v5.4.1.md
 [5.4.0]: docs/iterations/v5.4.0.md
 [5.3.0]: docs/iterations/v5.3.0.md
