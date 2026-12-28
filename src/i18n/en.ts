@@ -87,7 +87,7 @@ export const en = {
   },
 
   summary: {
-    total: 'Total value', invested: 'Invested (ex. cash)', returnOnInvested: 'Return on invested', sectorWeights: 'Sector weights',
+    total: 'Total value', invested: 'Invested (ex. cash)', returnOnInvested: 'Return on invested', excludesNoCost: (n: number) => `Excludes ${n} without cost`, sectorWeights: 'Sector weights',
   },
 
   holdings: {
@@ -508,11 +508,15 @@ export const en = {
     chosen: (name: string) => `Chosen: ${name}`,
     reading: 'Reading the picture…',
     check: 'Check each row against your brokerage. Holdings not listed here stay as they are.',
-    cashSkipped: 'Cash lines were skipped.',
+    setCash: (amount: string) => `Set this account's cash to ${amount}`,
+    buyingPower: 'This is buying power, which can include margin. Tick only if it is your own cash.',
+    noCost: "No cost: gain/loss won't show",
+    costKept: (price: string) => `Cost not read. The current cost of ${price} is kept.`,
+    costChange: (from: string, to: string) => `Cost ${from} → ${to}`,
     crypto: 'Crypto is not imported.',
     costLabel: 'Cost per share (optional)',
     costPlaceholder: 'Cost (optional)',
-    was: (n: number, shares: string, price?: string) => `: was ${shares} share${s(n)}${price ? ` at ${price}` : ''}`,
+    was: (n: number, shares: string) => `: was ${shares} share${s(n)}`,
     errors: {
       'sign-in-required': 'Please sign in again to import a screenshot.',
       'members-only': 'Screenshot import is for invited members.',
@@ -590,7 +594,7 @@ export const en = {
       member: '',
     },
     beforeChat: 'Before you chat',
-    notice: "Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time. We send only percentages and tickers, never amounts or account details. Please don't type names, account numbers or dollar amounts in your questions.",
+    notice: "Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time. Your tickers and percentages are sent. While \"Share amounts with the buddy\" is on (it starts on), your share counts, dollar amounts, cost and cash go to Anthropic too. Account names, your name, email, activity log and watch notes are never sent. A stock lookup sends only the ticker to Finnhub. Please don't type names or account numbers in your questions.",
     continue: 'Continue',
     thinking: 'The buddy is thinking…',
     stop: 'Stop',
@@ -601,7 +605,10 @@ export const en = {
     claude: 'Claude Haiku (members use this)',
     gemini: 'Free Gemini (for testing)',
     geminiNote: 'Test mode: free Gemini. Google may keep these chats, use them to improve its products, and people may read them. New chat switches back to Claude.',
-    note: "Chats go to Anthropic's Claude, which doesn't train on them. Only percentages and tickers are sent. Please don't type names, account numbers or dollar amounts. Not financial advice.",
+    note: "Chats go to Anthropic's Claude, which doesn't train on them. Only percentages, tickers and public market data are sent. Please don't type names, account numbers or dollar amounts. Not financial advice.",
+    noteAmounts: "Chats go to Anthropic's Claude, which doesn't train on them. Your shares, dollar amounts, cost and cash are sent; account names, your name, email, activity log and watch notes are not. Not financial advice.",
+    shareAmounts: 'Share amounts with the buddy',
+    shareAmountsNote: 'Turning it off starts a new chat.',
     shareProfile: 'Also share my investment profile text',
     hideSees: 'Hide what the buddy sees',
     sees: 'What the buddy sees',

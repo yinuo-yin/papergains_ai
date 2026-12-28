@@ -11,7 +11,7 @@ export const MAX_IMAGE_CHARS = 4_000_000;
 const STARTS: Record<ImageType, string> = { 'image/png': 'iVBORw0KGgo', 'image/jpeg': '/9j/', 'image/webp': 'UklGR' };
 
 /**
- * POST /api/import-screenshot  { image: base64, mediaType }  ->  { rows: [{ ticker, shares, costPerShare?, marketValue? }] }
+ * POST /api/import-screenshot  { image: base64, mediaType }  ->  { rows: [{ ticker, shares, costPerShare?, marketValue?, buyingPower? }] }
  *
  * Members only, like /api/chat, with the same ANTHROPIC_API_KEY and ANTHROPIC_MODEL. Each member gets
  * SCREENSHOT_LIMITS and one request at a time; a failed

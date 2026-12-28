@@ -10,6 +10,8 @@ const METRIC_KEYS = {
   pe:              ['peTTM', 'peBasicExclExtraTTM'],
   ps:              ['psTTM'],
   eps:             ['epsTTM', 'epsBasicExclExtraItemsTTM'], // only to tell why there is no P/E
+  high52:          ['52WeekHigh'], // for the buddy
+  low52:           ['52WeekLow'],
 } as const;
 
 export type Metrics = Record<keyof typeof METRIC_KEYS, number | null>;

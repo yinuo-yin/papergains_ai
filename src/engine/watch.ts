@@ -4,6 +4,8 @@ import { isTicker } from './typedTrades';
 import { QUOTE_MAX_AGE_MS } from './quotes';
 import { t } from '../i18n';
 
+export { watchingTickers, rangePosition } from './watchList';
+
 export const WATCH_CAP = 15;
 export const WATCH_BATCH_SIZE = 5;
 
@@ -16,11 +18,6 @@ export function watchRefusal(ticker: string, held: Set<string>, items: WatchItem
   return items.some(w => w.ticker.toUpperCase() === ticker) ? 'watched' : null;
 }
 
-/** Unique watched tickers you do not hold. A held ticker shows as "Held" and is never fetched. */
-export function watchingTickers(items: WatchItem[], held: Set<string>): string[] {
-  return [...new Set(items.map(w => w.ticker.toUpperCase()))].filter(t => !held.has(t));
-}
-
 /** Tickers with no cached data, or data older than the quote max age. */
 export function watchNeedingData(tickers: string[], data: Record<string, WatchData>, now: number): string[] {
   return tickers.filter(t => !data[t] || now - data[t].fetchedAt > QUOTE_MAX_AGE_MS);
@@ -30,12 +27,6 @@ export function inBatches<T>(list: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
   return out;
-}
-
-/** Where the price sits between the 52-week low (0) and high (1), or null without a usable range. */
-export function rangePosition({ price, low52, high52 }: WatchData): number | null {
-  if (low52 == null || high52 == null || high52 <= low52) return null;
-  return Math.min(1, Math.max(0, (price - low52) / (high52 - low52)));
 }
 
 export function rangeWords(position: number): string {

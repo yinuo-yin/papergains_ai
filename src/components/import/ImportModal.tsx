@@ -23,7 +23,7 @@ interface Props {
   /** The last three are what the screenshot import needs. */
   holdings?: Holding[];
   selectedAccount?: string;
-  onSaveScreenshot?: (account: string, rows: ScreenshotHolding[]) => void;
+  onSaveScreenshot?: (account: string, rows: ScreenshotHolding[], cash?: number) => void;
 }
 
 type Step = 'upload' | 'select' | 'cash' | 'drypowder-detail' | 'confirm' | 'done' | 'screenshot';

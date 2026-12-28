@@ -1,13 +1,31 @@
 import { getLanguage, t, type Text } from '../i18n';
+import { isTicker } from './typedTrades';
+
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 
 /** Which AI answers. 'gemini' (free tier) is for the owner's testing; the server refuses it for anyone else. */
 export type AiChoice = 'claude' | 'gemini';
 
 /** Bump when the notice wording changes so members are asked again. */
-export const BUDDY_NOTICE_VERSION = 2;
+export const BUDDY_NOTICE_VERSION = 3;
 
 export const BUDDY_ACK_KEY = 'pg:buddy-ack';
+
+/** Device-only (DEVICE_KEYS). Shares, dollar amounts, cost and cash go to the buddy unless this is switched off. */
+export const BUDDY_AMOUNTS_KEY = 'pg:me:buddy-amounts';
+export const loadShareAmounts = (storage: Pick<Storage, 'getItem'> = localStorage) => storage.getItem(BUDDY_AMOUNTS_KEY) !== 'false';
+export const saveShareAmounts = (share: boolean, storage: Pick<Storage, 'setItem'> = localStorage) => storage.setItem(BUDDY_AMOUNTS_KEY, String(share));
+
+const TRY_LINE = /[*`_]*\[\[\s*try\s*[:：]([^\]\n]*)\]\][*`_]*/gi;
+/** What is left of that line when the answer was cut off inside it. */
+const TRY_PARTIAL = /[*`_]*\[\[\s*(?:try[^\]\n]*\]?|tr|t)?…?(?=[ \t]*$)/gim;
+
+/** An answer without its hidden "[[try: …]]" line, and the tickers that line suggests buying, five at most. */
+export function splitTryLine(answer: string): { text: string; tickers: string[] } {
+  const listed = [...answer.matchAll(TRY_LINE)].flatMap(m => m[1].split(/[,，、]/));
+  const tickers = [...new Set(listed.map(s => s.trim().replace(/^\$/, '').toUpperCase()).filter(isTicker))];
+  return { text: answer.replace(TRY_LINE, '').replace(TRY_PARTIAL, '').replace(/\n{3,}/g, '\n\n').trim(), tickers: tickers.slice(0, 5) };
+}
 
 /** Wait after each answer so a double click or Enter cannot send twice. */
 export const BUDDY_COOLDOWN_MS = 2000;

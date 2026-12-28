@@ -20,7 +20,7 @@ describe('readScreenshot', () => {
     fetchMock.mockResolvedValue(message('{"rows":[{"ticker":"AAPL","shares":2}]}'));
     await readScreenshot('sekret', 'aGk=', 'image/png');
     const { system } = JSON.parse(fetchMock.mock.calls[0][1].body);
-    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power']) expect(system).toContain(part);
+    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power', 'without column headings']) expect(system).toContain(part);
   });
 });
 
@@ -37,7 +37,8 @@ describe('claudeProvider', () => {
     const headers = new Headers(init.headers);
     expect(headers.get('x-api-key') ?? headers.get('authorization')).toContain('sekret');
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ model: DEFAULT_MODEL, system: 'rules', output_config: { effort: 'low' } });
+    expect(body).toMatchObject({ model: DEFAULT_MODEL, system: 'rules', output_config: { effort: 'medium' } });
+    expect(body).not.toHaveProperty('tools');
     expect(body.messages.map((m: { role: string }) => m.role)).toEqual(['user', 'assistant', 'user']);
     expect(body.max_tokens).toBeGreaterThan(0);
   });
@@ -76,6 +77,51 @@ describe('claudeProvider', () => {
 
 const reply = (text: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
 const codeOf = (p: Promise<unknown>) => p.then(() => 'ok', (e: ProviderError) => e.code);
+
+describe('claudeProvider lookups', () => {
+  const toolUse = (...tickers: string[]) => json({
+    id: 'msg_t', type: 'message', role: 'assistant', model: DEFAULT_MODEL, stop_reason: 'tool_use', stop_sequence: null,
+    content: [{ type: 'thinking', thinking: '', signature: 's' }, ...tickers.map(ticker => ({ type: 'tool_use', id: `id-${ticker}`, name: 'look_up', input: { ticker } }))],
+    usage: { input_tokens: 10, output_tokens: 5 },
+  });
+  const bodies = () => fetchMock.mock.calls.map(c => JSON.parse(c[1].body));
+  const askWith = (lookUp: (t: string) => Promise<string>) => claudeProvider('k', undefined, lookUp).send([{ role: 'user', content: 'q' }]);
+
+  it('runs the calls and sends every result back after the whole reply', async () => {
+    fetchMock.mockResolvedValueOnce(toolUse('AAPL', 'MSFT')).mockResolvedValueOnce(message('done'));
+    expect(await askWith(async t => `${t} data`)).toBe('done');
+    const [first, second] = bodies();
+    expect(first.tools[0].name).toBe('look_up');
+    expect(second.messages[1].content.map((b: { type: string }) => b.type)).toEqual(['thinking', 'tool_use', 'tool_use']);
+    expect(second.messages[2].content).toEqual([
+      { type: 'tool_result', tool_use_id: 'id-AAPL', content: 'AAPL data' },
+      { type: 'tool_result', tool_use_id: 'id-MSFT', content: 'MSFT data' },
+    ]);
+  });
+
+  it('still answers when a lookup throws', async () => {
+    fetchMock.mockResolvedValueOnce(toolUse('AAPL')).mockResolvedValueOnce(message('done'));
+    expect(await askWith(async () => { throw new Error('boom'); })).toBe('done');
+    expect(bodies()[1].messages[2].content[0]).toMatchObject({ tool_use_id: 'id-AAPL', is_error: true });
+  });
+
+  it('stops offering the tool after three rounds', async () => {
+    fetchMock.mockImplementation(async () => (bodies().at(-1).tool_choice ? message('enough') : toolUse('AAPL')));
+    const lookUp = vi.fn(async () => 'data');
+    expect(await askWith(lookUp)).toBe('enough');
+    expect(lookUp).toHaveBeenCalledTimes(3);
+    expect(bodies().at(-1).tool_choice).toEqual({ type: 'none' });
+  });
+
+  it('runs six lookups at most', async () => {
+    const tickers = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    fetchMock.mockResolvedValueOnce(toolUse(...tickers)).mockResolvedValueOnce(message('done'));
+    const lookUp = vi.fn(async () => 'data');
+    await askWith(lookUp);
+    expect(lookUp).toHaveBeenCalledTimes(6);
+    expect(bodies()[1].messages[2].content[7]).toMatchObject({ is_error: true });
+  });
+});
 
 describe('geminiProvider', () => {
   it('sends the key in a header, never the URL, and maps roles and the system text', async () => {

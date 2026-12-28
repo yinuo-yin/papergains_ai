@@ -14,11 +14,9 @@ import { Section } from './components/ui/Section';
 import { DashboardHeader } from './components/layout/DashboardHeader';
 import { HoldingsTable } from './components/holdings/HoldingsTable';
 import { IdeasView } from './components/analytics/IdeasView';
-import { cashSummary, ideaAccount, ideaHoldings, isCashLike } from './engine/ideas';
+import { cashSummary, ideaAccount, ideaHoldings } from './engine/ideas';
 import { usePlayground } from './hooks/usePlayground';
-import { spotTickers, type Source } from './engine/playground';
-import { IDEA_LIST } from '../api/_ideaList';
-import { savedIdeaTickers } from './storage/ideasStorage';
+import type { Source } from './engine/playground';
 import { loadIdeaLog } from './storage/ideaRecordStorage';
 import { StandOut } from './components/holdings/StandOut';
 import { CompanyModal } from './components/earnings/CompanyModal';
@@ -50,6 +48,7 @@ import { buddyAccess } from './engine/buddyChat';
 import { ProfileReminder } from './components/profile/ProfileReminder';
 import { useSignals } from './hooks/useSignals';
 import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
+import { useYearRanges } from './hooks/useYearRanges';
 import { useWatchSignals } from './hooks/useWatchSignals';
 import { daysBetween, localISODate } from './engine/earnings';
 import { defaultAccount } from './engine/accountNames';
@@ -202,11 +201,20 @@ export default function App() {
 
   const earnings = useEarnings(displaySnapshot.positions, finnhubKey);
 
+  // The buddy reads the same earnings, so opening it loads them too.
+  const buddyOpen = chatOpener !== null && buddyAccess(phase.kind) === 'member';
+  const wantsEarnings = activeTab === 'earnings' || buddyOpen;
+  const ranges = useYearRanges(buddyOpen ? displaySnapshot.positions : [], finnhubKey);
+  const viewedHoldings = useMemo(
+    () => (selectedAccount === 'all' ? holdings : holdings.filter(h => h.account === selectedAccount)),
+    [holdings, selectedAccount],
+  );
+
   // Opening the Earnings tab loads whatever is stale; fresh data makes no calls.
   const refreshEarnings = earnings.refresh;
   useEffect(() => {
-    if (activeTab === 'earnings' && hasMarketData) void refreshEarnings(false, true);
-  }, [activeTab, hasMarketData, refreshEarnings]);
+    if (wantsEarnings && hasMarketData) void refreshEarnings(false, true);
+  }, [wantsEarnings, hasMarketData, refreshEarnings]);
 
   // Watched tickers' earnings load after holdings earnings and watch prices, on the watch limiter.
   const watchEarningsTickers = useMemo(
@@ -216,10 +224,10 @@ export default function App() {
   const watchEarnings = useWatchEarnings(watchEarningsTickers, finnhubKey);
   const refreshWatchEarnings = watchEarnings.refresh;
   useEffect(() => {
-    if (activeTab === 'earnings' && hasMarketData && holdingsQuotesSettled && !earnings.loading && !watch.progress) {
+    if (wantsEarnings && hasMarketData && holdingsQuotesSettled && !earnings.loading && !watch.progress) {
       void refreshWatchEarnings(false, true);
     }
-  }, [activeTab, hasMarketData, holdingsQuotesSettled, earnings.loading, watch.progress, refreshWatchEarnings]);
+  }, [wantsEarnings, hasMarketData, holdingsQuotesSettled, earnings.loading, watch.progress, refreshWatchEarnings]);
 
   const watchNames = useMemo(
     () => Object.fromEntries(Object.values(watch.data).map(d => [d.ticker, d.name])),
@@ -273,7 +281,7 @@ export default function App() {
           existingAccounts={renamableAccounts}
           holdings={ownHoldings}
           selectedAccount={selectedAccount}
-          onSaveScreenshot={(account, rows) => { unmarkDemo(rows); saveScreenshot(account, rows); }}
+          onSaveScreenshot={(account, rows, cash) => { unmarkDemo(rows); saveScreenshot(account, rows, cash); }}
           onManualEntry={() => { setShowImport(false); setShowManualEntry(true); }}
         />
       )}
@@ -358,14 +366,6 @@ export default function App() {
     if (withCash.length) openCash(withCash);
     else setEditPosition({ ticker });
   }
-
-  // Tickers the buddy's answers are searched for.
-  const spot = (text: string) => spotTickers(text, [
-    ...IDEA_LIST.map(l => l.ticker),
-    ...ideaHoldings(holdings).holdings.filter(h => !isCashLike(h)).map(h => h.ticker),
-    ...watchItems.map(w => w.ticker),
-    ...savedIdeaTickers(),
-  ]);
 
   // Below 1024px the buddy is a full-screen sheet, so everything behind it is switched off.
   const behindSheet = chatOpener !== null && !wide;
@@ -622,9 +622,9 @@ export default function App() {
             dryPowder={dryPowder}
             watchItems={watchItems}
             buckets={buckets}
-            earnings={earnings.entries}
+            earnings={{ ...watchEarnings.entries, ...earnings.entries }}
             onEditProfile={() => setShowProfile(true)}
-            spotTickers={spot}
+            market={{ holdings: viewedHoldings, quotes, watchData: watch.data, ranges }}
             onTry={ticker => tryInPlayground(ticker, 'buddy')}
             onShowBoard={boardInPanel ? () => { if (boardHidden) toggleBoard(); setChatOpener(null); } : undefined}
           />

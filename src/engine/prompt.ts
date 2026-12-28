@@ -7,9 +7,9 @@ import { getLanguage } from '../i18n';
 import { answerIn } from '../../api/_language';
 
 export const RULES = `You are my portfolio sparring partner. Rules:
-1. Never compute or fabricate any number. Use only values present in the snapshot below.
+1. Never invent numbers. Take my portfolio's numbers only from the snapshot, and market numbers only from the snapshot or from the look_up tool if you have it. You may use general knowledge about companies, but say it is general knowledge and may be dated.
 2. Be pragmatic, direct, and concise — with rationale. Steady-leaning.
-3. This is not financial advice. You may flag concentration and risk, but do not decide for me.`;
+3. When asked what to do, give a clear lean (hold, trim, add, or wait) with the reasons and the main risk. I make the final call; this is not financial advice.`;
 
 export function formatProfile(profile: UserProfile, accounts: string[]): string {
   const lines: string[] = [];
@@ -57,6 +57,7 @@ export function buildPrompt(
     investedCost:    snapshot.investedCost,
     investedPnL:     snapshot.investedPnL,
     investedPnLPct:  snapshot.investedPnLPct,
+    investedWithoutCost: snapshot.investedWithoutCost,
     positions: snapshot.positions.map(p => ({
       ticker:       p.ticker,
       assetType:    p.assetType,
@@ -135,15 +136,17 @@ function buildWatchlistSection(
 }
 
 /**
- * Earnings & consensus for held stocks. Every number is computed here, not by the LLM.
+ * Earnings & consensus for held stocks, and for `watched` ones when given. Every number is computed here, not by the LLM.
  * Days-until is measured from the snapshot date. Omitted when there is no earnings data.
  */
 export function buildEarningsSection(
   snapshot: PortfolioSnapshot,
   earnings: Record<string, TickerEarnings>,
+  watched: string[] = [],
 ): string | null {
   const held = new Set(snapshot.positions.map(p => p.ticker.toUpperCase()));
-  const tickers = Object.keys(earnings).filter(t => held.has(t)).sort((a, b) => {
+  const wanted = new Set([...held, ...watched]);
+  const tickers = Object.keys(earnings).filter(t => wanted.has(t)).sort((a, b) => {
     const da = earnings[a].next?.date ?? '9999';
     const db = earnings[b].next?.date ?? '9999';
     return da.localeCompare(db) || a.localeCompare(b);
@@ -180,7 +183,7 @@ export function buildEarningsSection(
       );
     }
 
-    lines.push(`${t}: ${parts.join('; ')}`);
+    lines.push(`${t}${held.has(t) ? '' : ' (watching)'}: ${parts.join('; ')}`);
   }
 
   return `--- EARNINGS & ANALYST CONSENSUS (Finnhub, pre-computed) ---\n${lines.join('\n')}`;

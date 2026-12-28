@@ -3,9 +3,10 @@ import { authorizeMember, isOwner } from './_auth.js';
 import { BUDDY_RULES } from './_buddyRules.js';
 import { answerIn, toLanguage, type Language } from './_language.js';
 import { makeChatLimiter } from './_chatLimits.js';
+import { lookUp } from './_lookup.js';
 import { claudeProvider, CUT_SHORT_NOTE, geminiProvider, ProviderError, type ChatMessage, type ChatProvider } from './_provider.js';
 
-export const LIMITS = { question: 1000, context: 8000, turnText: 6000, turns: 10, answer: 6000 };
+export const LIMITS = { question: 1000, context: 40_000, turnText: 6000, turns: 10, answer: 6000 };
 
 type Turn = { role: 'user' | 'assistant'; content: string };
 /** 'gemini' is the free Gemini tier, which only the owner may pick (for testing); everyone else gets Claude. */
@@ -77,6 +78,8 @@ export function makeHandler(providerFor: (ai: AiChoice) => ChatProvider | null, 
  * ai: 'gemini' to test on the free tier with GEMINI_API_KEY (optional GEMINI_MODEL / GEMINI_FALLBACK_MODELS); others get 403 'owner-only'. Stores and logs nothing: no message text,
  * answers or key are written anywhere, and the provider's error body never reaches the browser.
  *
+ * With FINNHUB_API_KEY set, Claude may look up public market data by ticker (see _lookup.ts); only tickers go to Finnhub.
+ *
  * The server prepends the buddy rules itself; `context` is only the portfolio summary. Each member gets
  * CHAT_LIMITS and one request at a time (see _chatLimits.ts); a refusal makes no provider call and carries
  * `retryAfter` (seconds) and a Retry-After header.
@@ -90,5 +93,8 @@ export default makeHandler(ai => {
     const fallbacks = env.GEMINI_FALLBACK_MODELS?.split(',').map(m => m.trim()).filter(Boolean);
     return env.GEMINI_API_KEY ? geminiProvider(env.GEMINI_API_KEY, env.GEMINI_MODEL || undefined, fallbacks?.length ? fallbacks : undefined) : null;
   }
-  return env.ANTHROPIC_API_KEY ? claudeProvider(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL || undefined) : null;
+  const marketKey = env.FINNHUB_API_KEY;
+  return env.ANTHROPIC_API_KEY
+    ? claudeProvider(env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL || undefined, marketKey ? ticker => lookUp(ticker, marketKey) : undefined)
+    : null;
 });

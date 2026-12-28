@@ -15,6 +15,24 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.5.0] - 2026-12-28
+
+### Added
+- "Share amounts with the buddy" switch, on by default: shares, dollar values, cost and cash go to the buddy. Account names are never sent. You are asked to accept the new notice.
+- The buddy can look up a stock's public figures by ticker.
+- The buddy sees price, day change, 52-week range and earnings for held and watched stocks, as far as they are loaded.
+- Screenshot import can set the account's cash from the cash lines in the picture (buying power is left unticked), and flags rows with no cost.
+
+### Changed
+- The buddy gives a clear lean (hold, trim, add or wait) with reasons and the main risk.
+- "Try in playground" shows only for tickers the buddy suggests buying or adding.
+- Invested and Return on invested leave out positions without a cost and say how many.
+
+### Fixed
+- One position without a cost no longer blanks Invested and Return on invested.
+- Screenshot import reads cost from tables without column headings more often.
+- Today on each holding follows live prices, so the rows add up to the total.
+
 ## [5.4.1] - 2026-12-28
 
 ### Fixed
@@ -404,6 +422,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.5.0]: docs/iterations/v5.5.0.md
 [5.4.1]: docs/iterations/v5.4.1.md
 [5.4.0]: docs/iterations/v5.4.0.md
 [5.3.0]: docs/iterations/v5.3.0.md

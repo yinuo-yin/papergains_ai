@@ -1,4 +1,4 @@
-// The playground's sums: pretend trades, what they are worth, the same cash in VOO, and ticker spotting.
+// The playground's sums: pretend trades, what they are worth, and the same cash in VOO.
 import type { Quote } from '../types';
 
 export const BENCHMARK = 'VOO';
@@ -113,23 +113,4 @@ export function tradeShares({ side, unit, amount, price, held, cash }: {
   if (side === 'buy') return shares * price > cash + 0.005 ? { error: 'cash' } : { shares };
   if (held > 0 && Math.abs(shares - held) * price < 0.01) return { shares: -held };
   return shares > held ? { error: 'shares' } : { shares: -shares };
-}
-
-/** Tickers that read as ordinary words, so they count only as (T) or $T, like all one and two letter ones. */
-const WORDS = new Set(['NOW', 'LOW', 'ICE', 'SO', 'ALL', 'ARE', 'CAT', 'KEY', 'COST', 'FAST', 'TECH', 'WELL', 'DAY', 'BIG', 'NEW', 'ONE', 'OUT', 'ANY', 'CAN', 'HAS', 'FOR', 'APP', 'PEG', 'PSA']);
-
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** The known tickers a text names, in the order it names them, five at most. */
-export function spotTickers(text: string, known: Iterable<string>): string[] {
-  const found: { ticker: string; at: number }[] = [];
-  for (const ticker of new Set([...known].map(k => k.toUpperCase()))) {
-    // Class shares are written BRK.B or BRK-B.
-    const name = escape(ticker).replace('\\.', '[.-]');
-    const marked = `\\$${name}(?![A-Za-z0-9])|[(（]\\s*${name}\\s*[)）]`;
-    const bare = ticker.length <= 2 || WORDS.has(ticker) ? '' : `|(?<![A-Za-z0-9.$-])${name}(?![A-Za-z0-9]|[.-][A-Za-z0-9])`;
-    const match = new RegExp(marked + bare).exec(text);
-    if (match) found.push({ ticker, at: match.index });
-  }
-  return found.sort((a, b) => a.at - b.at).slice(0, 5).map(f => f.ticker);
 }

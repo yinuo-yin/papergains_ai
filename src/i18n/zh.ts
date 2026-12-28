@@ -88,7 +88,7 @@ export const zh: Messages = {
   },
 
   summary: {
-    total: '总市值', invested: '投入成本（不含现金）', returnOnInvested: '投入收益', sectorWeights: '行业占比',
+    total: '总市值', invested: '投入成本（不含现金）', returnOnInvested: '投入收益', excludesNoCost: (n: number) => `不含 ${n} 项无成本持仓`, sectorWeights: '行业占比',
   },
 
   holdings: {
@@ -509,11 +509,15 @@ export const zh: Messages = {
     chosen: (name: string) => `已选择：${name}`,
     reading: '正在识别图片…',
     check: '请对照券商页面逐行核对。这里没有列出的持仓保持不变。',
-    cashSkipped: '现金行已跳过。',
+    setCash: (amount: string) => `将此账户的现金设为 ${amount}`,
+    buyingPower: '这是购买力，可能包含融资额度。确认是你自己的现金再勾选。',
+    noCost: '无成本：不会显示盈亏',
+    costKept: (price: string) => `未读到成本，保留当前成本 ${price}。`,
+    costChange: (from: string, to: string) => `成本 ${from} → ${to}`,
     crypto: '不导入加密货币。',
     costLabel: '每股成本（选填）',
     costPlaceholder: '成本（选填）',
-    was: (_n: number, shares: string, price?: string) => `：原为 ${shares} 股${price ? `，成本 ${price}` : ''}`,
+    was: (_n: number, shares: string) => `：原为 ${shares} 股`,
     errors: {
       'sign-in-required': '请重新登录后导入截图。',
       'members-only': '截图导入仅限受邀成员使用。',
@@ -591,7 +595,7 @@ export const zh: Messages = {
       member: '',
     },
     beforeChat: '开始对话前',
-    notice: '对话内容会发送给 Anthropic 公司的 Claude。Anthropic 不会用它训练模型，并且只保留有限的时间。我们只发送百分比和股票代码，从不发送金额或账户信息。请不要在问题中输入姓名、账号或金额。',
+    notice: '对话内容会发送给 Anthropic 公司的 Claude。Anthropic 不会用它训练模型，并且只保留有限的时间。会发送你的股票代码和百分比。“向投资助手分享金额”开启时（默认开启），股数、金额、成本和现金也会发送给 Anthropic。账户名称、你的姓名、邮箱、操作记录和关注备注从不发送。查询股票时只向 Finnhub 发送股票代码。请不要在问题中输入姓名或账号。',
     continue: '继续',
     thinking: '助手正在思考…',
     stop: '停止',
@@ -602,7 +606,10 @@ export const zh: Messages = {
     claude: 'Claude Haiku（成员使用）',
     gemini: '免费版 Gemini（测试用）',
     geminiNote: '测试模式：免费版 Gemini。Google 可能保留这些对话、用于改进其产品，并且可能有人工阅读。开始新对话会切换回 Claude。',
-    note: '对话内容会发送给 Anthropic 公司的 Claude，它不会用这些内容训练模型。只发送百分比和股票代码。请不要输入姓名、账号或金额。不构成投资建议。',
+    note: '对话内容会发送给 Anthropic 公司的 Claude，它不会用这些内容训练模型。只发送百分比、股票代码和公开市场数据。请不要输入姓名、账号或金额。不构成投资建议。',
+    noteAmounts: '对话内容会发送给 Anthropic 公司的 Claude，它不会用这些内容训练模型。会发送你的股数、金额、成本和现金；不发送账户名称、姓名、邮箱、操作记录和关注备注。不构成投资建议。',
+    shareAmounts: '向投资助手分享金额',
+    shareAmountsNote: '关闭后会开始新对话。',
     shareProfile: '同时发送我的投资偏好文字',
     hideSees: '收起助手看到的内容',
     sees: '助手能看到什么',

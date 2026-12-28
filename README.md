@@ -6,7 +6,7 @@ A private investment dashboard: merge holdings from several brokerages, check fo
 
 **→ [papergains-ai.vercel.app](https://papergains-ai.vercel.app)**
 
-**Current version: 5.4.1** (2026-12-28) · [What's new](CHANGELOG.md#541---2026-12-28)
+**Current version: 5.5.0** (2026-12-28) · [What's new](CHANGELOG.md#550---2026-12-28)
 
 ---
 
@@ -30,9 +30,11 @@ A private investment dashboard: merge holdings from several brokerages, check fo
 A chat inside the app that answers questions about your portfolio, such as "Where am I most concentrated?". It is for signed-in, invited members only: signed-out visitors, the demo and non-members never reach it, and a member's questions are limited to 20 an hour and 60 a day, one at a time, so the prepaid AI credit lasts.
 
 - **It goes to Anthropic.** Questions and the summary below are sent through this site's server (`/api/chat`) to Anthropic's Claude (Haiku). Anthropic doesn't use them to train its models and keeps them only for a limited time. You are asked to acknowledge this once per device. The app stores and logs no chat text, and nothing is saved: the chat stays while the app is open, until you press "New chat", reload, lock, sign out or forget the device.
-- **What is sent:** tickers, asset type, each holding's weight and gain/loss as a percentage, sector mix, concentration flags, your Decision Board labels, tickers you watch, public earnings facts, and the questions you type. Your investment profile text is sent only if you tick the box. "What the buddy sees" shows the exact text before you send anything.
-- **Never sent:** dollar amounts, share counts, cost basis, account names or numbers, cash balances, your activity log, or your notes. Please do not type those into your questions either.
-- It is not financial advice, and it only sees percentages.
+- **What is always sent:** tickers, asset type, each holding's weight and gain/loss as a percentage, sector mix, concentration flags, your Decision Board labels, public market data for held and watched tickers (price, day change, 52-week range, earnings and analyst ratings, as far as loaded), and the questions you type. Your investment profile text is sent only if you tick the box.
+- **Share amounts with the buddy** (on by default, switch it off under the chat): while on, your share counts, market values, cost per share, total gain/loss, total value and cash per account (as "Account 1", "Account 2") also go to Anthropic. While off, no dollar amounts or share counts are sent. Switching it off starts a new chat, so earlier answers are not sent again. The choice is kept on this device only.
+- **Never sent:** account names or numbers, your name or email, your activity log, or your watch notes. Please do not type those into your questions either. "What the buddy sees" shows the summary sent with your question.
+- **Lookups:** with `FINNHUB_API_KEY` set, the buddy can look up a stock's public figures through this site's server. Only the ticker goes to Finnhub.
+- It is not financial advice. It gives a lean with reasons and risks; you make the call.
 
 ## Ideas for your cash (members only)
 
@@ -65,7 +67,7 @@ The **Playground** page lets you try buying and selling without real money, and 
 
 ## Screenshot import (members only, opt-in)
 
-**From a screenshot (Robinhood, Fidelity and others)**, the first choice in the import window, reads your holdings from a picture of your brokerage's table, into an existing or a new account. Crypto and cash lines are not imported. You are asked once per device before first use.
+**From a screenshot (Robinhood, Fidelity and others)**, the first choice in the import window, reads your holdings from a picture of your brokerage's table, into an existing or a new account. Crypto is not imported; cash lines are offered as the account's new cash total (a ticked box you can clear; buying power, which can include margin, starts unticked). You are asked once per device before first use.
 
 - **The picture goes to Anthropic's Claude**, through this site's server (`/api/import-screenshot`). Claude sees everything in it, **including share counts and dollar amounts**, so crop out account numbers and names first.
 - The app stores and logs neither the picture nor the reply. Nothing is saved until you check the rows and press **Save**, and holdings missing from the picture are never deleted.

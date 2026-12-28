@@ -22,7 +22,7 @@ export const FINNHUB_ENDPOINTS = {
 
 export type FinnhubEndpoint = keyof typeof FINNHUB_ENDPOINTS;
 
-const TICKER = /^[A-Z0-9.-]{1,12}$/;
+export const TICKER = /^[A-Z0-9.-]{1,12}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isFinnhubEndpoint(name: unknown): name is FinnhubEndpoint {

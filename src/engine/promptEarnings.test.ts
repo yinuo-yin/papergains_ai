@@ -6,7 +6,7 @@ import type { PortfolioSnapshot, TickerEarnings } from '../types';
 const snapshot = {
   asOf: '2026-12-09',
   totalValue: 1000, dayPnL: null, dayPnLPct: null, totalPnL: null, totalPnLPct: null,
-  investedCost: null, investedPnL: null, investedPnLPct: null,
+  investedCost: null, investedPnL: null, investedPnLPct: null, investedWithoutCost: 0,
   positions: [
     { ticker: 'AAPL', shares: 1, lastPrice: 1, marketValue: 600, weightPct: 60, assetType: 'stock', accounts: [] },
     { ticker: 'MSFT', shares: 1, lastPrice: 1, marketValue: 400, weightPct: 40, assetType: 'stock', accounts: [] },
@@ -25,6 +25,12 @@ const aapl: TickerEarnings = {
 };
 
 describe('buildEarningsSection', () => {
+  it('adds watched tickers, labelled, only when asked', () => {
+    const earnings = { TSLA: { ...aapl, ticker: 'TSLA' } };
+    expect(buildEarningsSection(snapshot, earnings)).toBeNull();
+    expect(buildEarningsSection(snapshot, earnings, ['TSLA'])).toContain('TSLA (watching): next report');
+  });
+
   it('returns null with no data for held tickers', () => {
     expect(buildEarningsSection(snapshot, {})).toBeNull();
     expect(buildEarningsSection(snapshot, { TSLA: emptyTickerEarnings('TSLA') })).toBeNull();

@@ -67,7 +67,7 @@ export interface UsePortfolioReturn {
   deleteHoldingsByTicker: (ticker: string, account: string | null) => void;
   addSharesToHolding: (ticker: string, account: string, deltaShares: number, pricePerShare: number, date?: string) => void;
   saveTrades: (trades: Trade[]) => void;
-  saveScreenshot: (account: string, rows: ScreenshotHolding[]) => void;
+  saveScreenshot: (account: string, rows: ScreenshotHolding[], cash?: number) => void;
   updateHoldingByTickerAccount: (ticker: string, account: string, patch: Partial<Holding>) => void;
   editHolding: (ticker: string, account: string, patch: Partial<Holding>) => void;
   updateHolding: (id: string, patch: Partial<Holding>) => void;
@@ -272,10 +272,10 @@ export function usePortfolio(): UsePortfolioReturn {
     recordEntries(tradeEntries(holdingsRef.current, trades, Date.now()), prev => applyTrades(prev, trades, newId));
   }, [recordEntries]);
 
-  const saveScreenshot = useCallback((account: string, rows: ScreenshotHolding[]) => {
-    // Rows from a picture are real, so they never build on demo rows.
-    const own = (hs: Holding[]) => baseFor(hs, rows);
-    recordEntries(screenshotEntries(own(holdingsRef.current), account, rows, Date.now()), prev => applyScreenshot(own(prev), account, rows, newId), undefined, 'changes');
+  const saveScreenshot = useCallback((account: string, rows: ScreenshotHolding[], cash?: number) => {
+    // Rows and cash from a picture are real, so they never build on demo rows.
+    const own = (hs: Holding[]) => baseFor(hs, cash === undefined ? rows : [...rows, { ticker: 'CASH' }]);
+    recordEntries(screenshotEntries(own(holdingsRef.current), account, rows, Date.now(), cash), prev => applyScreenshot(own(prev), account, rows, newId, cash), undefined, 'changes');
   }, [recordEntries]);
 
   const updateHoldingByTickerAccount = useCallback((ticker: string, account: string, patch: Partial<Holding>) => {
