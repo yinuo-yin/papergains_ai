@@ -99,6 +99,13 @@ describe('claudeProvider lookups', () => {
     ]);
   });
 
+  it('keeps what was written before a lookup', async () => {
+    const reply = await toolUse('AAPL').json() as { content: object[] };
+    reply.content.splice(1, 0, { type: 'text', text: 'Checking AAPL.' });
+    fetchMock.mockResolvedValueOnce(json(reply)).mockResolvedValueOnce(message('done'));
+    expect(await askWith(async () => 'data')).toBe('Checking AAPL.\n\n' + 'done');
+  });
+
   it('still answers when a lookup throws', async () => {
     fetchMock.mockResolvedValueOnce(toolUse('AAPL')).mockResolvedValueOnce(message('done'));
     expect(await askWith(async () => { throw new Error('boom'); })).toBe('done');

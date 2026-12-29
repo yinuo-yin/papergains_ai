@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadActivity } from './activityStorage';
-import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm, reconcile, settleCleared, clearPersonalMarks, applyChoice, CLEARED_KEY } from './vaultBundle';
+import { collectBundle, serializeBundle, parseBundle, applyBundle, clearLocalData, bundleIsEmpty, summarizeBundle, comparableForm, reconcile, settleCleared, clearPersonalMarks, clearCaches, applyChoice, CLEARED_KEY } from './vaultBundle';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -247,6 +247,13 @@ describe('clearing', () => {
     expect(s.map.get(CLEARED_KEY)).toBe('1');
     settleCleared(serializeBundle(collectBundle(s)), s);
     expect(s.map.has(CLEARED_KEY)).toBe(false);
+  });
+
+  it('removes the price, signal, earnings and company caches, and nothing kept', () => {
+    const caches = ['pg:me:price-history', 'pg:me:signals', 'pg:me:earnings', 'pg:me:earnings-v2', 'pg:me:watch-data', 'pg:me:metrics', 'pg:me:sectors', 'pg:me:profiles'];
+    const s = memStorage(Object.fromEntries([...caches, 'pg:me:profile'].map(k => [k, '{}'])));
+    clearCaches(s);
+    expect([...s.map.keys()]).toEqual(['pg:me:profile']);
   });
 
   it('removes decision labels, thesis ticks, the own key and the menu name, and keeps the profile', () => {

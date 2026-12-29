@@ -265,6 +265,7 @@ export default function App() {
   const { playground, sample: samplePlayground, update: updatePlayground } = usePlayground(ideas.demo);
   // A pretend buy asked for from an idea or a buddy answer, until its window closes.
   const [pretendPick, setPretendPick] = useState<{ ticker: string; source: Source } | null>(null);
+  const [emptyPlayground, setEmptyPlayground] = useState(false);
 
   // ── Dialogs ─────────────────────────────────────────────────────────────────
   // Rendered in the same place with or without holdings, so a window stays open when the first ones arrive.
@@ -306,6 +307,22 @@ export default function App() {
   // ── Empty state ─────────────────────────────────────────────────────────────
 
   if (holdings.length === 0) {
+    if (emptyPlayground) {
+      return (
+        <main style={{ maxWidth: '720px', margin: '0 auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <button onClick={() => setEmptyPlayground(false)} className="btn" style={{ alignSelf: 'flex-start' }}>{t().common.back}</button>
+          <LazyArea><PlaygroundView
+            playground={playground}
+            onChange={updatePlayground}
+            cash={0}
+            demo={false}
+            finnhubKey={finnhubKey}
+            pick={null}
+            onPickDone={() => {}}
+          /></LazyArea>
+        </main>
+      );
+    }
     return (
       <>
         <EmptyState
@@ -314,6 +331,7 @@ export default function App() {
           onDemo={loadDemo}
           onProfile={() => setShowProfile(true)}
           profileFilled={!profileBlank}
+          onPlayground={playground ? () => setEmptyPlayground(true) : undefined}
         />
         {dialogs}
       </>

@@ -18,10 +18,6 @@ export function saveEarnings(store: EarningsStore): void {
   localStorage.setItem(KEY, JSON.stringify(store));
 }
 
-export function clearEarnings(): void {
-  localStorage.removeItem(KEY);
-}
-
 /**
  * Next earnings date from the earnings cache, for the signals engine.
  * Returns undefined when there is no fresh calendar entry (caller should fetch),

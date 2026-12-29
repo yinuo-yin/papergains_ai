@@ -19,9 +19,3 @@ export function readCached<T>(cache: Cache, ticker: string, now = Date.now()): T
 export function writeCached<T>(cache: Cache, ticker: string, value: T, now = Date.now()): void {
   localStorage.setItem(cache.key, JSON.stringify({ ...load<T>(cache), [ticker]: { at: now, value } }));
 }
-
-export function clearCompanyCaches(): void {
-  localStorage.removeItem(METRICS_CACHE.key);
-  localStorage.removeItem(PROFILE_CACHE.key);
-  localStorage.removeItem('pg:me:sectors'); // industries saved before 5.4.1
-}

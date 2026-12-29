@@ -22,13 +22,11 @@ import {
 } from '../engine/activity';
 import { loadActivity, saveActivity, clearActivity } from '../storage/activityStorage';
 import { clearWatchItems } from '../storage/watchlistStorage';
-import { clearWatchData } from '../storage/watchDataStorage';
-import { clearCompanyCaches } from '../storage/companyStorage';
 import { clearIdeas, saveIdeas, takeIdeas, type SavedIdeas } from '../storage/ideasStorage';
 import { renameIdeaScope } from '../services/ideas';
 import { clearPlayground } from '../storage/playgroundStorage';
 import { clearIdeaRecord } from '../storage/ideaRecordStorage';
-import { CLEARED_KEY, clearPersonalMarks } from '../storage/vaultBundle';
+import { CLEARED_KEY, clearPersonalMarks, clearCaches } from '../storage/vaultBundle';
 import { ideaScope, isCashLike } from '../engine/ideas';
 import { loadAccountAliases, saveAccountAliases, clearAccountAliases } from '../storage/accountAliasStorage';
 import { addAlias, checkAccountName, type AccountAliases } from '../engine/accountNames';
@@ -360,8 +358,7 @@ export function usePortfolio(): UsePortfolioReturn {
     clearActivity();
     clearAccountAliases();
     clearWatchItems();
-    clearWatchData();
-    clearCompanyCaches();
+    clearCaches();
     clearIdeas();
     clearPlayground();
     clearIdeaRecord();

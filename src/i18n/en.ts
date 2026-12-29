@@ -399,6 +399,7 @@ export const en = {
     step2: '2. Add holdings',
     step2Note: 'A Robinhood screenshot, a Fidelity CSV, or type them in.',
     orDemo: 'or explore a demo',
+    playground: 'Open your playground',
     step3: '3. Ask the buddy or see Ideas',
     step3Note: 'Both open once you have holdings: Buddy at the top, Ideas under Analytics.',
     demo: 'Explore a demo portfolio',

@@ -126,7 +126,13 @@ export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
     if (v != null) storage.setItem(k, v);
     else storage.removeItem(k);
   }
-  for (const k of [...CACHE_KEYS, CLEARED_KEY]) storage.removeItem(k);
+  clearCaches(storage);
+  storage.removeItem(CLEARED_KEY);
+}
+
+/** Re-downloadable data names tickers, so "Clear all data" removes it too. */
+export function clearCaches(storage: KV = localStorage): void {
+  for (const k of CACHE_KEYS) storage.removeItem(k);
 }
 
 /** What "Clear all data" removes beyond the holdings' own stores: marks on tickers, the own key and the menu name. */

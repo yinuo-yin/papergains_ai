@@ -64,6 +64,9 @@ export function claudeProvider(apiKey: string, model = DEFAULT_MODEL, lookUp?: L
           return { ...result, content: 'The lookup failed.', is_error: true };
         }
       };
+      const textOf = (reply: Anthropic.Message) => reply.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim();
+      /** What was written before each lookup, which is part of the answer. */
+      const said: string[] = [];
       let res: Anthropic.Message;
       for (let round = 0; ; round++) {
         const remaining = deadline - Date.now();
@@ -82,11 +85,12 @@ export function claudeProvider(apiKey: string, model = DEFAULT_MODEL, lookUp?: L
         }
         if (res.stop_reason !== 'tool_use' || !lookUp || !mayLookUp) break;
         const calls = res.content.filter(b => b.type === 'tool_use');
+        said.push(textOf(res));
         // The whole reply goes back, thinking blocks included, followed by every result in one message.
         turns.push({ role: 'assistant', content: res.content }, { role: 'user', content: await Promise.all(calls.map(runTool)) });
       }
       if (res.stop_reason === 'refusal') throw new ProviderError('buddy-unavailable', 'declined');
-      const text = res.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim();
+      const text = [...said, textOf(res)].filter(Boolean).join('\n\n');
       if (!text) throw new ProviderError('buddy-unavailable', 'empty-answer');
       return res.stop_reason === 'max_tokens' ? text + CUT_SHORT_NOTE : text;
     },

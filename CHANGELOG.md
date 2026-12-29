@@ -21,6 +21,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 ### Fixed
 - Screenshot import works out average cost from a per-share figure that cannot be the price, as in phone views with no price column, and flags a figure it cannot place.
 - Screenshot import takes cash from the money market or core position line before "cash available" figures, and lists the cash lines it read.
+- Text the buddy writes before looking a stock up is kept in the answer.
+- "Clear all data" also removes cached price history, signals and earnings.
+- A saved playground can still be opened when you have no holdings.
 - Choosing the free test AI starts a new chat while sharing is on, so earlier answers with names or amounts are not sent to it.
 - A holding with no price yet shows "—" instead of $0.00 and a total loss.
 - The Today total says how many holdings it leaves out for lack of a quote.

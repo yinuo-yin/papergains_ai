@@ -400,6 +400,7 @@ export const zh: Messages = {
     step2: '2. 添加持仓',
     step2Note: '上传 Robinhood 截图、Fidelity CSV，或手动输入。',
     orDemo: '或先看看演示',
+    playground: '打开你的模拟盘',
     step3: '3. 问助手或看投资思路',
     step3Note: '有持仓后即可使用：“助手”在页面顶部，“投资思路”在“分析”里。',
     demo: '查看演示组合',
