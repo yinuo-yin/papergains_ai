@@ -143,7 +143,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
               </div>
               <p style={{ margin: '6px 0 0', fontSize: '13px', color: errors[i] ? 'var(--loss)' : 'var(--text-dim)' }}>
                 {errors[i] ?? t().screenshot.status[status]}
-                {!errors[i] && status === 'changed' && held && t().screenshot.was(held.shares, held.shares.toLocaleString(locale()))}
+                {!errors[i] && held && held.shares !== found[i].shares && t().screenshot.was(held.shares, held.shares.toLocaleString(locale()))}
               </p>
               {note && (
                 <p style={{ margin: '2px 0 0', fontSize: '13px', color: note.kind === 'none' || unplaced ? 'var(--warn)' : 'var(--text-dim)', fontWeight: unplaced ? 600 : undefined }}>

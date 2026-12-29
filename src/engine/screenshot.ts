@@ -58,7 +58,8 @@ const CASH_KINDS: CashKind[] = ['core', 'settled', 'available', 'buying-power'];
 
 /** True when shares at this figure make the row's value, within rounding, so it is the price. */
 const isPrice = (perShare: number, shares: number, value: number) =>
-  Math.abs(perShare * shares - value) <= shares * 0.005 + 0.01 + 1e-9;
+  // Some phone views round the value to whole dollars.
+  Math.abs(perShare * shares - value) <= shares * 0.005 + (Number.isInteger(value) ? 0.5 : 0) + 0.01 + 1e-9;
 
 /** A labelled cost wins; an unlabelled figure is the cost when it cannot be the price. */
 function readCost({ shares, costPerShare, perShare, marketValue }: ReadRow): number | undefined {
@@ -78,7 +79,7 @@ export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: numb
   const used = CASH_KINDS.find(kind => found.some(l => l.kind === kind));
   const cashLines = found.map(l => ({ ...l, used: l.kind === used }));
   const stocks = all.filter(r => !CASH_TICKERS.includes(r.ticker));
-  // An unlabelled figure that is the cost on one row is that column on every row, even where it matches the price.
+  // Where one row's unlabelled figure is clearly cost, a row whose figure matches the price may be cost too: flag it.
   const costColumn = stocks.some(r => !r.costPerShare && readCost(r) !== undefined);
   return {
     rows: stocks.map((r, id) => {

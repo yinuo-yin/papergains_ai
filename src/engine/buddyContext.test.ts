@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBuddyContext, buddyPreview, BUDDY_RULES, type BuddyContextInput, isProfileBlank, profileText } from './buddyContext';
+import { buildBuddyContext, buddyPreview, BUDDY_RULES, type BuddyContextInput, isProfileBlank, profileText, sentNames } from './buddyContext';
 import { BUDDY_RULES as SERVER_RULES } from '../../api/_buddyRules';
 import { emptyTickerEarnings, parseEpsHistory } from './earnings';
 import type { Holding, TickerEarnings } from '../types';
@@ -99,6 +99,25 @@ describe('the summary with amounts and account names shared', () => {
     const earnings = Object.fromEntries(tickers.map(t => [t, { ...aapl, ticker: t }]));
     const ranges = Object.fromEntries(tickers.map(t => [t, { low52: 150, high52: 250 }]));
     expect(buildBuddyContext({ ...input, holdings, earnings, ranges }).length).toBeLessThan(5000);
+  });
+});
+
+describe('account numbers in account names', () => {
+  const NUMBERED = ['Roth IRA 4821', 'Roth IRA 9910', 'Individual - TOD Z12345678', 'Acme 401(k) 1234-5678', 'Fund 2'];
+
+  it('are masked, keeping plan types and telling accounts apart', () => {
+    expect([...sentNames(NUMBERED).values()]).toEqual(
+      ['Roth IRA ****', 'Roth IRA **** #2', 'Individual - TOD Z****', 'Acme 401(k) ****-****', 'Fund 2']);
+  });
+
+  it('never reach the summary, shared or not', () => {
+    const numbered = { ...input, accounts: NUMBERED, holdings: NUMBERED.map(a => holding(a, 'AAPL', 1, 100)), viewing: NUMBERED[0], includeProfile: true,
+      profile: { global: null, accounts: { [NUMBERED[0]]: { goal: 'Grow', style: '', rules: '', other: '', updatedAt: 1 } } } };
+    for (const shareAmounts of [true, false]) {
+      const out = buildBuddyContext({ ...numbered, shareAmounts });
+      for (const digits of ['4821', '9910', '12345678', '1234-', '5678']) expect(out).not.toContain(digits);
+    }
+    expect(buildBuddyContext(numbered)).toContain('Member is viewing: Roth IRA ****\n');
   });
 });
 

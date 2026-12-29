@@ -601,7 +601,7 @@ export const en = {
       member: '',
     },
     beforeChat: 'Before you chat',
-    notice: "Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time. Your tickers and percentages are sent. While \"Share amounts and account names\" is on (it starts on), your account names, the holdings in each account, share counts, dollar amounts, cost, cash and what your profile says about each account go to Anthropic too. Your name, email, sign-in ID, activity log and watch notes are never sent, nor are account numbers, apart from any digits in an account's name. A stock lookup sends only the ticker to Finnhub. Please don't type names or account numbers in your questions.",
+    notice: "Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time. Your tickers and percentages are sent. While \"Share amounts and account names\" is on (it starts on), your account names, the holdings in each account, share counts, dollar amounts, cost, cash and what your profile says about each account go to Anthropic too. Your name, email, sign-in ID, activity log and watch notes are never sent. Runs of 3 or more digits in an account's name, such as an account number, are masked. A stock lookup sends only the ticker to Finnhub. Please don't type names or account numbers in your questions.",
     continue: 'Continue',
     thinking: 'The buddy is thinking…',
     stop: 'Stop',

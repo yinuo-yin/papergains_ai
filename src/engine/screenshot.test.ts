@@ -103,6 +103,12 @@ describe('screenshot cost from an unlabelled per-share figure', () => {
     expect(draft({ ticker: 'VTI', shares: 123.456, perShare: 34.59, marketValue: 4267.5 }).cost).toBe('34.59');
   });
 
+  it('allows for a value rounded to whole dollars', () => {
+    // 3 shares at 101.37 is 304.11, shown as $304.
+    expect(draft({ ticker: 'AAPL', shares: 3, perShare: 101.37, marketValue: 304 }).cost).toBe('');
+    expect(draft({ ticker: 'AAPL', shares: 3, perShare: 101.6, marketValue: 304 }).cost).toBe('101.6');
+  });
+
   it('lets a labelled cost win', () => {
     expect(draft({ ticker: 'AAPL', shares: 10, costPerShare: 180, perShare: 150, marketValue: 2000 }).cost).toBe('180');
   });

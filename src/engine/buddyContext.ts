@@ -146,12 +146,26 @@ function positionRows(snapshot: PortfolioSnapshot): string[] {
   ].filter(Boolean).join(' | '));
 }
 
-function accountSection({ holdings, quotes, profile }: BuddyContextInput, account: string): string | null {
+/** Account names as sent: account-number digits masked (401k, 403b and 457b are plan types), and still distinct. */
+export function sentNames(accounts: string[]): Map<string, string> {
+  const sent = new Map<string, string>();
+  const used = new Set<string>();
+  for (const account of accounts) {
+    const masked = account.replace(/(\b(?:401\(?k|403\(?b|457\(?b))|\p{Nd}{3,}/giu, (_, plan?: string) => plan ?? '****');
+    let name = masked;
+    for (let n = 2; used.has(name); n++) name = `${masked} #${n}`;
+    used.add(name);
+    sent.set(account, name);
+  }
+  return sent;
+}
+
+function accountSection({ holdings, quotes, profile }: BuddyContextInput, account: string, name: string): string | null {
   const snapshot = buildSnapshot(holdings.filter(h => h.account === account), quotes);
   const own: UserProfile = { global: null, accounts: profile.accounts };
   // The first line of the formatted text is the account name, already in the title.
   const strategy = isProfileBlank(own, [account]) ? [] : ['strategy:', ...formatProfile(own, [account]).trim().split('\n').slice(1)];
-  return section(`ACCOUNT: ${account}`, [...totalLines(snapshot, cashIn(holdings, account), 'of this account'), ...strategy, ...positionRows(snapshot)]);
+  return section(`ACCOUNT: ${name}`, [...totalLines(snapshot, cashIn(holdings, account), 'of this account'), ...strategy, ...positionRows(snapshot)]);
 }
 
 /** Every account apart, then market figures once per ticker. */
@@ -168,10 +182,11 @@ function accountSections(input: BuddyContextInput, all: PortfolioSnapshot, watch
     return row(t, d ? marketFacts(d.price, d.changePct, d) : []);
   });
   const cash = accounts.reduce((s, a) => s + cashIn(holdings, a), 0);
+  const names = sentNames(accounts);
   return [
-    `Member is viewing: ${viewing === 'all' ? 'All accounts' : viewing}\nAs of ${all.asOf}.`,
+    `Member is viewing: ${viewing === 'all' ? 'All accounts' : names.get(viewing)}\nAs of ${all.asOf}.`,
     section('WHOLE PORTFOLIO (all accounts)', totalLines(all, cash, 'of portfolio')),
-    ...accounts.map(a => accountSection(input, a)),
+    ...accounts.map(a => accountSection(input, a, names.get(a)!)),
     section('MARKET DATA (once per ticker; analyst score 1 = strong buy, 5 = strong sell)', market),
     section('WATCHING (not owned)', watching),
   ];
