@@ -1,5 +1,5 @@
 import { authHeaders } from './marketData';
-import { hasScreenshotConsent } from '../engine/screenshot';
+import { hasScreenshotConsent, type ReadRow } from '../engine/screenshot';
 import { t, TextError } from '../i18n';
 
 /** Matches the route's limit, so an oversized picture is not uploaded just to be refused. */
@@ -45,7 +45,7 @@ export async function sendScreenshot(image: string, signal?: AbortSignal) {
     body: JSON.stringify({ image, mediaType: 'image/jpeg' }),
     signal,
   }).catch(() => { throw new ScreenshotError('unavailable', signal?.aborted ? undefined : 'no-connection'); });
-  const body = await res.json().catch(() => ({})) as { rows?: { ticker: string; shares: number; costPerShare?: number; marketValue?: number; buyingPower?: boolean }[]; error?: string; retryAfter?: number; reason?: string };
+  const body = await res.json().catch(() => ({})) as { rows?: ReadRow[]; error?: string; retryAfter?: number; reason?: string };
   if (res.ok && body.rows) return body.rows;
   if (res.status === 413) throw new ScreenshotError('too-large');
   if (!body.error) throw new ScreenshotError('unavailable', `http-${res.status}`);

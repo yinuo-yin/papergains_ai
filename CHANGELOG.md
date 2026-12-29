@@ -19,6 +19,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - The buddy now sees every account, whatever page is open: each account by name with its strategy, cash and holdings, market figures once per ticker, and which page you are on. "Share amounts with the buddy" is now "Share amounts and account names" (on by default); account names and per-account holdings go to Anthropic while it is on. Off, it gets the combined portfolio in percentages. You are asked to accept the new notice.
 
 ### Fixed
+- Screenshot import works out average cost from a per-share figure that cannot be the price, as in phone views with no price column, and flags a figure it cannot place.
+- Screenshot import takes cash from the money market or core position line before "cash available" figures, and lists the cash lines it read.
 - Choosing the free test AI starts a new chat while sharing is on, so earlier answers with names or amounts are not sent to it.
 - A holding with no price yet shows "—" instead of $0.00 and a total loss.
 - The Today total says how many holdings it leaves out for lack of a quote.

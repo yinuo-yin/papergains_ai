@@ -20,7 +20,7 @@ describe('readScreenshot', () => {
     fetchMock.mockResolvedValue(message('{"rows":[{"ticker":"AAPL","shares":2}]}'));
     await readScreenshot('sekret', 'aGk=', 'image/png');
     const { system } = JSON.parse(fetchMock.mock.calls[0][1].body);
-    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power', 'without column headings']) expect(system).toContain(part);
+    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power', 'perShare', 'cashKind', 'without column headings']) expect(system).toContain(part);
   });
 });
 

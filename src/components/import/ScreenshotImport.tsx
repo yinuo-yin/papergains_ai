@@ -107,7 +107,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
     );
   }
 
-  const { rows, cash, cashIsBuyingPower } = review;
+  const { rows, cash, cashIsBuyingPower, cashLines } = review;
   const errors = checkDrafts(rows);
   const found = rows.map(toHolding);
   const savedCash = useCash && cash !== null ? cash : undefined;
@@ -132,6 +132,7 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
           const status = rowStatus(holdings, account, found[i]);
           const held = findHeld(holdings, account, found[i].ticker);
           const note = errors[i] ? null : costNote(holdings, account, found[i]);
+          const unplaced = !!note && note.kind !== 'change' && note.unplaced;
           return (
             <li key={row.id} style={{ padding: '10px 0', borderTop: '1px solid var(--border-faint)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px' }}>
@@ -145,9 +146,9 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
                 {!errors[i] && status === 'changed' && held && t().screenshot.was(held.shares, held.shares.toLocaleString(locale()))}
               </p>
               {note && (
-                <p style={{ margin: '2px 0 0', fontSize: '13px', color: note.kind === 'none' ? 'var(--warn)' : 'var(--text-dim)' }}>
-                  {note.kind === 'none' ? t().screenshot.noCost
-                    : note.kind === 'kept' ? t().screenshot.costKept(usd(note.cost, { minimumFractionDigits: 2 }))
+                <p style={{ margin: '2px 0 0', fontSize: '13px', color: note.kind === 'none' || unplaced ? 'var(--warn)' : 'var(--text-dim)', fontWeight: unplaced ? 600 : undefined }}>
+                  {note.kind === 'none' ? (unplaced ? t().screenshot.costUnplaced : t().screenshot.noCost)
+                    : note.kind === 'kept' ? (unplaced ? t().screenshot.costUnplacedKept : t().screenshot.costKept)(usd(note.cost, { minimumFractionDigits: 2 }))
                     : t().screenshot.costChange(usd(note.from, { minimumFractionDigits: 2 }), usd(note.to, { minimumFractionDigits: 2 }))}
                 </p>
               )}
@@ -156,13 +157,23 @@ export function ScreenshotImport({ accounts, holdings, selectedAccount, onSave, 
         })}
       </ul>
       {cash !== null && (
-        <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '16px' }}>
+        <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '14px', marginBottom: '8px' }}>
           <input type="checkbox" checked={useCash} onChange={e => setUseCash(e.target.checked)} />
           <span>
             {t().screenshot.setCash(usd(cash, { minimumFractionDigits: 2 }))}
             {cashIsBuyingPower && <span style={{ display: 'block', fontSize: '13px', color: 'var(--text-dim)' }}>{t().screenshot.buyingPower}</span>}
           </span>
         </label>
+      )}
+      {cashLines.length > 0 && (
+        <div style={{ marginBottom: '16px', fontSize: '13px', color: 'var(--text-dim)' }}>
+          {t().screenshot.cashRead}
+          <ul style={{ margin: '2px 0 0', paddingLeft: '20px' }}>
+            {cashLines.map((line, i) => (
+              <li key={i}>{t().screenshot.cashKinds[line.kind]}: {usd(line.amount, { minimumFractionDigits: 2 })} ({line.used ? t().screenshot.used : t().screenshot.notUsed})</li>
+            ))}
+          </ul>
+        </div>
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
         <button onClick={() => setReview(null)} className="btn">{t().common.back}</button>
