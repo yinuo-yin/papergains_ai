@@ -19,10 +19,11 @@ interface Props {
   /** A buy asked for from an idea or the buddy. */
   pick: { ticker: string; source: Source } | null;
   onPickDone: () => void;
-  onOpenIdeas: () => void;
+  /** Ideas and the buddy are missing while there are no holdings. */
+  onOpenIdeas?: () => void;
   /** Missing while the Ideas tab has no "How past ideas did" to show. */
   onOpenRecord?: () => void;
-  onOpenBuddy: (opener: HTMLElement) => void;
+  onOpenBuddy?: (opener: HTMLElement) => void;
 }
 
 const CARD: React.CSSProperties = { padding: '16px 20px' };
@@ -209,9 +210,9 @@ export function PlaygroundView({ playground, onChange, cash, demo, finnhubKey, p
           {t().playground.about.map(line => <li key={line}>{line}</li>)}
         </ul>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <button className="btn" onClick={onOpenIdeas}>{t().playground.toIdeas}</button>
+          {onOpenIdeas && <button className="btn" onClick={onOpenIdeas}>{t().playground.toIdeas}</button>}
           {onOpenRecord && <button className="btn" onClick={onOpenRecord}>{t().ideaRecord.title}</button>}
-          <button className="btn" onClick={e => onOpenBuddy(e.currentTarget)}>{t().playground.toBuddy}</button>
+          {onOpenBuddy && <button className="btn" onClick={e => onOpenBuddy(e.currentTarget)}>{t().playground.toBuddy}</button>}
         </div>
       </section>
 

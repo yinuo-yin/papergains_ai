@@ -11,11 +11,12 @@ const fmtUsd = (n: number) => usd(n, { minimumFractionDigits: 2 });
 const signed = (n: number, text: string) => (n >= 0 ? '+' : '') + text;
 
 /** A dollar change with its percentage, or a dash when it isn't known. */
-function Change({ label, value, pct }: { label: string; value: number | null; pct: number | null }) {
+function Change({ label, value, pct, note }: { label: string; value: number | null; pct: number | null; note?: string }) {
   const color = value === null ? 'var(--text-dim)' : value >= 0 ? 'var(--gain)' : 'var(--loss)';
   return (
     <Stat label={label} value={value === null ? '—' : signed(value, fmtUsd(value))}>
       {pct !== null && <span style={{ color }}>{signed(pct, `${pct.toFixed(2)}%`)}</span>}
+      {note && <span style={{ display: 'block', color: 'var(--text-dim)', fontWeight: 400 }}>{note}</span>}
     </Stat>
   );
 }
@@ -53,7 +54,8 @@ export function SummaryCard({ snapshot, selectedAccount, finnhubKey, hasMarketDa
             <dd style={{ margin: 0, fontSize: 'clamp(32px, 4vw, 42px)', lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.03em' }}>{fmtUsd(snapshot.totalValue)}</dd>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 32px' }}>
-            <Change label={t().common.today} value={snapshot.dayPnL} pct={snapshot.dayPnLPct} />
+            <Change label={t().common.today} value={snapshot.dayPnL} pct={snapshot.dayPnLPct}
+              note={snapshot.dayPnL !== null && snapshot.dayWithoutQuote > 0 ? t().summary.excludesNoQuote(snapshot.dayWithoutQuote) : undefined} />
             <Stat label={t().summary.invested} value={snapshot.investedCost !== null ? fmtUsd(snapshot.investedCost) : '—'}>
               {snapshot.investedCost !== null && snapshot.investedWithoutCost > 0 && (
                 <span style={{ color: 'var(--text-dim)', fontWeight: 400 }}>{t().summary.excludesNoCost(snapshot.investedWithoutCost)}</span>

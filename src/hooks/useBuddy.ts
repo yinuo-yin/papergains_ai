@@ -95,16 +95,23 @@ export function useBuddy(session: number) {
   const setDraft = (draft: string) => setChat(c => ({ ...c, draft }));
   const prefill = (ticker: string, held?: boolean) => setChat(c => prefillChat(c, ticker, held));
   const setIncludeProfile = (includeProfile: boolean) => setChat(c => ({ ...c, includeProfile }));
-  const setAi = (ai: AiChoice) => setChat(c => ({ ...c, ai }));
+  // Earlier answers may quote amounts and account names, and are sent with each question.
+  const dropTurns = () => {
+    cancel();
+    setCooling(false);
+    setChat(c => ({ ...clearChat(c), draft: c.draft, includeProfile: c.includeProfile, ai: c.ai }));
+  };
+
+  // The free test AI never gets what is shared with Claude.
+  const setAi = (ai: AiChoice) => {
+    if (ai === 'gemini' && shareAmounts) dropTurns();
+    setChat(c => ({ ...c, ai }));
+  };
 
   const setShareAmounts = (share: boolean) => {
     saveShareAmounts(share);
     setShare(share);
-    if (share) return;
-    // Earlier answers may quote amounts and are sent with each question, so switching off drops them.
-    cancel();
-    setCooling(false);
-    setChat(c => ({ ...clearChat(c), draft: c.draft, includeProfile: c.includeProfile, ai: c.ai }));
+    if (!share) dropTurns();
   };
 
   return { chat, cooling, shareAmounts, ask, stop, newChat, setDraft, prefill, setIncludeProfile, setShareAmounts, setAi };

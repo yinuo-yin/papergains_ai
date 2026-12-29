@@ -81,9 +81,12 @@ function Chat({ input, buddy, onEditProfile, onTry }: ChatProps) {
   const { turns, draft, includeProfile, ai, pending, error, failed } = buddy.chat;
   const owner = useIsOwner();
   const { shareAmounts } = buddy;
-  const context = buildBuddyContext({ ...input, includeProfile, shareAmounts: shareAmounts && ai !== 'gemini' });
+  const sharing = shareAmounts && ai !== 'gemini';
+  const context = buildBuddyContext({ ...input, includeProfile, shareAmounts: sharing });
   const busy = pending !== null || buddy.cooling;
   const blank = isProfileBlank(input.profile, input.accounts);
+  // While sharing, each account's text goes with its account, so the box is only about the shared text.
+  const nothingToTick = isProfileBlank(input.profile, sharing ? [] : input.accounts);
 
   useEffect(() => {
     if (log.current && (turns.length || pending !== null || error)) log.current.scrollTop = log.current.scrollHeight;
@@ -147,7 +150,7 @@ function Chat({ input, buddy, onEditProfile, onTry }: ChatProps) {
           {t().buddy.shareAmounts}
           <span style={{ color: 'var(--text-dim)' }}>{t().buddy.shareAmountsNote}</span>
         </label>
-        {!blank && (
+        {!nothingToTick && (
           <label style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', fontSize: '13px', marginTop: '8px' }}>
             <input type="checkbox" checked={includeProfile} onChange={e => buddy.setIncludeProfile(e.target.checked)} />
             {t().buddy.shareProfile}

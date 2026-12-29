@@ -35,6 +35,8 @@ export interface ScreenshotDraft {
   cost: string;
   /** Market value per share, used only as the first price of a new holding. */
   price?: number;
+  /** A per-share figure was read that could be the cost but could not be told apart from the price. */
+  unplaced?: boolean;
 }
 
 export interface ScreenshotHolding {
@@ -42,36 +44,63 @@ export interface ScreenshotHolding {
   shares: number;
   cost?: number;
   price?: number;
+  unplaced?: boolean;
 }
 
 export type RowStatus = 'new' | 'changed' | 'unchanged';
 
-type ReadRow = { ticker: string; shares: number; costPerShare?: number; marketValue?: number; buyingPower?: boolean };
+export type CashKind = 'core' | 'settled' | 'available' | 'buying-power';
+export type ReadRow = { ticker: string; shares: number; costPerShare?: number; perShare?: number; marketValue?: number; cashKind?: CashKind };
+export interface CashLine { kind: CashKind; amount: number; used: boolean }
+
+/** Most trustworthy first: "available" can include unsettled money, and buying power can include margin. */
+const CASH_KINDS: CashKind[] = ['core', 'settled', 'available', 'buying-power'];
+
+/** True when shares at this figure make the row's value, within rounding, so it is the price. */
+const isPrice = (perShare: number, shares: number, value: number) =>
+  // Some phone views round the value to whole dollars.
+  Math.abs(perShare * shares - value) <= shares * 0.005 + (Number.isInteger(value) ? 0.5 : 0) + 0.01 + 1e-9;
+
+/** A labelled cost wins; an unlabelled figure is the cost when it cannot be the price. */
+function readCost({ shares, costPerShare, perShare, marketValue }: ReadRow): number | undefined {
+  if (costPerShare && costPerShare > 0) return costPerShare;
+  return perShare && perShare > 0 && marketValue && !isPrice(perShare, shares, marketValue) ? perShare : undefined;
+}
 
 /**
- * Cash lines are not holdings; their sum, to the cent, can replace the account's cash. Buying power can
- * include margin, so it counts only when there is no other cash line, and is flagged.
+ * Cash lines are not holdings. Only the lines of the most trustworthy kind read are added up, to the cent,
+ * and can replace the account's cash.
  */
-export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: number | null; cashIsBuyingPower: boolean } {
+export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: number | null; cashIsBuyingPower: boolean; cashLines: CashLine[] } {
   const all = read.map(r => ({ ...r, ticker: r.ticker.replace(/\*/g, '').trim().toUpperCase() }));
-  const cashRows = all.filter(r => CASH_TICKERS.includes(r.ticker) && r.shares >= 0);
-  const settled = cashRows.filter(r => !r.buyingPower);
-  const counted = settled.length ? settled : cashRows;
+  const found = all.filter(r => CASH_TICKERS.includes(r.ticker) && r.shares >= 0)
+    // A money market ticker is the core position even when the kind is left out.
+    .map(r => ({ kind: r.cashKind ?? (r.ticker === 'CASH' ? 'settled' : 'core'), amount: r.shares }));
+  const used = CASH_KINDS.find(kind => found.some(l => l.kind === kind));
+  const cashLines = found.map(l => ({ ...l, used: l.kind === used }));
+  const stocks = all.filter(r => !CASH_TICKERS.includes(r.ticker));
+  // Where one row's unlabelled figure is clearly cost, a row whose figure matches the price may be cost too: flag it.
+  const costColumn = stocks.some(r => !r.costPerShare && readCost(r) !== undefined);
   return {
-    rows: all.filter(r => !CASH_TICKERS.includes(r.ticker)).map((r, id) => ({
-      id,
-      ticker: r.ticker,
-      shares: String(r.shares),
-      cost: r.costPerShare && r.costPerShare > 0 ? String(r.costPerShare) : '',
-      price: r.marketValue && r.shares > 0 ? r.marketValue / r.shares : undefined,
-    })),
-    cash: counted.length ? Math.round(counted.reduce((s, r) => s + r.shares, 0) * 100) / 100 : null,
-    cashIsBuyingPower: cashRows.length > 0 && settled.length === 0,
+    rows: stocks.map((r, id) => {
+      const cost = readCost(r);
+      return {
+        id,
+        ticker: r.ticker,
+        shares: String(r.shares),
+        cost: cost === undefined ? '' : String(cost),
+        price: r.marketValue && r.shares > 0 ? r.marketValue / r.shares : undefined,
+        ...(cost === undefined && r.perShare && (!r.marketValue || costColumn) && { unplaced: true }),
+      };
+    }),
+    cash: used ? Math.round(cashLines.reduce((s, l) => (l.used ? s + l.amount : s), 0) * 100) / 100 : null,
+    cashIsBuyingPower: used === 'buying-power',
+    cashLines,
   };
 }
 
-export function toHolding({ ticker, shares, cost, price }: ScreenshotDraft): ScreenshotHolding {
-  return { ticker: ticker.trim().toUpperCase(), shares: toNumber(shares), cost: cost.trim() ? toNumber(cost) : undefined, price };
+export function toHolding({ ticker, shares, cost, price, unplaced }: ScreenshotDraft): ScreenshotHolding {
+  return { ticker: ticker.trim().toUpperCase(), shares: toNumber(shares), cost: cost.trim() ? toNumber(cost) : undefined, price, ...(unplaced && { unplaced }) };
 }
 
 const positive = (n: number) => n > 0 && Number.isFinite(n);
@@ -103,12 +132,12 @@ export function rowStatus(holdings: Holding[], account: string, { ticker, shares
   return held.shares === shares && sameCost ? 'unchanged' : 'changed';
 }
 
-export type CostNote = { kind: 'none' } | { kind: 'kept'; cost: number } | { kind: 'change'; from: number; to: number };
+export type CostNote = { kind: 'none'; unplaced?: boolean } | { kind: 'kept'; cost: number; unplaced?: boolean } | { kind: 'change'; from: number; to: number };
 
 /** What the review screen says about a row's cost, if anything. */
-export function costNote(holdings: Holding[], account: string, { ticker, cost }: ScreenshotHolding): CostNote | null {
+export function costNote(holdings: Holding[], account: string, { ticker, cost, unplaced }: ScreenshotHolding): CostNote | null {
   const held = findHeld(holdings, account, ticker)?.costBasis;
-  if (cost === undefined) return held === undefined ? { kind: 'none' } : { kind: 'kept', cost: held };
+  if (cost === undefined) return { ...(held === undefined ? { kind: 'none' } : { kind: 'kept', cost: held }), ...(unplaced && { unplaced }) };
   return held === undefined || cents(held) === cents(cost) ? null : { kind: 'change', from: held, to: cost };
 }
 

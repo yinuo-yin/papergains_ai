@@ -59,6 +59,9 @@ function Signed({ value, children }: { value: number; children: React.ReactNode 
   return <span style={{ color: value >= 0 ? 'var(--gain)' : 'var(--loss)', whiteSpace: 'nowrap' }}>{value >= 0 ? '▲ +' : '▼ '}{children}</span>;
 }
 
+/** A holding with no price yet has no value to show, which is not the same as $0. */
+const valueText = (pos: Position) => (pos.marketValue === 0 && pos.lastPrice <= 0 ? '—' : fmtUsd(pos.marketValue));
+
 function GainLoss({ pos }: { pos: Position }) {
   if (pos.totalGainLoss === undefined && pos.dayGainLoss === undefined) return <span style={{ color: 'var(--text-dim)' }}>—</span>;
   return (
@@ -201,7 +204,7 @@ function PositionCard({ pos, showAccounts, bucket, reportsIn, earningsWindowDays
           <span style={{ ...SUB, display: 'block' }}>{t().holdings.ofPortfolio(`${pos.weightPct.toFixed(1)}%`)}</span>
         </span>
         <span style={{ textAlign: 'right', flexShrink: 0 }}>
-          <span style={{ display: 'block', fontSize: '15px', fontWeight: 600 }}>{fmtUsd(pos.marketValue)}</span>
+          <span style={{ display: 'block', fontSize: '15px', fontWeight: 600 }}>{valueText(pos)}</span>
           {pos.totalGainLoss !== undefined && (
             <span style={{ display: 'block', fontSize: '13px' }}><Signed value={pos.totalGainLoss}>{fmtUsd(pos.totalGainLoss)}</Signed></span>
           )}
@@ -261,7 +264,7 @@ function PositionRow({ pos, showAccounts, bucket, reportsIn, earningsWindowDays,
       </td>
       <td>{pos.lastPrice > 0 ? `$${pos.lastPrice.toFixed(2)}` : '—'}</td>
       <td>
-        <div style={{ fontWeight: 600 }}>{fmtUsd(pos.marketValue)}</div>
+        <div style={{ fontWeight: 600 }}>{valueText(pos)}</div>
         <div style={SUB}>{sharesText(pos.shares)}</div>
       </td>
       <td className="left">

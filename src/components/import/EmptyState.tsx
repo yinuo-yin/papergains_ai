@@ -12,11 +12,13 @@ interface Props {
   onDemo: () => void;
   onProfile: () => void;
   profileFilled: boolean;
+  /** Set when a playground is saved, which no holdings would otherwise hide. */
+  onPlayground?: () => void;
 }
 
 const DIM: React.CSSProperties = { margin: '4px 0 10px', fontSize: '13px', color: 'var(--text-dim)', lineHeight: 1.5 };
 
-export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profileFilled }: Props) {
+export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profileFilled, onPlayground }: Props) {
   const { phase } = useVaultController();
   const member = buddyAccess(phase.kind) === 'member';
   const setUp = phase.kind === 'synced';
@@ -66,6 +68,8 @@ export function EmptyState({ onImport, onManualEntry, onDemo, onProfile, profile
           <button onClick={onDemo} title={demoTitle} className="btn">{t().empty.demo}</button>
         </div>
       )}
+
+      {onPlayground && <button onClick={onPlayground} className="link-btn" style={{ marginTop: '16px' }}>{t().empty.playground}</button>}
 
       {narrow && <p style={{ ...DIM, textAlign: 'center' }}>{t().empty.demoNote}</p>}
 

@@ -19,14 +19,15 @@ describe('screenshot review', () => {
       { ticker: 'SPAXX**', shares: 500 },
       { ticker: 'CASH', shares: 20 },
     ]);
-    expect(cash).toBe(520);
+    // The money market line is the core position, so the other cash line is not added to it.
+    expect(cash).toBe(500);
     expect(toDrafts([{ ticker: 'AAPL', shares: 1 }]).cash).toBeNull();
     expect(rows).toEqual([{ id: 0, ticker: 'AAPL', shares: '10', cost: '190', price: 200 }]);
     expect(toHolding({ ...rows[0], shares: '1,000', cost: '' })).toEqual({ ticker: 'AAPL', shares: 1000, cost: undefined, price: 200 });
   });
 
   it('counts buying power only when there is no other cash line, and flags it', () => {
-    const margin = { ticker: 'CASH', shares: 900, buyingPower: true };
+    const margin = { ticker: 'CASH', shares: 900, cashKind: 'buying-power' as const };
     expect(toDrafts([margin])).toMatchObject({ rows: [], cash: 900, cashIsBuyingPower: true });
     expect(toDrafts([margin, { ticker: 'SPAXX', shares: 100 }])).toMatchObject({ cash: 100, cashIsBuyingPower: false });
     expect(toDrafts([])).toMatchObject({ cash: null, cashIsBuyingPower: false });
@@ -79,6 +80,59 @@ describe('screenshot cost notes and cash', () => {
     expect(applyScreenshot(next, 'Roth', [], newId, 100).find(h => h.assetType === 'cash')?.shares).toBe(100);
     expect(screenshotEntries(holdings, 'Roth', [rows[1]], 5, 250.5).map(e => e.at)).toEqual([5, 6]);
     expect(screenshotEntries(holdings, 'Roth', [], 5, 250.5)[0].text).toContain('$250.50');
+  });
+});
+
+describe('screenshot cost from an unlabelled per-share figure', () => {
+  const draft = (row: Parameters<typeof toDrafts>[0][number]) => toDrafts([row]).rows[0];
+
+  it('takes it as cost when shares at that figure do not make the value (a phone view with no price)', () => {
+    const read = [
+      { ticker: 'AAPL', shares: 10, perShare: 150, marketValue: 2000 },
+      { ticker: 'MSFT', shares: 4, perShare: 300.25, marketValue: 1600 },
+    ];
+    const found = toDrafts(read).rows.map(toHolding);
+    expect(found.map(r => r.cost)).toEqual([150, 300.25]);
+    expect(costNote(holdings, 'Roth', found[0])).toEqual({ kind: 'change', from: 190.004, to: 150 });
+  });
+
+  it('takes a real price column as price, whatever the rounding', () => {
+    expect(draft({ ticker: 'AAPL', shares: 10, perShare: 200, marketValue: 2000 })).toEqual({ id: 0, ticker: 'AAPL', shares: '10', cost: '', price: 200 });
+    // 123.456 shares at 34.567 is 4267.50; the price is shown to the cent.
+    expect(draft({ ticker: 'VTI', shares: 123.456, perShare: 34.57, marketValue: 4267.5 }).cost).toBe('');
+    expect(draft({ ticker: 'VTI', shares: 123.456, perShare: 34.59, marketValue: 4267.5 }).cost).toBe('34.59');
+  });
+
+  it('allows for a value rounded to whole dollars', () => {
+    // 3 shares at 101.37 is 304.11, shown as $304.
+    expect(draft({ ticker: 'AAPL', shares: 3, perShare: 101.37, marketValue: 304 }).cost).toBe('');
+    expect(draft({ ticker: 'AAPL', shares: 3, perShare: 101.6, marketValue: 304 }).cost).toBe('101.6');
+  });
+
+  it('lets a labelled cost win', () => {
+    expect(draft({ ticker: 'AAPL', shares: 10, costPerShare: 180, perShare: 150, marketValue: 2000 }).cost).toBe('180');
+  });
+
+  it('marks a figure it cannot place: no value to check, or the price on a row of a cost column', () => {
+    const alone = toHolding(draft({ ticker: 'MSFT', shares: 8, perShare: 400 }));
+    expect(costNote(holdings, 'Roth', alone)).toEqual({ kind: 'kept', cost: 400, unplaced: true });
+    expect(costNote(holdings, 'Roth', { ...alone, ticker: 'NVDA' })).toEqual({ kind: 'none', unplaced: true });
+    const mixed = toDrafts([{ ticker: 'AAPL', shares: 10, perShare: 150, marketValue: 2000 }, { ticker: 'MSFT', shares: 8, perShare: 500, marketValue: 4000 }]).rows;
+    expect(mixed.map(r => r.unplaced)).toEqual([undefined, true]);
+  });
+});
+
+describe('screenshot cash lines', () => {
+  const cash = (cashKind: 'core' | 'settled' | 'available' | 'buying-power', shares: number) => ({ ticker: 'CASH', shares, cashKind });
+
+  it('prefers the money market line, then cash, and says which lines it used', () => {
+    const read = toDrafts([cash('available', 59), cash('core', 12), cash('buying-power', 70)]);
+    expect(read).toMatchObject({ cash: 12, cashIsBuyingPower: false });
+    expect(read.cashLines).toEqual([
+      { kind: 'available', amount: 59, used: false }, { kind: 'core', amount: 12, used: true }, { kind: 'buying-power', amount: 70, used: false },
+    ]);
+    expect(toDrafts([cash('available', 59), cash('settled', 20)]).cash).toBe(20);
+    expect(toDrafts([cash('available', 59), cash('buying-power', 70)])).toMatchObject({ cash: 59, cashIsBuyingPower: false });
   });
 });
 

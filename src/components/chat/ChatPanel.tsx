@@ -17,7 +17,7 @@ interface Props extends OwnAiPromptProps {
   /** Set where the decision board shares this panel. */
   onShowBoard?: () => void;
   /** What the buddy's summary needs beyond the prompt for your own AI. */
-  market: Pick<ContextInput, 'holdings' | 'quotes' | 'watchData' | 'ranges'>;
+  market: Pick<ContextInput, 'holdings' | 'quotes' | 'viewing' | 'watchData' | 'ranges'>;
   onTry: (ticker: string) => void;
 }
 
@@ -62,7 +62,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, market, o
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [wide, onClose]);
 
-  const { snapshot, profile, accounts, watchItems, buckets, earnings = {} } = portfolio;
+  const { profile, accounts, watchItems, buckets, earnings = {} } = portfolio;
 
   return (
     <aside
@@ -94,7 +94,7 @@ export function ChatPanel({ buddy, wide, opener, onClose, onShowBoard, market, o
       {view === 'own'
         ? <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 16px 16px' }}><OwnAiPrompt {...portfolio} /></div>
         // Keyed so that Forget shows the notice again in an open panel.
-        : <BuddyPanel key={chatSession} input={{ snapshot, profile, accounts, watchItems, buckets, earnings, ...market }} buddy={buddy} onEditProfile={portfolio.onEditProfile} onTry={onTry} />}
+        : <BuddyPanel key={chatSession} input={{ profile, accounts, watchItems, buckets, earnings, ...market }} buddy={buddy} onEditProfile={portfolio.onEditProfile} onTry={onTry} />}
     </aside>
   );
 }

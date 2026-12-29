@@ -51,7 +51,7 @@ describe('AI requests', () => {
     const snapshot = buildSnapshot(SEED_HOLDINGS, {});
     const profile = { global: { goal: 'Grow', style: '', rules: '', other: '', updatedAt: 1 }, accounts: {} };
     const requests = () => JSON.stringify([
-      buildChatRequest(buildBuddyContext({ snapshot, profile, accounts: [], watchItems: [], buckets: {}, earnings: {}, includeProfile: true, holdings: SEED_HOLDINGS, quotes: {}, watchData: {}, ranges: {}, shareAmounts: true }), [], 'Hi', 'claude'),
+      buildChatRequest(buildBuddyContext({ profile, accounts: [], viewing: 'all', watchItems: [], buckets: {}, earnings: {}, includeProfile: true, holdings: SEED_HOLDINGS, quotes: {}, watchData: {}, ranges: {}, shareAmounts: true }), [], 'Hi', 'claude'),
       buildIdeaRequest(snapshot.positions, {}, 'best', { profile, accounts: [] }),
     ]);
     const without = requests();

@@ -6,7 +6,7 @@ import type { PortfolioSnapshot, TickerEarnings } from '../types';
 const snapshot = {
   asOf: '2026-12-09',
   totalValue: 1000, dayPnL: null, dayPnLPct: null, totalPnL: null, totalPnLPct: null,
-  investedCost: null, investedPnL: null, investedPnLPct: null, investedWithoutCost: 0,
+  investedCost: null, investedPnL: null, investedPnLPct: null, investedWithoutCost: 0, dayWithoutQuote: 0,
   positions: [
     { ticker: 'AAPL', shares: 1, lastPrice: 1, marketValue: 600, weightPct: 60, assetType: 'stock', accounts: [] },
     { ticker: 'MSFT', shares: 1, lastPrice: 1, marketValue: 400, weightPct: 40, assetType: 'stock', accounts: [] },

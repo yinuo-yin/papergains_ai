@@ -46,7 +46,7 @@ export const CACHE_KEYS = [
 /** Device-only keys: never synced or backed up, cleared when this browser's data is forgotten. */
 export const DEVICE_KEYS = [
   'pg:buddy-ack',          // version of the buddy privacy notice accepted on this device
-  'pg:me:buddy-amounts',   // "Share amounts with the buddy" switch
+  'pg:me:buddy-amounts',   // "Share amounts and account names" switch
   'pg:screenshot-ack',     // consent to send screenshots to the AI, asked once per device
   'pg:ideas-ack',          // consent to ask the AI for ideas
   'pg:ideas-profile',      // whether that sends the profile text
@@ -126,7 +126,13 @@ export function applyBundle(b: VaultBundle, storage: KV = localStorage): void {
     if (v != null) storage.setItem(k, v);
     else storage.removeItem(k);
   }
-  for (const k of [...CACHE_KEYS, CLEARED_KEY]) storage.removeItem(k);
+  clearCaches(storage);
+  storage.removeItem(CLEARED_KEY);
+}
+
+/** Re-downloadable data names tickers, so "Clear all data" removes it too. */
+export function clearCaches(storage: KV = localStorage): void {
+  for (const k of CACHE_KEYS) storage.removeItem(k);
 }
 
 /** What "Clear all data" removes beyond the holdings' own stores: marks on tickers, the own key and the menu name. */

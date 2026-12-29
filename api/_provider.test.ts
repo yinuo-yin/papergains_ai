@@ -20,7 +20,7 @@ describe('readScreenshot', () => {
     fetchMock.mockResolvedValue(message('{"rows":[{"ticker":"AAPL","shares":2}]}'));
     await readScreenshot('sekret', 'aGk=', 'image/png');
     const { system } = JSON.parse(fetchMock.mock.calls[0][1].body);
-    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power', 'without column headings']) expect(system).toContain(part);
+    for (const part of ['Robinhood', 'Total return', 'cryptocurrency', 'buying power', 'perShare', 'cashKind', 'without column headings']) expect(system).toContain(part);
   });
 });
 
@@ -97,6 +97,13 @@ describe('claudeProvider lookups', () => {
       { type: 'tool_result', tool_use_id: 'id-AAPL', content: 'AAPL data' },
       { type: 'tool_result', tool_use_id: 'id-MSFT', content: 'MSFT data' },
     ]);
+  });
+
+  it('keeps what was written before a lookup', async () => {
+    const reply = await toolUse('AAPL').json() as { content: object[] };
+    reply.content.splice(1, 0, { type: 'text', text: 'Checking AAPL.' });
+    fetchMock.mockResolvedValueOnce(json(reply)).mockResolvedValueOnce(message('done'));
+    expect(await askWith(async () => 'data')).toBe('Checking AAPL.\n\n' + 'done');
   });
 
   it('still answers when a lookup throws', async () => {

@@ -11,7 +11,3 @@ export function loadWatchData(): WatchDataStore {
 export function saveWatchData(store: WatchDataStore): void {
   localStorage.setItem(KEY, JSON.stringify(store));
 }
-
-export function clearWatchData(): void {
-  localStorage.removeItem(KEY);
-}

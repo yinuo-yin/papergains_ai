@@ -64,6 +64,7 @@ export interface PortfolioSnapshot {
   totalValue: number;
   dayPnL: number | null;  // null until quote API is wired
   dayPnLPct: number | null;
+  dayWithoutQuote: number; // non-cash positions the day figures leave out
   totalPnL: number | null;
   totalPnLPct: number | null;
   // Non-cash invested metrics

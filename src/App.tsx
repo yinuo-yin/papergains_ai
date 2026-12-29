@@ -47,7 +47,7 @@ import { isProfileBlank } from './engine/buddyContext';
 import { buddyAccess } from './engine/buddyChat';
 import { ProfileReminder } from './components/profile/ProfileReminder';
 import { useSignals } from './hooks/useSignals';
-import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
+import { earningsTickers, useEarnings, useWatchEarnings } from './hooks/useEarnings';
 import { useYearRanges } from './hooks/useYearRanges';
 import { useWatchSignals } from './hooks/useWatchSignals';
 import { daysBetween, localISODate } from './engine/earnings';
@@ -199,16 +199,13 @@ export default function App() {
     if (activeTab === 'analytics') void autoLoadSignals();
   }, [activeTab, autoLoadSignals]);
 
-  const earnings = useEarnings(displaySnapshot.positions, finnhubKey);
+  // Every account's, as the buddy sees them all; the Earnings tab lists only the page's.
+  const earnings = useEarnings(allSnapshot.positions, finnhubKey);
 
   // The buddy reads the same earnings, so opening it loads them too.
   const buddyOpen = chatOpener !== null && buddyAccess(phase.kind) === 'member';
   const wantsEarnings = activeTab === 'earnings' || buddyOpen;
-  const ranges = useYearRanges(buddyOpen ? displaySnapshot.positions : [], finnhubKey);
-  const viewedHoldings = useMemo(
-    () => (selectedAccount === 'all' ? holdings : holdings.filter(h => h.account === selectedAccount)),
-    [holdings, selectedAccount],
-  );
+  const ranges = useYearRanges(buddyOpen ? allSnapshot.positions : [], finnhubKey);
 
   // Opening the Earnings tab loads whatever is stale; fresh data makes no calls.
   const refreshEarnings = earnings.refresh;
@@ -268,6 +265,7 @@ export default function App() {
   const { playground, sample: samplePlayground, update: updatePlayground } = usePlayground(ideas.demo);
   // A pretend buy asked for from an idea or a buddy answer, until its window closes.
   const [pretendPick, setPretendPick] = useState<{ ticker: string; source: Source } | null>(null);
+  const [emptyPlayground, setEmptyPlayground] = useState(false);
 
   // ── Dialogs ─────────────────────────────────────────────────────────────────
   // Rendered in the same place with or without holdings, so a window stays open when the first ones arrive.
@@ -309,6 +307,22 @@ export default function App() {
   // ── Empty state ─────────────────────────────────────────────────────────────
 
   if (holdings.length === 0) {
+    if (emptyPlayground) {
+      return (
+        <main style={{ maxWidth: '720px', margin: '0 auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <button onClick={() => setEmptyPlayground(false)} className="btn" style={{ alignSelf: 'flex-start' }}>{t().common.back}</button>
+          <LazyArea><PlaygroundView
+            playground={playground}
+            onChange={updatePlayground}
+            cash={0}
+            demo={false}
+            finnhubKey={finnhubKey}
+            pick={null}
+            onPickDone={() => {}}
+          /></LazyArea>
+        </main>
+      );
+    }
     return (
       <>
         <EmptyState
@@ -317,6 +331,7 @@ export default function App() {
           onDemo={loadDemo}
           onProfile={() => setShowProfile(true)}
           profileFilled={!profileBlank}
+          onPlayground={playground ? () => setEmptyPlayground(true) : undefined}
         />
         {dialogs}
       </>
@@ -504,7 +519,7 @@ export default function App() {
             {activeTab === 'earnings' && (
               <LazyArea><EarningsPanel
                 positions={displaySnapshot.positions}
-                tickers={earnings.tickers}
+                tickers={earningsTickers(displaySnapshot.positions)}
                 entries={earnings.entries}
                 buckets={buckets}
                 earningsWindowDays={signalConfig.earningsWindowDays}
@@ -624,7 +639,7 @@ export default function App() {
             buckets={buckets}
             earnings={{ ...watchEarnings.entries, ...earnings.entries }}
             onEditProfile={() => setShowProfile(true)}
-            market={{ holdings: viewedHoldings, quotes, watchData: watch.data, ranges }}
+            market={{ holdings, quotes, viewing: selectedAccount, watchData: watch.data, ranges }}
             onTry={ticker => tryInPlayground(ticker, 'buddy')}
             onShowBoard={boardInPanel ? () => { if (boardHidden) toggleBoard(); setChatOpener(null); } : undefined}
           />
