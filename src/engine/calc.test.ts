@@ -411,3 +411,21 @@ describe('row Today', () => {
     expect(snap.dayPnL).toBe(95);
   });
 });
+
+describe('missing quotes and prices', () => {
+  const lot = (ticker: string, lastPrice?: number) =>
+    ({ id: ticker, ticker, shares: 2, costBasis: 50, lastPrice, account: 'A', assetType: 'stock' as const });
+  const quotes = { AAPL: { ticker: 'AAPL', price: 100, changePct: 1, asOf: 0 } };
+
+  it('shows no gain or loss for a holding with no price, and leaves it out of the invested figures', () => {
+    const s = buildSnapshot([lot('AAPL'), lot('MSFT')], quotes);
+    const msft = s.positions.find(p => p.ticker === 'MSFT')!;
+    expect([msft.totalGainLoss, msft.gainLossPct]).toEqual([undefined, undefined]);
+    expect([s.investedCost, s.investedPnL, s.totalPnL, s.investedWithoutCost]).toEqual([100, 100, null, 0]);
+  });
+
+  it('counts the positions the day total leaves out', () => {
+    expect(buildSnapshot([lot('AAPL'), lot('MSFT', 80)], quotes).dayWithoutQuote).toBe(1);
+    expect(buildSnapshot([lot('AAPL')], quotes).dayWithoutQuote).toBe(0);
+  });
+});

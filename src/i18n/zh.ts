@@ -88,7 +88,7 @@ export const zh: Messages = {
   },
 
   summary: {
-    total: '总市值', invested: '投入成本（不含现金）', returnOnInvested: '投入收益', excludesNoCost: (n: number) => `不含 ${n} 项无成本持仓`, sectorWeights: '行业占比',
+    total: '总市值', invested: '投入成本（不含现金）', returnOnInvested: '投入收益', excludesNoCost: (n: number) => `不含 ${n} 项无成本持仓`, excludesNoQuote: (n: number) => `不含 ${n} 项无报价持仓`, sectorWeights: '行业占比',
   },
 
   holdings: {
@@ -595,7 +595,7 @@ export const zh: Messages = {
       member: '',
     },
     beforeChat: '开始对话前',
-    notice: '对话内容会发送给 Anthropic 公司的 Claude。Anthropic 不会用它训练模型，并且只保留有限的时间。会发送你的股票代码和百分比。“向投资助手分享金额”开启时（默认开启），股数、金额、成本和现金也会发送给 Anthropic。账户名称、你的姓名、邮箱、操作记录和关注备注从不发送。查询股票时只向 Finnhub 发送股票代码。请不要在问题中输入姓名或账号。',
+    notice: '对话内容会发送给 Anthropic 公司的 Claude。Anthropic 不会用它训练模型，并且只保留有限的时间。会发送你的股票代码和百分比。“分享金额和账户名称”开启时（默认开启），账户名称、各账户的持仓、股数、金额、成本、现金以及投资偏好中各账户的内容也会发送给 Anthropic。你的姓名、邮箱、登录 ID、操作记录和关注备注从不发送；账号也不发送（账户名称里自带的数字除外）。查询股票时只向 Finnhub 发送股票代码。请不要在问题中输入姓名或账号。',
     continue: '继续',
     thinking: '助手正在思考…',
     stop: '停止',
@@ -607,8 +607,8 @@ export const zh: Messages = {
     gemini: '免费版 Gemini（测试用）',
     geminiNote: '测试模式：免费版 Gemini。Google 可能保留这些对话、用于改进其产品，并且可能有人工阅读。开始新对话会切换回 Claude。',
     note: '对话内容会发送给 Anthropic 公司的 Claude，它不会用这些内容训练模型。只发送百分比、股票代码和公开市场数据。请不要输入姓名、账号或金额。不构成投资建议。',
-    noteAmounts: '对话内容会发送给 Anthropic 公司的 Claude，它不会用这些内容训练模型。会发送你的股数、金额、成本和现金；不发送账户名称、姓名、邮箱、操作记录和关注备注。不构成投资建议。',
-    shareAmounts: '向投资助手分享金额',
+    noteAmounts: '对话内容会发送给 Anthropic 公司的 Claude，它不会用这些内容训练模型。会发送你的账户名称、各账户持仓、股数、金额、成本、现金和各账户的投资偏好文字；不发送姓名、邮箱、操作记录和关注备注。不构成投资建议。',
+    shareAmounts: '分享金额和账户名称',
     shareAmountsNote: '关闭后会开始新对话。',
     shareProfile: '同时发送我的投资偏好文字',
     hideSees: '收起助手看到的内容',

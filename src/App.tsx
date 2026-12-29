@@ -47,7 +47,7 @@ import { isProfileBlank } from './engine/buddyContext';
 import { buddyAccess } from './engine/buddyChat';
 import { ProfileReminder } from './components/profile/ProfileReminder';
 import { useSignals } from './hooks/useSignals';
-import { useEarnings, useWatchEarnings } from './hooks/useEarnings';
+import { earningsTickers, useEarnings, useWatchEarnings } from './hooks/useEarnings';
 import { useYearRanges } from './hooks/useYearRanges';
 import { useWatchSignals } from './hooks/useWatchSignals';
 import { daysBetween, localISODate } from './engine/earnings';
@@ -199,16 +199,13 @@ export default function App() {
     if (activeTab === 'analytics') void autoLoadSignals();
   }, [activeTab, autoLoadSignals]);
 
-  const earnings = useEarnings(displaySnapshot.positions, finnhubKey);
+  // Every account's, as the buddy sees them all; the Earnings tab lists only the page's.
+  const earnings = useEarnings(allSnapshot.positions, finnhubKey);
 
   // The buddy reads the same earnings, so opening it loads them too.
   const buddyOpen = chatOpener !== null && buddyAccess(phase.kind) === 'member';
   const wantsEarnings = activeTab === 'earnings' || buddyOpen;
-  const ranges = useYearRanges(buddyOpen ? displaySnapshot.positions : [], finnhubKey);
-  const viewedHoldings = useMemo(
-    () => (selectedAccount === 'all' ? holdings : holdings.filter(h => h.account === selectedAccount)),
-    [holdings, selectedAccount],
-  );
+  const ranges = useYearRanges(buddyOpen ? allSnapshot.positions : [], finnhubKey);
 
   // Opening the Earnings tab loads whatever is stale; fresh data makes no calls.
   const refreshEarnings = earnings.refresh;
@@ -504,7 +501,7 @@ export default function App() {
             {activeTab === 'earnings' && (
               <LazyArea><EarningsPanel
                 positions={displaySnapshot.positions}
-                tickers={earnings.tickers}
+                tickers={earningsTickers(displaySnapshot.positions)}
                 entries={earnings.entries}
                 buckets={buckets}
                 earningsWindowDays={signalConfig.earningsWindowDays}
@@ -624,7 +621,7 @@ export default function App() {
             buckets={buckets}
             earnings={{ ...watchEarnings.entries, ...earnings.entries }}
             onEditProfile={() => setShowProfile(true)}
-            market={{ holdings: viewedHoldings, quotes, watchData: watch.data, ranges }}
+            market={{ holdings, quotes, viewing: selectedAccount, watchData: watch.data, ranges }}
             onTry={ticker => tryInPlayground(ticker, 'buddy')}
             onShowBoard={boardInPanel ? () => { if (boardHidden) toggleBoard(); setChatOpener(null); } : undefined}
           />

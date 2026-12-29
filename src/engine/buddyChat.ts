@@ -7,11 +7,11 @@ export interface ChatTurn { role: 'user' | 'assistant'; content: string }
 export type AiChoice = 'claude' | 'gemini';
 
 /** Bump when the notice wording changes so members are asked again. */
-export const BUDDY_NOTICE_VERSION = 3;
+export const BUDDY_NOTICE_VERSION = 4;
 
 export const BUDDY_ACK_KEY = 'pg:buddy-ack';
 
-/** Device-only (DEVICE_KEYS). Shares, dollar amounts, cost and cash go to the buddy unless this is switched off. */
+/** Device-only (DEVICE_KEYS). Account names, holdings per account and amounts go to the buddy unless this is switched off. */
 export const BUDDY_AMOUNTS_KEY = 'pg:me:buddy-amounts';
 export const loadShareAmounts = (storage: Pick<Storage, 'getItem'> = localStorage) => storage.getItem(BUDDY_AMOUNTS_KEY) !== 'false';
 export const saveShareAmounts = (share: boolean, storage: Pick<Storage, 'setItem'> = localStorage) => storage.setItem(BUDDY_AMOUNTS_KEY, String(share));

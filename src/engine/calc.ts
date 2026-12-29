@@ -45,6 +45,7 @@ export function consolidateHoldings(
     totalMarketValue: number;
     totalCost: number | undefined;
     costBasisKnown: boolean;
+    priceKnown: boolean;
     totalDayGainLoss: number | undefined;
     accounts: Map<string, AccountSplit>;
   }>();
@@ -65,6 +66,7 @@ export function consolidateHoldings(
         totalMarketValue: 0,
         totalCost: undefined,
         costBasisKnown: true,
+        priceKnown: true,
         totalDayGainLoss: undefined,
         accounts: new Map(),
       });
@@ -73,6 +75,8 @@ export function consolidateHoldings(
     const entry = map.get(key)!;
     entry.totalShares = r4(entry.totalShares + h.shares);
     entry.totalMarketValue = r4(entry.totalMarketValue + mv);
+
+    if (price <= 0) entry.priceKnown = false;
 
     // One lot of unknown cost makes the whole position's cost unknown; a partial sum would show a false gain.
     if (totalCostForHolding === undefined) entry.costBasisKnown = false;
@@ -106,11 +110,12 @@ export function consolidateHoldings(
   const positions: Position[] = [];
   for (const entry of map.values()) {
     const totalCost = entry.costBasisKnown ? entry.totalCost : undefined;
+    // Without a price the value counts as 0, which would read as a total loss.
     const totalGainLoss =
-      totalCost !== undefined ? r4(entry.totalMarketValue - totalCost) : undefined;
+      totalCost !== undefined && entry.priceKnown ? r4(entry.totalMarketValue - totalCost) : undefined;
     const gainLossPct =
-      totalCost !== undefined && totalCost > 0
-        ? r4((totalGainLoss! / totalCost) * 100)
+      totalGainLoss !== undefined && totalCost! > 0
+        ? r4((totalGainLoss / totalCost!) * 100)
         : undefined;
 
     const price = (() => {
@@ -249,6 +254,7 @@ export function buildSnapshot(
       investedPnL: null,
       investedPnLPct: null,
       investedWithoutCost: 0,
+      dayWithoutQuote: 0,
       positions: [],
       sectorWeights: [],
       concentrationFlags: [],
@@ -259,8 +265,8 @@ export function buildSnapshot(
   const positions = consolidateHoldings(holdings, quotes);
   const totalValue = positions.reduce((s, p) => s + p.marketValue, 0);
 
-  // P&L: only if all positions have cost data
-  const positionsWithCost = positions.filter(p => p.totalCost !== undefined);
+  // P&L: only if all positions have cost data and a price
+  const positionsWithCost = positions.filter(p => p.totalGainLoss !== undefined);
   const totalCost =
     positionsWithCost.length === positions.length
       ? positionsWithCost.reduce((s, p) => s + p.totalCost!, 0)
@@ -280,9 +286,9 @@ export function buildSnapshot(
     : null;
   const dayPnLPct = dayPnL !== null && totalValue > 0 ? r4((dayPnL / totalValue) * 100) : null;
 
-  // Invested metrics: non-cash positions that have a cost
+  // Invested metrics: non-cash positions that have a cost and a price
   const nonCash = positions.filter(p => p.assetType !== 'cash');
-  const costed = nonCash.filter(p => p.totalCost !== undefined);
+  const costed = nonCash.filter(p => p.totalGainLoss !== undefined);
   const investedCost = costed.length > 0 ? r4(costed.reduce((s, p) => s + p.totalCost!, 0)) : null;
   const investedPnL = investedCost !== null ? r4(costed.reduce((s, p) => s + p.marketValue, 0) - investedCost) : null;
   const investedPnLPct =
@@ -304,7 +310,8 @@ export function buildSnapshot(
     investedCost,
     investedPnL,
     investedPnLPct,
-    investedWithoutCost: nonCash.length - costed.length,
+    investedWithoutCost: nonCash.filter(p => p.totalCost === undefined).length,
+    dayWithoutQuote: nonCash.filter(p => p.dayGainLoss === undefined).length,
     positions,
     sectorWeights,
     concentrationFlags,

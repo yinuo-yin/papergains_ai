@@ -15,6 +15,14 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Changed
+- The buddy now sees every account, whatever page is open: each account by name with its strategy, cash and holdings, market figures once per ticker, and which page you are on. "Share amounts with the buddy" is now "Share amounts and account names" (on by default); account names and per-account holdings go to Anthropic while it is on. Off, it gets the combined portfolio in percentages. You are asked to accept the new notice.
+
+### Fixed
+- Choosing the free test AI starts a new chat while sharing is on, so earlier answers with names or amounts are not sent to it.
+- A holding with no price yet shows "—" instead of $0.00 and a total loss.
+- The Today total says how many holdings it leaves out for lack of a quote.
+
 ## [5.5.0] - 2026-12-28
 
 ### Added

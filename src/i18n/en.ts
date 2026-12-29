@@ -87,7 +87,7 @@ export const en = {
   },
 
   summary: {
-    total: 'Total value', invested: 'Invested (ex. cash)', returnOnInvested: 'Return on invested', excludesNoCost: (n: number) => `Excludes ${n} without cost`, sectorWeights: 'Sector weights',
+    total: 'Total value', invested: 'Invested (ex. cash)', returnOnInvested: 'Return on invested', excludesNoCost: (n: number) => `Excludes ${n} without cost`, excludesNoQuote: (n: number) => `Excludes ${n} without a quote`, sectorWeights: 'Sector weights',
   },
 
   holdings: {
@@ -594,7 +594,7 @@ export const en = {
       member: '',
     },
     beforeChat: 'Before you chat',
-    notice: "Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time. Your tickers and percentages are sent. While \"Share amounts with the buddy\" is on (it starts on), your share counts, dollar amounts, cost and cash go to Anthropic too. Account names, your name, email, activity log and watch notes are never sent. A stock lookup sends only the ticker to Finnhub. Please don't type names or account numbers in your questions.",
+    notice: "Chats go to Anthropic's Claude. Anthropic doesn't use them to train its models and keeps them only for a limited time. Your tickers and percentages are sent. While \"Share amounts and account names\" is on (it starts on), your account names, the holdings in each account, share counts, dollar amounts, cost, cash and what your profile says about each account go to Anthropic too. Your name, email, sign-in ID, activity log and watch notes are never sent, nor are account numbers, apart from any digits in an account's name. A stock lookup sends only the ticker to Finnhub. Please don't type names or account numbers in your questions.",
     continue: 'Continue',
     thinking: 'The buddy is thinking…',
     stop: 'Stop',
@@ -606,8 +606,8 @@ export const en = {
     gemini: 'Free Gemini (for testing)',
     geminiNote: 'Test mode: free Gemini. Google may keep these chats, use them to improve its products, and people may read them. New chat switches back to Claude.',
     note: "Chats go to Anthropic's Claude, which doesn't train on them. Only percentages, tickers and public market data are sent. Please don't type names, account numbers or dollar amounts. Not financial advice.",
-    noteAmounts: "Chats go to Anthropic's Claude, which doesn't train on them. Your shares, dollar amounts, cost and cash are sent; account names, your name, email, activity log and watch notes are not. Not financial advice.",
-    shareAmounts: 'Share amounts with the buddy',
+    noteAmounts: "Chats go to Anthropic's Claude, which doesn't train on them. Your account names, holdings per account, shares, dollar amounts, cost, cash and per-account profile text are sent; your name, email, activity log and watch notes are not. Not financial advice.",
+    shareAmounts: 'Share amounts and account names',
     shareAmountsNote: 'Turning it off starts a new chat.',
     shareProfile: 'Also share my investment profile text',
     hideSees: 'Hide what the buddy sees',
