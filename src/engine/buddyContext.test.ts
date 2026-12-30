@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { importNames } from './accountNames';
 import { buildBuddyContext, buddyPreview, BUDDY_RULES, type BuddyContextInput, isProfileBlank, profileText, sentNames } from './buddyContext';
 import { BUDDY_RULES as SERVER_RULES } from '../../api/_buddyRules';
 import { emptyTickerEarnings, parseEpsHistory } from './earnings';
@@ -108,6 +109,23 @@ describe('account numbers in account names', () => {
   it('are masked, keeping plan types and telling accounts apart', () => {
     expect([...sentNames(NUMBERED).values()]).toEqual(
       ['Roth IRA ****', 'Roth IRA **** #2', 'Individual - TOD Z****', 'Acme 401(k) ****-****', 'Fund 2']);
+  });
+
+  it('leave a year standing alone', () => {
+    const years = ['Target 2045', '目标2045年', 'College (1999)'];
+    expect([...sentNames(years).values()]).toEqual(years);
+    expect([...sentNames(['Acct 2045-1234', 'Acct 1234-2045', 'Card ...2045', 'IRA x2045', 'Fund 2100', 'No 12045']).values()]).toEqual(
+      ['Acct ****-****', 'Acct ****-**** #2', 'Card ...****', 'IRA x****', 'Fund ****', 'No ****']);
+  });
+
+  it('mask the ending an import adds, even when it looks like a year', () => {
+    const found = ['X00002045', 'X00001999', 'X00002031'].map(accountNumber => ({ accountNumber, suggestedName: 'Individual - TOD' }));
+    const made = Object.values(importNames(found, {}, []));
+    expect([...sentNames(made).values()]).toEqual(['Individual - TOD', 'Individual - TOD ****', 'Individual - TOD **** #2']);
+    expect([...sentNames(['Roth IRA 2045 2', 'Standby 2045', 'Card ending in 2045']).values()]).toEqual(
+      ['Roth IRA **** 2', 'Standby ****', 'Card ending in ****']);
+    const goals = ['Retire by 2045', 'Class of 2030', '目标 2045', '2045 Target Fund'];
+    expect([...sentNames(goals).values()]).toEqual(goals);
   });
 
   it('never reach the summary, shared or not', () => {

@@ -32,8 +32,10 @@ const NUM = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+`;
 export const TICKER = String.raw`[a-z]{1,5}(?:[.-][a-z])?`;
 // A dollar amount. Groups: the words before it, "total", the number, the words after it.
 const AMOUNT = String.raw`(?:( at | for | ?@ ?| )(total (?:of )?)?\$?(${NUM})(?!\S)(?: dollars)?(?: (each|per share|in total|total))?)?`;
+// "10 [shares of] AAPL" or "AAPL[,] 10 [shares]". Groups: shares, ticker, or ticker, shares.
+const WHAT = String.raw`(?:(${NUM}) (?:shares? (?:of )?)?(${TICKER})|(${TICKER})(?:, ?| )(${NUM})(?: shares?)?)`;
 const LINE = new RegExp(
-  String.raw`^(bought|buy|sold|sell) (${NUM}) (?:shares? (?:of )?)?(${TICKER})${AMOUNT}(?: (?:in )?(.+))?$`,
+  String.raw`^(bought|buy|sold|sell) ${WHAT}${AMOUNT}(?: (?:in )?(.+))?$`,
   'i',
 );
 // Simple forms only: 买入 or 卖出, shares, ticker and an optional amount. No account or date.
@@ -103,9 +105,9 @@ function parseLine(line: string, id: number, context: Context): TradeDraft | nul
   const en = LINE.exec(rest);
   const match = en ?? ZH_LINE.exec(rest);
   if (!match || !date) return null;
-  const [, verb, shares, ticker] = match;
+  const [verb, shares, ticker] = en ? [en[1], en[2] ?? en[5], en[3] ?? en[4]] : match.slice(1);
   const [before = '', amount = '', after = '', typedAccount] = en
-    ? [`${en[4] ?? ''}${en[5] ?? ''}`, en[6], en[7], en[8]]
+    ? [`${en[6] ?? ''}${en[7] ?? ''}`, en[8], en[9], en[10]]
     : [match[4], match[5], match[6]];
   const fallback = accounts.includes(selectedAccount) ? selectedAccount : accounts.length === 1 ? accounts[0] : '';
   const account = typedAccount ? matchAccount(typedAccount, context) : fallback;

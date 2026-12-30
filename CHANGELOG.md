@@ -15,6 +15,22 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.6.1] - 2026-12-30
+
+### Added
+- Playground: a "Pretend sell" button next to "Pretend buy", with a list of pretend holdings to pick from.
+
+### Changed
+- On the Playground tab, picking an account (or All accounts) opens its Portfolio page.
+
+### Fixed
+- Typed trades can put the ticker first, as in "bought AAPL, 30 shares at $31.955".
+- "Invested" says how many holdings are left out for lack of a quote.
+- A cash line listed twice on a screenshot is counted once.
+- A year in an account name, such as "Target 2045", is no longer masked for the buddy. An ending that could
+  be account-number digits, such as the "2045" an import adds to tell accounts apart, is still masked.
+- The buddy's summary says how many holdings are left out of "invested" for lack of a quote.
+
 ## [5.6.0] - 2026-12-29
 
 ### Changed
@@ -437,6 +453,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.6.1]: docs/iterations/v5.6.1.md
 [5.6.0]: docs/iterations/v5.6.0.md
 [5.5.0]: docs/iterations/v5.5.0.md
 [5.4.1]: docs/iterations/v5.4.1.md

@@ -793,6 +793,7 @@ export const en = {
     buy: 'Pretend buy',
     holdingsList: 'Pretend holdings',
     noHoldings: 'Nothing bought yet.',
+    nothingToSell: 'Nothing to sell yet.',
     bySource: 'Gain or loss by source',
     source: { ideas: 'From Ideas', buddy: 'From buddy', own: 'Your own pick' },
     sellOf: (ticker: string) => `Pretend sell ${ticker}`,

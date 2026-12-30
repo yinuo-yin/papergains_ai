@@ -58,7 +58,10 @@ export function SummaryCard({ snapshot, selectedAccount, finnhubKey, hasMarketDa
               note={snapshot.dayPnL !== null && snapshot.dayWithoutQuote > 0 ? t().summary.excludesNoQuote(snapshot.dayWithoutQuote) : undefined} />
             <Stat label={t().summary.invested} value={snapshot.investedCost !== null ? fmtUsd(snapshot.investedCost) : '—'}>
               {snapshot.investedCost !== null && snapshot.investedWithoutCost > 0 && (
-                <span style={{ color: 'var(--text-dim)', fontWeight: 400 }}>{t().summary.excludesNoCost(snapshot.investedWithoutCost)}</span>
+                <span style={{ display: 'block', color: 'var(--text-dim)', fontWeight: 400 }}>{t().summary.excludesNoCost(snapshot.investedWithoutCost)}</span>
+              )}
+              {snapshot.investedWithoutQuote > 0 && (
+                <span style={{ display: 'block', color: 'var(--text-dim)', fontWeight: 400 }}>{t().summary.excludesNoQuote(snapshot.investedWithoutQuote)}</span>
               )}
             </Stat>
             <Change label={t().summary.returnOnInvested} value={snapshot.investedPnL} pct={snapshot.investedPnLPct} />

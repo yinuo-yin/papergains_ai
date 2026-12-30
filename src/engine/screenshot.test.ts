@@ -125,6 +125,12 @@ describe('screenshot cost from an unlabelled per-share figure', () => {
 describe('screenshot cash lines', () => {
   const cash = (cashKind: 'core' | 'settled' | 'available' | 'buying-power', shares: number) => ({ ticker: 'CASH', shares, cashKind });
 
+  it('counts a line listed twice once, and lists the copy as not used', () => {
+    const read = toDrafts([cash('core', 12), cash('core', 12), cash('core', 5)]);
+    expect(read.cash).toBe(17);
+    expect(read.cashLines.map(l => l.used)).toEqual([true, false, true]);
+  });
+
   it('prefers the money market line, then cash, and says which lines it used', () => {
     const read = toDrafts([cash('available', 59), cash('core', 12), cash('buying-power', 70)]);
     expect(read).toMatchObject({ cash: 12, cashIsBuyingPower: false });

@@ -122,12 +122,13 @@ function section(title: string, lines: string[]): string | null {
 
 /** Value, cash, sector mix and flags of the whole portfolio or one account. `of` names it in the flags. */
 function totalLines(snapshot: PortfolioSnapshot, cash: number, of: string): string[] {
-  const { totalValue, investedCost, investedPnL, investedPnLPct, investedWithoutCost, sectorWeights, concentrationFlags } = snapshot;
+  const { totalValue, investedCost, investedPnL, investedPnLPct, investedWithoutCost, investedWithoutQuote, sectorWeights, concentrationFlags } = snapshot;
   const totals = [`value ${dollars(totalValue)}`, `cash ${dollars(cash)}`];
   if (investedCost !== null) {
     const percent = investedPnLPct === null ? '' : ` (${signedPct(investedPnLPct)})`;
     totals.push(`invested ${dollars(investedCost)}`, `gain/loss ${signedDollars(investedPnL!)}${percent}`);
     if (investedWithoutCost > 0) totals.push(`${investedWithoutCost} without cost left out`);
+    if (investedWithoutQuote > 0) totals.push(`${investedWithoutQuote} without a quote left out`);
   }
   const lines = [totals.join(' | ')];
   if (sectorWeights.length) lines.push(`sectors: ${sectorWeights.map(s => `${s.sector} ${pct(s.weightPct)}`).join(', ')}`);
@@ -146,12 +147,17 @@ function positionRows(snapshot: PortfolioSnapshot): string[] {
   ].filter(Boolean).join(' | '));
 }
 
-/** Account names as sent: account-number digits masked (401k, 403b and 457b are plan types), and still distinct. */
+// Kept: plan types (401k, 403b, 457b) and a year standing alone, not part of a longer or starred number.
+// An import tells same-named accounts apart with " 1234" (then " 2"), which can look like a year:
+// a year in that place stays only after a word that makes it a goal.
+const MASK = /(\b(?:401\(?k|403\(?b|457\(?b)|(?<![a-z\p{Nd}*#.…•]|\p{Nd}-)(?!(?<=\s)(?<!(?:\b(?:target|goal|by|class of|retire)|目标|退休)\s)\d{4}(?:\s\d{1,2})?$)(?:19|20)\d\d(?![a-z\p{Nd}]|-\p{Nd}))|\p{Nd}{3,}/giu;
+
+/** Account names as sent: account-number digits masked, and still distinct. */
 export function sentNames(accounts: string[]): Map<string, string> {
   const sent = new Map<string, string>();
   const used = new Set<string>();
   for (const account of accounts) {
-    const masked = account.replace(/(\b(?:401\(?k|403\(?b|457\(?b))|\p{Nd}{3,}/giu, (_, plan?: string) => plan ?? '****');
+    const masked = account.replace(MASK, (_, kept?: string) => kept ?? '****');
     let name = masked;
     for (let n = 2; used.has(name); n++) name = `${masked} #${n}`;
     used.add(name);
