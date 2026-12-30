@@ -15,6 +15,8 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+## [5.6.1] - 2026-12-30
+
 ### Added
 - Playground: a "Pretend sell" button next to "Pretend buy", with a list of pretend holdings to pick from.
 
@@ -451,6 +453,7 @@ Starting point: a single-commit copy of Paper Gains v1, the last version built w
 - Fictional demo portfolio for first-time users.
 
 [Unreleased]: https://github.com/yinuo-yin/papergains_ai/commits/main
+[5.6.1]: docs/iterations/v5.6.1.md
 [5.6.0]: docs/iterations/v5.6.0.md
 [5.5.0]: docs/iterations/v5.5.0.md
 [5.4.1]: docs/iterations/v5.4.1.md
