@@ -77,7 +77,8 @@ export function toDrafts(read: ReadRow[]): { rows: ScreenshotDraft[]; cash: numb
     // A money market ticker is the core position even when the kind is left out.
     .map(r => ({ kind: r.cashKind ?? (r.ticker === 'CASH' ? 'settled' : 'core'), amount: r.shares }));
   const used = CASH_KINDS.find(kind => found.some(l => l.kind === kind));
-  const cashLines = found.map(l => ({ ...l, used: l.kind === used }));
+  // The same line listed twice on a picture counts once.
+  const cashLines = found.map((l, i) => ({ ...l, used: l.kind === used && found.findIndex(o => o.kind === l.kind && o.amount === l.amount) === i }));
   const stocks = all.filter(r => !CASH_TICKERS.includes(r.ticker));
   // Where one row's unlabelled figure is clearly cost, a row whose figure matches the price may be cost too: flag it.
   const costColumn = stocks.some(r => !r.costPerShare && readCost(r) !== undefined);

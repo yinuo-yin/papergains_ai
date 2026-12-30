@@ -110,6 +110,13 @@ describe('account numbers in account names', () => {
       ['Roth IRA ****', 'Roth IRA **** #2', 'Individual - TOD Z****', 'Acme 401(k) ****-****', 'Fund 2']);
   });
 
+  it('leave a year standing alone', () => {
+    const years = ['Target 2045', '目标2045年', 'College (1999)'];
+    expect([...sentNames(years).values()]).toEqual(years);
+    expect([...sentNames(['Acct 2045-1234', 'Acct 1234-2045', 'Card ...2045', 'IRA x2045', 'Fund 2100', 'No 12045']).values()]).toEqual(
+      ['Acct ****-****', 'Acct ****-**** #2', 'Card ...****', 'IRA x****', 'Fund ****', 'No ****']);
+  });
+
   it('never reach the summary, shared or not', () => {
     const numbered = { ...input, accounts: NUMBERED, holdings: NUMBERED.map(a => holding(a, 'AAPL', 1, 100)), viewing: NUMBERED[0], includeProfile: true,
       profile: { global: null, accounts: { [NUMBERED[0]]: { goal: 'Grow', style: '', rules: '', other: '', updatedAt: 1 } } } };

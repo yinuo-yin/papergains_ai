@@ -28,6 +28,23 @@ describe('parseTrades', () => {
     expect(toTrade(row)).toMatchObject({ ticker: 'BRK.B', account: 'Taxable', deltaShares: 1200.5, price: 1010.25 });
   });
 
+  it('reads the ticker first, with or without a comma', () => {
+    const { rows, unread } = parse('bought ZZQA, 30 shares at $31.955\nbought ZZQB, 10 shares at $290.865\nsold ZZQA 2 @ 40 each in Roth\nbuy ZZQB, 4 $1,000.50 total on 12/20\nsell ZZQB 1');
+    expect(unread).toEqual([]);
+    expect(rows.map(r => [r.side, r.ticker, r.shares, r.price, r.account, r.date])).toEqual([
+      ['buy', 'ZZQA', '30', '31.955', '', '2026-12-23'],
+      ['buy', 'ZZQB', '10', '290.865', '', '2026-12-23'],
+      ['sell', 'ZZQA', '2', '40', 'Roth IRA', '2026-12-23'],
+      ['buy', 'ZZQB', '4', '250.125', '', '2026-12-20'],
+      ['sell', 'ZZQB', '1', '', '', '2026-12-23'],
+    ]);
+  });
+
+  it('does not guess unclear ticker-first lines', () => {
+    const lines = ['bought ZZQA, shares', 'bought ZZQA at 10', 'bought ZZQA30', 'bought ZZQA, 1,00', 'sold ZZQA 0'];
+    expect(parse(lines.join('\n'))).toEqual({ rows: [], unread: lines });
+  });
+
   it('uses the current account page, or the only account', () => {
     expect(one('buy 3 VTI', { selectedAccount: 'Taxable' }).account).toBe('Taxable');
     expect(one('buy 3 VTI', { accounts: ['Solo'] }).account).toBe('Solo');

@@ -794,6 +794,7 @@ export const zh: Messages = {
     buy: '模拟买入',
     holdingsList: '模拟持仓',
     noHoldings: '还没有买入任何东西。',
+    nothingToSell: '还没有可卖出的持仓。',
     bySource: '按来源看盈亏',
     source: { ideas: '来自投资思路', buddy: '来自助手', own: '自己选的' },
     sellOf: (ticker: string) => `模拟卖出 ${ticker}`,

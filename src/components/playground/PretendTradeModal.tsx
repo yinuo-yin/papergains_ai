@@ -13,6 +13,8 @@ export interface PretendDraft {
   ticker: string;
   source: Source;
   side: Side;
+  /** Holdings to pick from instead of the fixed ticker. */
+  choices?: { ticker: string; source: Source }[];
 }
 
 interface Props {
@@ -27,6 +29,7 @@ type Priced = { symbol: string; price?: number; date?: string; cache?: PriceCach
 
 export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClose }: Props) {
   const [ticker, setTicker] = useState(draft.ticker);
+  const [source, setSource] = useState(draft.source);
   const [unit, setUnit] = useState<'usd' | 'shares'>('usd');
   const [input, setInput] = useState('');
   const [priced, setPriced] = useState<Priced | null>(null);
@@ -55,7 +58,7 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
 
   const current = valid && priced?.symbol === symbol ? priced : null;
   const { lines, cash } = summarize(playground, current?.cache ?? loadPlaygroundPrices());
-  const line = lines.find(l => l.ticker === symbol && l.source === draft.source);
+  const line = lines.find(l => l.ticker === symbol && l.source === source);
   // Counted as of the price's date, so a later split does not change what can be sold.
   const held = line && current?.date
     ? line.shares / splitFactor(current.cache?.history[symbol]?.splits ?? [], current.date)
@@ -68,7 +71,7 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
     if (!current?.price || !current.date) return;
     const result = tradeShares({ side: draft.side, unit, amount, price: current.price, held, cash });
     if ('error' in result) { setError(result.error); return; }
-    onSave(addTrade(playground, { date: current.date, ticker: symbol, shares: result.shares, price: current.price, source: draft.source }));
+    onSave(addTrade(playground, { date: current.date, ticker: symbol, shares: result.shares, price: current.price, source }));
     onClose();
   }
 
@@ -77,11 +80,27 @@ export function PretendTradeModal({ draft, playground, finnhubKey, onSave, onClo
       <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <span className="chip pretend">{t().playground.pretend}</span>
-          <span className="chip">{t().playground.source[draft.source]}</span>
+          <span className="chip">{t().playground.source[source]}</span>
         </div>
         <label>
           <span className="field-label">{t().common.ticker}</span>
-          <input className="field" value={ticker} readOnly={!!draft.ticker} autoFocus={!draft.ticker} onChange={e => { setTicker(e.target.value.toUpperCase()); setError(null); }} placeholder="AAPL" />
+          {draft.choices ? (
+            <select
+              className="field"
+              value={draft.choices.findIndex(c => c.ticker === ticker && c.source === source)}
+              onChange={e => {
+                const picked = draft.choices![Number(e.target.value)];
+                setTicker(picked.ticker);
+                setSource(picked.source);
+                setInput('');
+                setError(null);
+              }}
+            >
+              {draft.choices.map((c, i) => <option key={i} value={i}>{c.ticker} · {t().playground.source[c.source]}</option>)}
+            </select>
+          ) : (
+            <input className="field" value={ticker} readOnly={!!draft.ticker} autoFocus={!draft.ticker} onChange={e => { setTicker(e.target.value.toUpperCase()); setError(null); }} placeholder="AAPL" />
+          )}
         </label>
         <p role="status" style={{ margin: 0, fontSize: '13px', color: 'var(--text-dim)' }}>
           {current?.price ? t().playground.priceOn(usd(current.price), current.date!)

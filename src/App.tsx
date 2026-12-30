@@ -406,7 +406,11 @@ export default function App() {
   const nav = {
     accounts,
     selected: selectedAccount,
-    onSelect: setSelectedAccount,
+    // The playground is one for all accounts, so picking one there leaves it.
+    onSelect: (account: string) => {
+      setSelectedAccount(account);
+      if (activeTab === 'playground') openTab('portfolio');
+    },
     allValue: displayAllSnapshot.totalValue,
     accountValues,
     onClearAccount: clearAccount,

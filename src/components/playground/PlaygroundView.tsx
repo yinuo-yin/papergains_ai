@@ -119,6 +119,14 @@ function Results({ playground, finnhubKey, onTrade, onReset }: { playground: Pla
         <p style={{ ...DIM, margin: '10px 0' }}>{t().playground.startedWith(usd(playground.cash), playground.date)}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           <button className="btn btn-pretend" onClick={() => onTrade({ ticker: '', source: 'own', side: 'buy' })}>{t().playground.buy}</button>
+          <button
+            className="btn"
+            disabled={lines.length === 0}
+            title={lines.length === 0 ? t().playground.nothingToSell : undefined}
+            onClick={() => onTrade({ ticker: lines[0].ticker, source: lines[0].source, side: 'sell', choices: lines })}
+          >
+            {t().playground.tradeTitle.sell}
+          </button>
           <button className="btn" disabled={loading} onClick={refresh}>{loading ? t().header.refreshing : t().common.refresh}</button>
         </div>
         {error && <p role="alert" style={{ ...DIM, color: 'var(--loss)', marginTop: '8px' }}>{error}</p>}

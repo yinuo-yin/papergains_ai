@@ -146,12 +146,15 @@ function positionRows(snapshot: PortfolioSnapshot): string[] {
   ].filter(Boolean).join(' | '));
 }
 
-/** Account names as sent: account-number digits masked (401k, 403b and 457b are plan types), and still distinct. */
+// Kept: plan types (401k, 403b, 457b) and a year standing alone, not part of a longer or starred number.
+const MASK = /(\b(?:401\(?k|403\(?b|457\(?b)|(?<![a-z\p{Nd}*#.…•]|\p{Nd}-)(?:19|20)\d\d(?![a-z\p{Nd}]|-\p{Nd}))|\p{Nd}{3,}/giu;
+
+/** Account names as sent: account-number digits masked, and still distinct. */
 export function sentNames(accounts: string[]): Map<string, string> {
   const sent = new Map<string, string>();
   const used = new Set<string>();
   for (const account of accounts) {
-    const masked = account.replace(/(\b(?:401\(?k|403\(?b|457\(?b))|\p{Nd}{3,}/giu, (_, plan?: string) => plan ?? '****');
+    const masked = account.replace(MASK, (_, kept?: string) => kept ?? '****');
     let name = masked;
     for (let n = 2; used.has(name); n++) name = `${masked} #${n}`;
     used.add(name);

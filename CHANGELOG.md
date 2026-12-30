@@ -15,6 +15,18 @@ Each iteration's plan and review live in `docs/iterations/`. See
 
 ## [Unreleased]
 
+### Added
+- Playground: a "Pretend sell" button next to "Pretend buy", with a list of pretend holdings to pick from.
+
+### Changed
+- On the Playground tab, picking an account (or All accounts) opens its Portfolio page.
+
+### Fixed
+- Typed trades can put the ticker first, as in "bought AAPL, 30 shares at $31.955".
+- "Invested" says how many holdings are left out for lack of a quote.
+- A cash line listed twice on a screenshot is counted once.
+- A year in an account name, such as "Target 2045", is no longer masked for the buddy.
+
 ## [5.6.0] - 2026-12-29
 
 ### Changed

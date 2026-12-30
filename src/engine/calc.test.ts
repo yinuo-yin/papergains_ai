@@ -421,7 +421,7 @@ describe('missing quotes and prices', () => {
     const s = buildSnapshot([lot('AAPL'), lot('MSFT')], quotes);
     const msft = s.positions.find(p => p.ticker === 'MSFT')!;
     expect([msft.totalGainLoss, msft.gainLossPct]).toEqual([undefined, undefined]);
-    expect([s.investedCost, s.investedPnL, s.totalPnL, s.investedWithoutCost]).toEqual([100, 100, null, 0]);
+    expect([s.investedCost, s.investedPnL, s.totalPnL, s.investedWithoutCost, s.investedWithoutQuote]).toEqual([100, 100, null, 0, 1]);
   });
 
   it('counts the positions the day total leaves out', () => {
