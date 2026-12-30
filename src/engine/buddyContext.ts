@@ -122,12 +122,13 @@ function section(title: string, lines: string[]): string | null {
 
 /** Value, cash, sector mix and flags of the whole portfolio or one account. `of` names it in the flags. */
 function totalLines(snapshot: PortfolioSnapshot, cash: number, of: string): string[] {
-  const { totalValue, investedCost, investedPnL, investedPnLPct, investedWithoutCost, sectorWeights, concentrationFlags } = snapshot;
+  const { totalValue, investedCost, investedPnL, investedPnLPct, investedWithoutCost, investedWithoutQuote, sectorWeights, concentrationFlags } = snapshot;
   const totals = [`value ${dollars(totalValue)}`, `cash ${dollars(cash)}`];
   if (investedCost !== null) {
     const percent = investedPnLPct === null ? '' : ` (${signedPct(investedPnLPct)})`;
     totals.push(`invested ${dollars(investedCost)}`, `gain/loss ${signedDollars(investedPnL!)}${percent}`);
     if (investedWithoutCost > 0) totals.push(`${investedWithoutCost} without cost left out`);
+    if (investedWithoutQuote > 0) totals.push(`${investedWithoutQuote} without a quote left out`);
   }
   const lines = [totals.join(' | ')];
   if (sectorWeights.length) lines.push(`sectors: ${sectorWeights.map(s => `${s.sector} ${pct(s.weightPct)}`).join(', ')}`);
@@ -147,7 +148,9 @@ function positionRows(snapshot: PortfolioSnapshot): string[] {
 }
 
 // Kept: plan types (401k, 403b, 457b) and a year standing alone, not part of a longer or starred number.
-const MASK = /(\b(?:401\(?k|403\(?b|457\(?b)|(?<![a-z\p{Nd}*#.…•]|\p{Nd}-)(?:19|20)\d\d(?![a-z\p{Nd}]|-\p{Nd}))|\p{Nd}{3,}/giu;
+// An import tells same-named accounts apart with " 1234" (then " 2"), which can look like a year:
+// a year in that place stays only after a word that makes it a goal.
+const MASK = /(\b(?:401\(?k|403\(?b|457\(?b)|(?<![a-z\p{Nd}*#.…•]|\p{Nd}-)(?!(?<=\s)(?<!(?:\b(?:target|goal|by|class of|retire)|目标|退休)\s)\d{4}(?:\s\d{1,2})?$)(?:19|20)\d\d(?![a-z\p{Nd}]|-\p{Nd}))|\p{Nd}{3,}/giu;
 
 /** Account names as sent: account-number digits masked, and still distinct. */
 export function sentNames(accounts: string[]): Map<string, string> {

@@ -25,7 +25,9 @@ Each iteration's plan and review live in `docs/iterations/`. See
 - Typed trades can put the ticker first, as in "bought AAPL, 30 shares at $31.955".
 - "Invested" says how many holdings are left out for lack of a quote.
 - A cash line listed twice on a screenshot is counted once.
-- A year in an account name, such as "Target 2045", is no longer masked for the buddy.
+- A year in an account name, such as "Target 2045", is no longer masked for the buddy. An ending that could
+  be account-number digits, such as the "2045" an import adds to tell accounts apart, is still masked.
+- The buddy's summary says how many holdings are left out of "invested" for lack of a quote.
 
 ## [5.6.0] - 2026-12-29
 

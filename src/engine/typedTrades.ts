@@ -33,7 +33,7 @@ export const TICKER = String.raw`[a-z]{1,5}(?:[.-][a-z])?`;
 // A dollar amount. Groups: the words before it, "total", the number, the words after it.
 const AMOUNT = String.raw`(?:( at | for | ?@ ?| )(total (?:of )?)?\$?(${NUM})(?!\S)(?: dollars)?(?: (each|per share|in total|total))?)?`;
 // "10 [shares of] AAPL" or "AAPL[,] 10 [shares]". Groups: shares, ticker, or ticker, shares.
-const WHAT = String.raw`(?:(${NUM}) (?:shares? (?:of )?)?(${TICKER})|(${TICKER}),? (${NUM})(?: shares?)?)`;
+const WHAT = String.raw`(?:(${NUM}) (?:shares? (?:of )?)?(${TICKER})|(${TICKER})(?:, ?| )(${NUM})(?: shares?)?)`;
 const LINE = new RegExp(
   String.raw`^(bought|buy|sold|sell) ${WHAT}${AMOUNT}(?: (?:in )?(.+))?$`,
   'i',

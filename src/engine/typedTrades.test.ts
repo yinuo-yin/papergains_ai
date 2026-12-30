@@ -29,7 +29,7 @@ describe('parseTrades', () => {
   });
 
   it('reads the ticker first, with or without a comma', () => {
-    const { rows, unread } = parse('bought ZZQA, 30 shares at $31.955\nbought ZZQB, 10 shares at $290.865\nsold ZZQA 2 @ 40 each in Roth\nbuy ZZQB, 4 $1,000.50 total on 12/20\nsell ZZQB 1');
+    const { rows, unread } = parse('bought ZZQA, 30 shares at $31.955\nbought ZZQB, 10 shares at $290.865\nsold ZZQA 2 @ 40 each in Roth\nbuy ZZQB, 4 $1,000.50 total on 12/20\nsell ZZQB 1\nsold ZZQB,3');
     expect(unread).toEqual([]);
     expect(rows.map(r => [r.side, r.ticker, r.shares, r.price, r.account, r.date])).toEqual([
       ['buy', 'ZZQA', '30', '31.955', '', '2026-12-23'],
@@ -37,6 +37,7 @@ describe('parseTrades', () => {
       ['sell', 'ZZQA', '2', '40', 'Roth IRA', '2026-12-23'],
       ['buy', 'ZZQB', '4', '250.125', '', '2026-12-20'],
       ['sell', 'ZZQB', '1', '', '', '2026-12-23'],
+      ['sell', 'ZZQB', '3', '', '', '2026-12-23'],
     ]);
   });
 
